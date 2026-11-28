@@ -1,7 +1,7 @@
 {
   "name": "Mind the Gap 11+",
   "short_name": "Mind the Gap",
-  "description": "CSSE 11+ maths practice for Year 5",
+  "description": "CSSE 11+ maths practice",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

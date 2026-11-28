@@ -1,0 +1,38 @@
+"""28 Nov: imperial comparison questions state the conversion; the 'tenths and twelfths' questions become three parts on one page."""
+import json, re, sys
+src_dir, out_dir = sys.argv[1], sys.argv[2]
+FACT = {'SK-units-B001a': '1 gallon is about 4.5 litres.', 'SK-units-B010a': '1 gallon is about 4.5 litres.',
+        'SK-units-B014c': '1 litre is about 1 3/4 pints.', 'SK-units-B015a': '1 ounce is about 28 g.'}
+WORK = {'SK-units-B001a': '1 gallon is about 4.5 litres. 4.5 litres is more than 3 litres. So the answer is 1 gallon.',
+        'SK-units-B010a': '1 gallon is about 4.5 litres. 4.5 litres is more than 3 litres. So the answer is 1 gallon.',
+        'SK-units-B014c': '1 litre is about 1 3/4 pints, so 2 litres is about 3 1/2 pints. 3 1/2 pints is more than 2 pints. So the answer is 2 litres.',
+        'SK-units-B015a': '1 ounce is about 28 g. 100 g is more than 28 g. So the answer is 100 g.'}
+def fix(x, log):
+    i = x.get('id')
+    if i in FACT and not x['q'].startswith(FACT[i]):
+        two = re.search(r': (.+) or (.+)\?$', x['q'])   # the two choices become tap buttons
+        x['q'] = FACT[i] + ' ' + x['q'] + '     ' + two.group(1) + '     ' + two.group(2); x['s'] = WORK[i]; log.append(i)
+        assert x['a'] in (two.group(1), two.group(2))
+    if (x.get('pic') or '').startswith('tri ') and 'triangle' not in x['q']:      # a triangle picture left on a question about something else
+        del x['pic']; log.append(i)
+    m = re.match(r'^(How many \w+ are there in \d+\?) (How many \w+ are there in \d+\?) (What is the difference between your two answers\?)$', x.get('q', ''))
+    if m:
+        w = re.match(r'^(\d+) × (\d+) = (\d+) (\w+)\. (\d+) × (\d+) = (\d+) (\w+)\. (\d+) − (\d+) = (\d+)\.$', x['s'])
+        assert w, x['s']
+        a, b, d = w.group(3), w.group(7), x['a']
+        assert int(w.group(1)) * int(w.group(2)) == int(a) and int(w.group(5)) * int(w.group(6)) == int(b) and abs(int(a) - int(b)) == int(d)
+        x['parts'] = [{'q': m.group(1), 'a': a}, {'q': m.group(2), 'a': b}, {'q': m.group(3), 'a': d}]
+        x['q'] = ' '.join(f'{"abc"[k]}) {p["q"]}' for k, p in enumerate(x['parts']))
+        x['a'] = ' · '.join(p['a'] for p in x['parts'])
+        x['s'] = f'a) {w.group(1)} × {w.group(2)} = {a} {w.group(4)}. b) {w.group(5)} × {w.group(6)} = {b} {w.group(8)}. c) {max(int(a), int(b))} − {min(int(a), int(b))} = {d}.'
+        log.append(i)
+log = []
+raw = open(src_dir + '/questions-cem.js', encoding='utf8').read()
+m = re.match(r'window\.CEM_REPLACE = (\[.*?\]);\nwindow\.CEM_Q = (\[.*\])', raw, re.S)
+rep, Q = json.loads(m.group(1)), json.loads(m.group(2))
+for x in Q: fix(x, log)
+open(out_dir + '/questions-cem.js', 'w', encoding='utf8').write('window.CEM_REPLACE = ' + json.dumps(rep) + ';\nwindow.CEM_Q = ' + json.dumps(Q, ensure_ascii=False) + raw[m.end(2):])
+d = json.load(open(src_dir + '/questions.json', encoding='utf8'))
+for x in d: fix(x, log)
+open(out_dir + '/questions.json', 'w', encoding='utf8').write(json.dumps(d, ensure_ascii=False))
+print(len(log), log)
