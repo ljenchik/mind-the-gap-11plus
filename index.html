@@ -68,8 +68,7 @@ h1, h2, h3 { font-family: var(--round); line-height: 1.12; letter-spacing: -.01e
 .group details { border-bottom: 1px solid var(--line); }
 .group summary { list-style: none; cursor: pointer; padding: 12px 28px 12px 0; position: relative; font-weight: 700; }
 .group summary::-webkit-details-marker { display: none; }
-.group summary::after { content: "+"; position: absolute; right: 2px; top: 9px; font: 700 22px var(--round); color: var(--teal); }
-.group details[open] summary::after { content: "−"; }
+.group summary::after { content: "✓"; position: absolute; right: 2px; top: 10px; font: 700 19px var(--round); color: var(--teal); }
 .group summary span { display: block; font-weight: 400; color: var(--soft); font-size: 15px; }
 .group details p { margin: 0 0 14px; font-size: 16px; }
 
@@ -104,6 +103,8 @@ footer { margin-top: 64px; border-top: 1px solid var(--line); padding: 26px 0 44
   .ladder { gap: 2px; height: 90px; }
 }
 @media (prefers-reduced-motion: no-preference) { .try .say { transition: opacity .2s; } }
+.fr { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; font-size: .85em; line-height: 1.05; margin: 0 .1em; }
+.fr span:first-child { border-bottom: 2px solid currentColor; padding: 0 .15em; }
 </style></head>
 <body>
 <header class="top"><div class="wrap"><a class="brand" href="/"><i>11+</i>Mind the Gap 11+</a><a class="btn small" href="app/">Open the app</a></div></header>
@@ -111,7 +112,7 @@ footer { margin-top: 64px; border-top: 1px solid var(--line); padding: 26px 0 44
 <main class="wrap">
 <section class="hero">
   <div>
-    <h1>CSSE 11+ maths practice that finds the gaps<span class="gap" aria-hidden="true"></span>and fixes them</h1>
+    <h1>CSSE 11+ maths practice that finds the gaps and fixes them</h1>
     <p class="lead">For Year 5 children getting ready for the Essex CSSE 11+ test. A short session each day, exam-like papers, and a parent view that shows exactly what to practise next.</p>
     <div class="cta"><a class="btn" href="app/">Start free</a><small>No card needed. Works on phones, tablets and computers.</small></div>
   </div>
@@ -138,7 +139,7 @@ footer { margin-top: 64px; border-top: 1px solid var(--line); padding: 26px 0 44
 </section>
 
 <section class="sec">
-  <h2>Everything for the CSSE maths test</h2>
+  <h2>Everything for the CSSE 11+ maths test</h2>
   <p class="intro">Built around the CSSE topics and their order. Tap any line to read more.</p>
   <div class="groups">
     <div class="group">
@@ -154,8 +155,8 @@ footer { margin-top: 64px; border-top: 1px solid var(--line); padding: 26px 0 44
       <details><summary>Calm and clear<span>No adverts, no prizes, no chat.</span></summary><p>Big buttons, number boxes that only take numbers, and answers you can tap. Bigger text, a dark screen and colour-blind friendly colours are one tap away.</p></details>
     </div>
     <div class="group">
-      <h3>For you</h3>
-      <details><summary>Progress you can read<span>Scores by topic and an estimated test score.</span></summary><p>The parents' area has a PIN. It shows each topic's score, papers done, time spent and what to practise next.</p></details>
+      <h3>For parents</h3>
+      <details><summary>Progress you can read<span>Estimated CSSE exam score.</span></summary><p>The parents' area has a PIN. It shows each topic's score, papers done, time spent and what to practise next.</p></details>
       <details><summary>A weekly note<span>Share it or email it.</span></summary><p>A few lines each week: days practised, minutes, paper scores and the topics to work on next.</p></details>
       <details><summary>The whole family<span>A profile for each child.</span></summary><p>Each child has their own name, picture, colours and progress. Brothers and sisters are half price. Print papers from the parents' area.</p></details>
     </div>
@@ -197,10 +198,10 @@ footer { margin-top: 64px; border-top: 1px solid var(--line); padding: 26px 0 44
   ];
   let i = 0, tries = 0;
   const $ = id => document.getElementById(id);
-  const frac = s => s.replace(/(\d+)\/(\d+)/g, "$1⁄$2");
+  const frac = s => s.replace(/(\d+)\/(\d+)/g, '<span class="fr"><span>$1</span><span>$2</span></span>');
   function show() {
     const x = Q[i]; tries = 0;
-    $("tn").textContent = `${i + 1} of ${Q.length}`; $("tq").textContent = frac(x.q); $("ts").innerHTML = ""; $("tx").hidden = true;
+    $("tn").textContent = `${i + 1} of ${Q.length}`; $("tq").innerHTML = frac(x.q); $("ts").innerHTML = ""; $("tx").hidden = true;
     $("to").innerHTML = x.o.map(o => `<button type="button">${o}</button>`).join("");
     $("to").querySelectorAll("button").forEach(b => b.onclick = () => pick(b));
   }
@@ -212,7 +213,7 @@ footer { margin-top: 64px; border-top: 1px solid var(--line); padding: 26px 0 44
       $("tx").hidden = false; $("tx").textContent = i < Q.length - 1 ? "Next question" : "Start free in the app";
     } else {
       b.className = "no"; b.disabled = true;
-      $("ts").innerHTML = `<b>Not quite. Try again.</b>${x.h}`;
+      $("ts").innerHTML = `<b>Not quite. Try again.</b>${frac(x.h)}`;
     }
   }
   $("tx").onclick = () => { if (i < Q.length - 1) { i++; show(); } else location.href = "app/"; };
