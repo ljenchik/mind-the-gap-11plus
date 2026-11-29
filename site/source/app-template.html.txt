@@ -666,7 +666,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <p class="paper" id="qpaper" hidden></p>
     <div class="options" id="options"></div>
     <div id="feedback" class="feedback" hidden></div>
-    <div class="row quizfoot"><button class="ghost navbtn" id="prev" type="button" hidden aria-label="Previous question">‹ Previous</button><button class="primary" id="next" type="button" hidden>Next</button><button class="ghost" id="skip" type="button" hidden>Skip for now</button><button class="ghost" id="quit" type="button">Stop and see score</button><span class="total">Total: <strong id="qscore"></strong></span></div>
+    <div class="row quizfoot"><button class="ghost navbtn" id="prev" type="button" hidden aria-label="Previous question">‹ Previous</button><button class="primary" id="next" type="button" hidden>Next</button><button class="ghost" id="skip" type="button" hidden>Next question</button><button class="ghost" id="quit" type="button">Stop and see score</button><span class="total">Total: <strong id="qscore"></strong></span></div>
   </section>
 
   <section id="done" class="panel" hidden>
@@ -777,18 +777,18 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <ol>
       <li><b>Initial assessment.</b> Two short tests, A and B, show which topics your child knows and which need work.</li>
       <li><b>Today's practice.</b> A short mixed set each day, taken from the topics that need it most.</li>
-      <li><b>Practise by topic.</b> Over 5000 questions in 8 topics, from Number to Problem solving. Pick one topic or several.</li>
-      <li><b>Practice papers.</b> 60 CSSE-style practice papers, with the topics in the same order as the exam. Paper 1 is the gentlest; each one after it is a little harder.</li>
-      <li><b>Fix my mistakes.</b> After a set or a paper, new questions like the ones your child got wrong. A right answer on the second try still earns the mark.</li>
+      <li><b>Practise by topic.</b> Over 5000 questions in 8 topics and 34 smaller parts, from easy to challenge. Pick one, mix several, or do them all.</li>
+      <li><b>Practice papers.</b> 60+ CSSE-style papers with 20 questions in the exam's topic order. Paper 1 is the easiest; each one after it is a little harder.</li>
+      <li><b>Fix my mistakes.</b> After completing a paper, your child gets fresh questions like the ones they got wrong. In practice, a right answer on the second try still earns the mark.</li>
     </ol>
     <h2>Why parents choose it</h2>
     <ul>
       <li><b>Made for the CSSE maths test.</b> Questions follow its topics and order.</li>
       <li><b>Mistakes are fixed, not just marked.</b> Your child practises the method again with new numbers.</li>
-      <li><b>Help when stuck.</b> A help card for every part of every topic, and a worked answer for every question.</li>
-      <li><b>Easy on a phone.</b> Big buttons, number boxes that only take numbers, and answers you can tap.</li>
+      <li><b>Help when stuck.</b> Every question shows how to work it out, with the methods taught at school. Every part of a topic has a help card.</li>
+      <li><b>Calm and clear.</b> Big buttons and answers you can tap. Bigger text, a dark screen and colour-blind friendly colours are one tap away.</li>
       <li><b>Nothing to distract.</b> No adverts, no prizes, no chat.</li>
-      <li><b>You can see the gaps.</b> Scores by topic, an estimated test score and a short weekly note.</li>
+      <li><b>Progress you can read.</b> An estimated CSSE exam score, a score for each topic, what to practise next and a short weekly note.</li>
       <li><b>Fair price.</b> £6 a month or £39 until the test, with brothers and sisters at half price.</li>
     </ul>
     <h2>How the papers open</h2>
@@ -1565,7 +1565,7 @@ function drawPic(spec) {
       <path d="M78,112 Q130,152 182,112" fill="none" stroke="${col}" stroke-width="2.5" marker-end="url(#eqa)"/>
       <text x="130" y="164" text-anchor="middle" font-size="18" font-weight="700" fill="${col}">${sym}${k}</text></svg>`;
   }
-  if (["venn", "pie", "angline", "tri", "rectfig", "dicenet", "symgrid", "spinner", "shapeq", "sqpat", "tilepat", "lshape", "travel", "journeys", "machine"].includes(kind)) return picMore(kind, rest);
+  if (["venn", "pie", "angline", "tri", "rectfig", "dicenet", "symgrid", "spinner", "shapeq", "sqpat", "tilepat", "lshape", "travel", "journeys", "machine", "bars", "pyramid", "flow", "trisides", "ruler", "border", "cubes", "net", "linegraph"].includes(kind)) return picMore(kind, rest);
   if (kind === "pattern") return picPattern(rest[0]);
   if (kind === "cgrid") return picCgrid(rest);
   if (kind === "magic") return picMagic(rest.join(" "));
@@ -2411,7 +2411,7 @@ function renderQ0() {
   $("qcount").textContent = (run.checkup ? "Check-up · " : run.paperName ? run.paperName + " · " : run.mock ? "Mock test · " : "") + `Question ${run.i + 1} of ${total}` + (run.auto ? ` · ${run.auto.lv}` : "");
   $("qscore").textContent = `${run.marks} ${run.marks === 1 ? "mark" : "marks"}`;
   $("bar").style.width = (run.i / total * 100) + "%";
-  { const segs = !!run.mock && total <= 60; $("qprog").hidden = segs; $("qline").hidden = !segs;   /* one piece per question: done, this one, still to do */
+  { const segs = !!run.mock && total <= 60 && !window.matchMedia("(max-width: 640px)").matches; $("qprog").hidden = segs; $("qline").hidden = !segs;   /* one piece per question: done, this one, still to do */
     $("qline").classList.toggle("nums", segs);   /* question numbers: answered ones are filled in, this one has a ring */
     if (segs) { $("qline").innerHTML = run.items.map((x, k) => `<span class="${run.given && run.given[x.q.id] ? "done" : ""}${k === run.i ? " now" : ""}">${stEsc(x.q.pq || k + 1)}</span>`).join("");
       const now = $("qline").querySelector(".now"); if (now && $("qline").scrollWidth > $("qline").clientWidth) $("qline").scrollLeft = now.offsetLeft - $("qline").offsetLeft - $("qline").clientWidth / 2 + now.offsetWidth / 2; } }

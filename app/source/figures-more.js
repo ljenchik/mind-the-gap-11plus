@@ -1,8 +1,81 @@
-/* more figures: venn, pie, angline, tri, rectfig, dicenet, symgrid, spinner, shapeq, sqpat, tilepat (25 Nov) */
+/* more figures: bars (bar model, 28 Nov), venn, pie, angline, tri, rectfig, dicenet, symgrid, spinner, shapeq, sqpat, tilepat (25 Nov) */
 function picMore(kind, rest) {
   const arg = rest.join(" "), esc = s => String(s).replace(/_/g, " ").replace(/&/g, "&amp;").replace(/</g, "&lt;");
   const T = (x, y, s, o = {}) => `<text x="${x}" y="${y}" text-anchor="${o.a || "middle"}" font-size="${o.f || 15}" ${o.b ? 'font-weight="700"' : ""} fill="${o.c || "currentColor"}">${esc(s)}</text>`;
   const ink = 'stroke="currentColor" stroke-width="2" fill="none"';
+  if (kind === "bars") {   /* bars Mia:1:?+16;Noah:1:?|44_altogether : a bar model. Each row is label:parts:text[:shaded][+extra piece]; after | a note for the whole picture */
+    const [rowsS, note] = arg.split("|"), rows = rowsS.split(";").map(r => { const [main, extra] = r.split("+"), [label, parts, text, shaded] = main.split(":"); return { label, parts: +parts || 1, text: text || "", shaded: +shaded || 0, extra }; });
+    const lw = 14 + 8.5 * Math.max(...rows.map(r => esc(r.label).length)), units = Math.max(...rows.map(r => r.parts + (r.extra ? 0.7 : 0))), u = Math.min(110, Math.max(30, 200 / units)), h = 36, gap = 12;
+    const bw = units * u, top = 4, bot = top + rows.length * (h + gap) - gap, W = lw + bw + (note ? 22 : 6), H = bot + (note ? 30 : 6);
+    let g = "";
+    rows.forEach((r, i) => {
+      const y = top + i * (h + gap); g += T(lw - 8, y + h / 2 + 5, r.label, { a: "end", f: 14, b: 1 });
+      for (let k = 0; k < r.parts; k++) g += `<rect x="${lw + k * u}" y="${y}" width="${u}" height="${h}" fill="#1971c2" fill-opacity="${k < r.shaded ? .5 : .13}" stroke="#1971c2" stroke-width="2"/>`;
+      if (r.text) g += T(lw + r.parts * u / 2, y + h / 2 + 6, r.text, { f: 16, b: 1 });
+      if (r.extra) g += `<rect x="${lw + r.parts * u}" y="${y}" width="${u * .7}" height="${h}" fill="#e8590c" fill-opacity=".2" stroke="#e8590c" stroke-width="2"/>` + T(lw + r.parts * u + u * .35, y + h / 2 + 6, r.extra, { f: 15, b: 1 });
+    });
+    if (note) g += `<path d="M${lw + bw + 6},${top} h8 v${bot - top} h-8" ${ink}/>` + T(lw + bw / 2, bot + 22, note, { f: 14, b: 1 });
+    return `<svg viewBox="0 0 ${W} ${H}" width="${Math.min(340, W)}" role="img" aria-label="Bar model${note ? ": " + esc(note) : ""}">${g}</svg>`;
+  }
+  if (kind === "pyramid") {   /* pyramid 39;_,_;9,9,12 : a number wall, top row first. _ is an empty brick, ? is the brick asked for */
+    const rows = arg.split(";").map(r => r.split(",")), n = rows[rows.length - 1].length, bw = 64, bh = 40, W = n * bw + 8; let g = "";
+    rows.forEach((row, i) => { const x0 = 4 + (n - row.length) * bw / 2, y = 4 + i * bh;
+      row.forEach((v, k) => { const q = v === "?"; g += `<rect x="${x0 + k * bw}" y="${y}" width="${bw}" height="${bh}" rx="4" fill="${q ? "#e8590c" : "#1971c2"}" fill-opacity="${q ? .2 : .1}" stroke="${q ? "#e8590c" : "currentColor"}" stroke-width="2"/>` + (v === "_" ? "" : T(x0 + k * bw + bw / 2, y + bh / 2 + 7, v, { f: 19, b: 1 })); }); });
+    return `<svg viewBox="0 0 ${W} ${rows.length * bh + 8}" width="${Math.min(320, W)}" role="img" aria-label="Number wall">${g}</svg>`;
+  }
+  if (kind === "flow") {   /* flow Is_it_more_than_20?;−_8;×_3 : IN, a question, one step for Yes and one for No, then OUT */
+    const [qn, yes, no] = arg.split(";"), W = 320, cx = W / 2; let g = "";
+    const box = (x, y, w, h, t, col) => `<rect x="${x - w / 2}" y="${y}" width="${w}" height="${h}" rx="8" fill="${col}" fill-opacity=".14" stroke="${col}" stroke-width="2"/>` + T(x, y + h / 2 + 6, t, { f: 16, b: 1 });
+    const arrow = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="currentColor" stroke-width="2"/><circle cx="${x2}" cy="${y2}" r="3.5" fill="currentColor"/>`;
+    g += box(cx, 4, 90, 34, "IN", "#868e96") + arrow(cx, 38, cx, 58);
+    g += `<path d="M${cx},58 L${cx + 120},94 L${cx},130 L${cx - 120},94 Z" fill="#f08c00" fill-opacity=".14" stroke="#f08c00" stroke-width="2"/>` + T(cx, 100, qn, { f: 15, b: 1 });
+    g += `<path d="M${cx - 120},94 H${cx - 135} V160" ${ink}/><path d="M${cx + 120},94 H${cx + 135} V160" ${ink}/>` + T(cx - 138, 86, "Yes", { f: 13, b: 1, a: "end" }) + T(cx + 138, 86, "No", { f: 13, b: 1, a: "start" });
+    g += box(cx - 90, 160, 120, 40, yes, "#1971c2") + box(cx + 90, 160, 120, 40, no, "#2f9e44");
+    g += `<path d="M${cx - 90},200 V226 H${cx - 45}" ${ink}/><path d="M${cx + 90},200 V226 H${cx + 45}" ${ink}/>` + box(cx, 209, 90, 34, "OUT", "#868e96");
+    return `<svg viewBox="0 0 ${W} 250" width="320" role="img" aria-label="Flowchart: ${esc(qn)} Yes: ${esc(yes)}. No: ${esc(no)}.">${g}</svg>`;
+  }
+  if (kind === "trisides") {   /* trisides x;x_+_4;2x : a triangle with a label on each side (left, right, bottom). Not to scale */
+    const [l, r2, b] = arg.split(";");
+    return `<svg viewBox="0 0 300 190" width="300" role="img" aria-label="Triangle with sides ${esc(l)}, ${esc(r2)} and ${esc(b)}"><path d="M60,150 L250,150 L120,25 Z" fill="#1971c2" fill-opacity=".1" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>${T(72, 82, l, { f: 17, b: 1, a: "end" })}${T(198, 80, r2, { f: 17, b: 1, a: "start" })}${T(155, 174, b, { f: 17, b: 1 })}${T(292, 186, "not to scale", { f: 11, a: "end" })}</svg>`;
+  }
+  if (kind === "ruler") {   /* ruler 12 1,4 6,11 : a ruler in cm with circles standing on it; each circle is from,to */
+    const n = +rest[0], cs = rest.slice(1).map(c => c.split(",").map(Number)), u = 300 / n, x0 = 12, big = Math.max(...cs.map(c => c[1] - c[0])) * u, y = big + 8; let g = "";
+    cs.forEach(([a, b], i) => { const rad = (b - a) * u / 2; g += `<circle cx="${x0 + (a + b) / 2 * u}" cy="${y - rad}" r="${rad}" fill="${["#1971c2", "#e8590c", "#2f9e44"][i % 3]}" fill-opacity=".18" stroke="${["#1971c2", "#e8590c", "#2f9e44"][i % 3]}" stroke-width="2"/>`;
+      g += `<line x1="${x0 + a * u}" y1="${y - rad}" x2="${x0 + a * u}" y2="${y}" stroke="currentColor" stroke-dasharray="3 3"/><line x1="${x0 + b * u}" y1="${y - rad}" x2="${x0 + b * u}" y2="${y}" stroke="currentColor" stroke-dasharray="3 3"/>`; });
+    g += `<rect x="${x0 - 8}" y="${y}" width="${n * u + 16}" height="34" rx="4" fill="#f1c40f" fill-opacity=".25" stroke="currentColor" stroke-width="1.5"/>`;
+    for (let k = 0; k <= n; k++) g += `<line x1="${x0 + k * u}" y1="${y}" x2="${x0 + k * u}" y2="${y + 10}" stroke="currentColor" stroke-width="1.5"/>` + T(x0 + k * u, y + 25, k, { f: n > 14 ? 10 : 12 }) + (k < n ? `<line x1="${x0 + (k + .5) * u}" y1="${y}" x2="${x0 + (k + .5) * u}" y2="${y + 6}" stroke="currentColor"/>` : "");
+    return `<svg viewBox="0 0 ${n * u + 24} ${y + 40}" width="324" role="img" aria-label="Circles standing on a ruler marked in centimetres">${g}${T(n * u + 20, y + 38, "cm", { f: 10, a: "end" })}</svg>`;
+  }
+  if (kind === "border") {   /* border 1,2,3 : square patterns of light tiles with a dark border; pattern k has k × k light tiles */
+    const ks = arg.split(",").map(Number), u = 15; let x = 6, g = "", H = (Math.max(...ks) + 2) * u + 30;
+    ks.forEach((k, i) => { const m = k + 2, y0 = H - 24 - m * u;
+      for (let a = 0; a < m; a++) for (let b = 0; b < m; b++) { const edge = a === 0 || b === 0 || a === m - 1 || b === m - 1; g += `<rect x="${x + a * u}" y="${y0 + b * u}" width="${u}" height="${u}" fill="${edge ? "#343a40" : "#fff"}" stroke="#868e96" stroke-width="1"/>`; }
+      g += T(x + m * u / 2, H - 6, "Pattern " + (i + 1), { f: 12, b: 1 }); x += m * u + 22; });
+    return `<svg viewBox="0 0 ${x - 14} ${H}" width="${Math.min(330, x - 14)}" role="img" aria-label="Three square tile patterns, each with a dark border">${g}</svg>`;
+  }
+  if (kind === "cubes") {   /* cubes 0,0,0;1,0,0;1,1,0;1,0,1 : unit cubes at x,y,z (z is up), drawn in 3D */
+    const cs = arg.split(";").map(c => c.split(",").map(Number)), u = 30, px = (x, y, z) => [(x - y) * u * .87, (x + y) * u * .5 - z * u];
+    const pts = cs.flatMap(([x, y, z]) => [px(x, y, z + 1), px(x + 1, y, z + 1), px(x + 1, y + 1, z + 1), px(x, y + 1, z + 1), px(x + 1, y, z), px(x + 1, y + 1, z), px(x, y + 1, z)]);
+    const minx = Math.min(...pts.map(p => p[0])), maxx = Math.max(...pts.map(p => p[0])), miny = Math.min(...pts.map(p => p[1])), maxy = Math.max(...pts.map(p => p[1]));
+    const P = (x, y, z) => { const [a, b] = px(x, y, z); return (a - minx + 6).toFixed(1) + "," + (b - miny + 6).toFixed(1); }, poly = (ps, f) => `<polygon points="${ps.join(" ")}" fill="${f}" stroke="#16303a" stroke-width="1.6" stroke-linejoin="round"/>`;
+    let g = "";
+    cs.slice().sort((a, b) => (a[0] + a[1] + a[2]) - (b[0] + b[1] + b[2]) || a[2] - b[2]).forEach(([x, y, z]) => {
+      g += poly([P(x, y, z + 1), P(x + 1, y, z + 1), P(x + 1, y + 1, z + 1), P(x, y + 1, z + 1)], "#a5d8ff") + poly([P(x + 1, y, z + 1), P(x + 1, y + 1, z + 1), P(x + 1, y + 1, z), P(x + 1, y, z)], "#4dabf7") + poly([P(x, y + 1, z + 1), P(x + 1, y + 1, z + 1), P(x + 1, y + 1, z), P(x, y + 1, z)], "#1c7ed6"); });
+    return `<svg viewBox="0 0 ${(maxx - minx + 12).toFixed(0)} ${(maxy - miny + 12).toFixed(0)}" width="${Math.min(300, (maxx - minx + 12) * 1.2).toFixed(0)}" role="img" aria-label="A shape made of ${cs.length} cubes glued together">${g}</svg>`;
+  }
+  if (kind === "net") {   /* net 1,0,A;0,1,B;1,1,C*;2,1,D;3,1,E;1,2,F : squares of a net at column,row with a letter; * shades the square */
+    const cs = arg.split(";").map(c => c.split(",")), u = 46, W = (Math.max(...cs.map(c => +c[0])) + 1) * u + 8, H = (Math.max(...cs.map(c => +c[1])) + 1) * u + 8; let g = "";
+    cs.forEach(([x, y, l]) => { const sh = l.endsWith("*"), t = l.replace("*", ""); g += `<rect x="${4 + x * u}" y="${4 + y * u}" width="${u}" height="${u}" fill="${sh ? "#f08c00" : "#1971c2"}" fill-opacity="${sh ? .45 : .1}" stroke="currentColor" stroke-width="2"/>` + T(4 + x * u + u / 2, 4 + y * u + u / 2 + 7, t, { f: 19, b: 1 }); });
+    return `<svg viewBox="0 0 ${W} ${H}" width="${Math.min(300, W)}" role="img" aria-label="Net of a cube with a letter on each square">${g}</svg>`;
+  }
+  if (kind === "linegraph") {   /* linegraph Title;Mon=62,Tue=66,...;60;72;2;$ : a line graph. After the points: lowest value on the axis, highest, step, unit put before each number */
+    const [title, data, lo, hi, step, unit] = arg.split(";"), pts = data.split(",").map(x => { const [l, v] = x.split("="); return [l, +v]; }), ox = 46, oy = 176, W = 250, H = 150, n = pts.length;
+    const X = i => ox + 14 + i * (W - 28) / (n - 1), Y = v => oy - (v - lo) / (hi - lo) * H; let g = T(ox + W / 2, 14, title, { f: 13, b: 1 });
+    for (let v = +lo; v <= +hi + 1e-9; v += +step) g += `<line x1="${ox}" y1="${Y(v)}" x2="${ox + W}" y2="${Y(v)}" stroke="currentColor" stroke-opacity=".18"/>` + T(ox - 6, Y(v) + 4, (unit || "") + (+v.toFixed(2)), { f: 11, a: "end" });
+    pts.forEach(([l], i) => { g += `<line x1="${X(i)}" y1="${oy}" x2="${X(i)}" y2="${oy - H}" stroke="currentColor" stroke-opacity=".12"/>` + T(X(i), oy + 16, l, { f: 12 }); });
+    g += `<polyline points="${pts.map(([, v], i) => X(i) + "," + Y(v)).join(" ")}" fill="none" stroke="#1971c2" stroke-width="2.5"/>` + pts.map(([, v], i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="#1971c2"/>`).join("");
+    return `<svg viewBox="0 0 310 200" width="320" role="img" aria-label="Line graph: ${esc(title)}">${g}<line x1="${ox}" y1="${oy}" x2="${ox + W}" y2="${oy}" ${ink}/><line x1="${ox}" y1="${oy}" x2="${ox}" y2="${oy - H}" ${ink}/></svg>`;
+  }
   if (kind === "machine") {   /* machine ×6;−20;in=8;out=? : a number machine with one box per step */
     const parts = arg.split(";"), steps = parts.filter(x => !/^(in|out)=/.test(x)), get = k => (parts.find(x => x.startsWith(k + "=")) || "").slice(k.length + 1);
     const vin = get("in"), vout = get("out"), bw = 74, gap = 26, n = steps.length, ends = 56, W = ends * 2 + n * bw + (n + 1) * gap, y = 34, h = 52;
