@@ -228,6 +228,23 @@ header.top { display: flex; align-items: center; justify-content: space-between;
 #options button.chosen { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
 .feedback.kept { background: transparent; border: 1.5px dashed var(--line); color: var(--ink); font-weight: 600; }
 @media (min-width: 641px) { #typedAnswer { flex: 0 1 11em; } .typed-row { justify-content: flex-start; } }
+.hlabel { display: block; margin: 12px 0 4px; font-size: .78rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.hsteps, .hwork { display: grid; gap: 6px; counter-reset: hs; }
+.hsteps > span { counter-increment: hs; display: grid; grid-template-columns: 1.7em 1fr; gap: 6px; align-items: start; color: var(--ink); }
+.hsteps > span::before { content: counter(hs); display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--accent); color: #fff; font-size: .82rem; font-weight: 800; }
+.hsteps > span > span { display: block; min-width: 0; }
+.hshow { display: block; margin-top: 2px; font-weight: 700; }
+.hcol { display: block; margin: 6px 0 8px; } .hcol .colmeth { display: inline-grid; } .hcol .cmrow { display: flex; } .hcol .cmline { display: block; }
+.hcol .busstop .cmrow b { min-width: 2.4em; text-align: right; padding-right: 4px; } .eqn { display: inline-grid; grid-template-columns: auto auto auto auto; column-gap: .45em; row-gap: .3em; font-size: 1.15rem; font-weight: 600; } .eqn .el { text-align: right; } .eqn .eo { color: #d9480f; padding-left: .9em; white-space: nowrap; } .hwork .hpic, .hsteps .hpic { display: block; border: 0; padding: 0; margin: .4rem 0; }
+.hcol .cmpre { display: block; white-space: pre; width: auto; text-align: right; } .hcol .busstop .cmrow span { width: 1.9ch; text-align: right; } .hcol .busstop sup { font-size: .6em; color: var(--accent); margin-right: 1px; }
+.hpic svg { max-width: 100%; height: auto; }
+.hwork > span { display: block; padding-left: 12px; border-left: 3px solid var(--line); color: var(--ink); }
+.hans { display: block; margin-top: 8px; padding: 8px 12px; border-radius: 10px; background: var(--good-bg); color: var(--ink); font-weight: 700; }
+.hans b, .hwatch b { display: block; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; }
+.hans b { color: var(--good); }
+.hwatch { display: block; margin-top: 10px; padding: 8px 12px; border-radius: 10px; border: 1.5px dashed var(--sun); color: var(--ink); }
+.hwatch b { color: #b35c00; }
+.xclose { font-size: 1.3rem; line-height: 1; padding: 6px 12px; }
 .topbar .xclose { margin-left: auto; font-size: 1.3rem; line-height: 1; padding: 6px 12px; }
 .ptile.paused { border-color: var(--sun); box-shadow: inset 0 0 0 2px var(--sun); }
 .qline[hidden], #qprog[hidden] { display: none; }
@@ -319,6 +336,7 @@ header.top { display: flex; align-items: center; justify-content: space-between;
 .card-flip .front { font-weight: 700; font-size: 1.05rem; }
 .card-flip .back { display: none; }
 .card-flip .peek { color: var(--accent); font-size: .9rem; }
+.recipe { display: block; margin: 0 0 .5rem; } .recipe .rhead { display: block; margin-bottom: .35rem; } .recipe .ring { display: block; font-weight: 600; padding: .3rem .8rem; border-left: 3px solid var(--accent); background: var(--soft, rgba(0,0,0,.04)); } .recipe .ring + .ring { margin-top: 2px; }
 .card-flip.open .peek { display: none; }
 .card-flip.open { grid-column: 1 / -1; }
 .card-flip .back, .helpbox { color: var(--ink); font-weight: 400; text-align: left; }
@@ -772,7 +790,6 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
   <section id="helpView" class="panel" hidden>
     <div class="topbar"><button class="back" id="backHelp" type="button">← Back</button></div>
     <h2 id="helpTitle">Help cards</h2>
-    <p class="muted">Tap a card to see how it works.</p>
     <div class="cards" id="helpCards"></div>
   </section>
 
@@ -1549,6 +1566,60 @@ function picFruit(spec) {
   const label = rows.map(r => r.replace(/\+/g, " + ").replace("=", " = ")).join("; ");
   return `<svg ${svgNS} viewBox="0 0 ${w} ${rows.length * h + 6}" class="pic" style="max-width:${Math.min(360, w * 1.2)}px;color:var(--ink)" role="img" aria-label="${label}">${g}</svg>`;
 }
+function helpFig(rest) {   /* small pictures for the help cards: jumps, back, tris, quads, solid, xy */
+  const k = rest[0], C = "#d9480f", A = "#0f7c8c", S = 'stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"';
+  const mk = (id, col) => `<marker id="${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${col}"/></marker>`;
+  const tk = (a, b, n) => { const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L; let o = "";
+    for (let i = 0; i < n; i++) { const d = (i - (n - 1) / 2) * 5, cx = mx + ux * d, cy = my + uy * d; o += `<line x1="${cx - uy * 6}" y1="${cy + ux * 6}" x2="${cx + uy * 6}" y2="${cy - ux * 6}" stroke="${C}" stroke-width="2.5"/>`; } return o; };
+  const pg = (pts, marks) => `<polygon points="${pts.map(p => p.join(",")).join(" ")}" ${S}/>` + (marks || []).map((n, i) => n ? tk(pts[i], pts[(i + 1) % pts.length], n) : "").join("");
+  const ra = (x, y, dx, dy) => `<path d="M${x + dx * 9},${y} L${x + dx * 9},${y + dy * 9} L${x},${y + dy * 9}" stroke="${C}" stroke-width="1.8" fill="none"/>`;
+  const box4 = (x1, y1, x2, y2) => ra(x1, y1, 1, 1) + ra(x2, y1, -1, 1) + ra(x1, y2, 1, -1) + ra(x2, y2, -1, -1);
+  const tx = (x, y, t, size, bold, col, anchor) => `<text x="${x}" y="${y}" text-anchor="${anchor || "middle"}" font-size="${size || 13}"${bold ? ' font-weight="700"' : ""} fill="${col || "currentColor"}">${t}</text>`;
+  const cap = (x, y, name, ...subs) => tx(x, y, name, 13, 1) + subs.map((t, i) => tx(x, y + 14 + i * 13, t, 11)).join("");
+  if (k === "jumps") {   /* helpfig jumps 5,8,11,14 +3,+3,+3 : a sequence with an arrow and the jump over every gap */
+    const nums = rest[1].split(","), labs = (rest[2] || "").split(","), x = i => 30 + 60 * i, w = 60 + 60 * (nums.length - 1);
+    return `<svg viewBox="0 0 ${w} 84" width="${w}" role="img" aria-label="The sequence ${nums.join(", ")} with jumps ${labs.join(", ")}"><defs>${mk("hfc", C)}</defs>
+      ${nums.map((n, i) => tx(x(i), 70, n, 21, 1)).join("")}
+      ${labs.map((l, i) => l ? `<path d="M${x(i) + 6},46 Q${x(i) + 30},16 ${x(i) + 54},46" fill="none" stroke="${C}" stroke-width="2.2" marker-end="url(#hfc)"/>` + tx(x(i) + 30, 18, l, 15, 1, C) : "").join("")}</svg>`;
+  }
+  if (k === "back") {   /* helpfig back ×3,+2 7,21,23 ÷3,−2 : the steps forwards over the top, the opposite steps backwards underneath */
+    const f = rest[1].split(","), nums = rest[2].split(","), bk = rest[3].split(","), gap = 110, x = i => 40 + gap * i, w = 80 + gap * (nums.length - 1);
+    return `<svg viewBox="0 0 ${w} 150" width="${w}" role="img" aria-label="Forwards: ${f.join(", ")}. Backwards: ${bk.slice().reverse().join(", ")}"><defs>${mk("hfa", A)}${mk("hfc", C)}</defs>
+      ${nums.map((n, i) => `<rect x="${x(i) - 26}" y="56" width="52" height="38" rx="8" ${S}/>` + tx(x(i), 82, n, 20, 1)).join("")}
+      ${f.map((l, i) => `<path d="M${x(i) + 8},52 Q${x(i) + gap / 2},20 ${x(i) + gap - 8},52" fill="none" stroke="${A}" stroke-width="2.2" marker-end="url(#hfa)"/>` + tx(x(i) + gap / 2, 22, l, 15, 1, A)).join("")}
+      ${bk.map((l, i) => `<path d="M${x(i) + gap - 8},98 Q${x(i) + gap / 2},130 ${x(i) + 8},98" fill="none" stroke="${C}" stroke-width="2.2" marker-end="url(#hfc)"/>` + tx(x(i) + gap / 2, 142, l, 15, 1, C)).join("")}</svg>`;
+  }
+  if (k === "tris") return `<svg viewBox="0 0 300 126" width="300" role="img" aria-label="Three triangles. Small marks show the sides that are equal: equilateral has 3 equal sides, isosceles has 2, scalene has none">
+      ${pg([[15, 82], [85, 82], [50, 21.4]], [1, 1, 1])}${cap(50, 100, "equilateral", "3 equal sides")}
+      ${pg([[122, 82], [168, 82], [145, 14]], [0, 1, 1])}${cap(145, 100, "isosceles", "2 equal sides")}
+      ${pg([[205, 82], [292, 82], [228, 30]], [])}${cap(248, 100, "scalene", "no equal sides")}</svg>`;
+  if (k === "quads") { const ch = (mx, my) => `<path d="M${mx - 5},${my - 5} L${mx + 3},${my} L${mx - 5},${my + 5}" stroke="${C}" stroke-width="2.5" fill="none"/>`;
+    return `<svg viewBox="0 0 300 262" width="300" role="img" aria-label="Five quadrilaterals. Small marks show the sides that are equal, corner squares show right angles and arrows show parallel sides">
+      ${pg([[20, 12], [80, 12], [80, 72], [20, 72]], [1, 1, 1, 1])}${box4(20, 12, 80, 72)}${cap(50, 92, "square", "4 equal sides", "4 right angles")}
+      ${pg([[108, 20], [192, 20], [192, 64], [108, 64]], [2, 1, 2, 1])}${box4(108, 20, 192, 64)}${cap(150, 92, "rectangle", "opposite sides equal", "4 right angles")}
+      ${pg([[250, 6], [284, 42], [250, 78], [216, 42]], [1, 1, 1, 1])}${cap(250, 92, "rhombus", "4 equal sides")}
+      ${pg([[48, 150], [136, 150], [112, 200], [24, 200]], [2, 1, 2, 1])}${cap(80, 220, "parallelogram", "opposite sides equal", "and parallel")}
+      ${pg([[190, 150], [246, 150], [276, 200], [166, 200]], [])}${ch(218, 150)}${ch(221, 200)}${cap(221, 220, "trapezium", "1 pair of", "parallel sides")}</svg>`; }
+  if (k === "solid") return `<svg viewBox="0 0 300 160" width="300" role="img" aria-label="A cube. A face is a flat side, an edge is a line where two faces meet and a vertex is a corner">
+      <rect x="50" y="56" width="84" height="84" fill="${A}" fill-opacity=".14"/>
+      <path d="M50,56 H134 V140 H50 Z M50,56 L86,24 H170 L134,56 M134,140 L170,108 V24" ${S}/>
+      <line x1="170" y1="24" x2="170" y2="108" stroke="${C}" stroke-width="4"/><circle cx="86" cy="24" r="5.5" fill="${C}"/>
+      ${tx(92, 96, "face", 14, 1)}${tx(92, 112, "a flat side", 11)}
+      <line x1="174" y1="66" x2="192" y2="66" stroke="${C}" stroke-width="1.5"/>${tx(196, 64, "edge", 14, 1, null, "start")}${tx(196, 79, "where 2 faces meet", 11, 0, null, "start")}
+      <line x1="92" y1="22" x2="192" y2="14" stroke="${C}" stroke-width="1.5"/>${tx(196, 16, "vertex", 14, 1, null, "start")}${tx(196, 31, "a corner", 11, 0, null, "start")}</svg>`;
+  if (k === "xy") {   /* helpfig xy 3,2 : the two axes with one point, how far across and how far up */
+    const [px, py] = rest[1].split(",").map(Number), u = 36, ox = 40, oy = 184, X = ox + px * u, Y = oy - py * u;
+    return `<svg viewBox="0 0 270 216" width="270" role="img" aria-label="The x-axis goes across and the y-axis goes up. The point (${px}, ${py}) is ${px} across and ${py} up"><defs>${mk("hfk", "currentColor")}</defs>
+      ${[1, 2, 3, 4, 5].map(i => `<line x1="${ox + i * u}" y1="${oy}" x2="${ox + i * u}" y2="${oy - 4.4 * u}" stroke="currentColor" stroke-opacity=".15"/>` + tx(ox + i * u, oy + 16, i, 12)).join("")}
+      ${[1, 2, 3, 4].map(i => `<line x1="${ox}" y1="${oy - i * u}" x2="${ox + 5.4 * u}" y2="${oy - i * u}" stroke="currentColor" stroke-opacity=".15"/>` + tx(ox - 10, oy - i * u + 4, i, 12)).join("")}${tx(ox - 10, oy + 16, 0, 12)}
+      <line x1="${ox}" y1="${oy}" x2="${ox + 5.6 * u}" y2="${oy}" stroke="currentColor" stroke-width="2" marker-end="url(#hfk)"/><line x1="${ox}" y1="${oy}" x2="${ox}" y2="${oy - 4.6 * u}" stroke="currentColor" stroke-width="2" marker-end="url(#hfk)"/>
+      ${tx(ox + 5.6 * u + 12, oy + 5, "x", 16, 1)}${tx(ox, oy - 4.6 * u - 8, "y", 16, 1)}
+      <path d="M${ox},${Y} H${X} M${X},${oy} V${Y}" stroke="${C}" stroke-width="2.2" stroke-dasharray="5 4" fill="none"/>
+      <circle cx="${X}" cy="${Y}" r="5" fill="${C}"/>${tx(X + 9, Y - 8, `(${px}, ${py})`, 15, 1, null, "start")}
+      ${tx((ox + X) / 2, Y - 7, px + " across", 12, 1, C)}${tx(X + 7, (oy + Y) / 2 + 6, py + " up", 12, 1, C, "start")}</svg>`;
+  }
+  return "";
+}
 function drawPic(spec) {
   if (!spec) return "";
   const [kind, ...rest] = spec.trim().split(/\s+/);
@@ -1573,6 +1644,7 @@ function drawPic(spec) {
       <text x="130" y="164" text-anchor="middle" font-size="18" font-weight="700" fill="${col}">${sym}${k}</text></svg>`;
   }
   if (["venn", "pie", "angline", "tri", "rectfig", "dicenet", "symgrid", "spinner", "shapeq", "sqpat", "tilepat", "lshape", "travel", "journeys", "machine", "bars", "pyramid", "flow", "trisides", "ruler", "border", "cubes", "net", "linegraph"].includes(kind)) return picMore(kind, rest);
+  if (kind === "helpfig") return helpFig(rest);
   if (kind === "pattern") return picPattern(rest[0]);
   if (kind === "cgrid") return picCgrid(rest);
   if (kind === "magic") return picMagic(rest.join(" "));
@@ -2484,9 +2556,12 @@ function renderQ0() {
     const task = shownText.match(/^(.*[.!?])\s+((?:What|How|Which|Who|If|Is|Are|Can|Does|Do|Will|Write|Work|Round|Give|Find|Estimate|Use|Fill|Choose)\b[^.?!]*[?.])$/);
     if (task) shownText = task[1] + "\n" + task[2];
   }
+  let recipe = "";   /* a recipe with several ingredients: one ingredient to a line */
+  { const rc = shownText.match(/^(A recipe for [^.\n]*?) uses ([^.\n]+?, [^.\n]+? and [^.\n]+?)\.\s*/);
+    if (rc) { recipe = `<span class="recipe"><span class="rhead">${stEsc(rc[1])} uses:</span>${rc[2].split(/, | and /).map(x => `<span class="ring">${stEsc(x)}</span>`).join("")}</span>`; shownText = shownText.slice(rc[0].length); } }
   const tbl = splitTable(rest);
   if (tbl) rest.splice(0, rest.length);
-  $("qtext").innerHTML = fracHTML(shownText).replace(/\n/g, "<br>") + (tbl ? tableHTML(tbl.rows) + tbl.other.map(l => `<span class="ttafter">${fracHTML(l)}</span>`).join("") : "");
+  $("qtext").innerHTML = recipe + fracHTML(shownText).replace(/\n/g, "<br>") + (tbl ? tableHTML(tbl.rows) + tbl.other.map(l => `<span class="ttafter">${fracHTML(l)}</span>`).join("") : "");
   if (run.items[run.i].skipped) $("qtext").insertAdjacentHTML("afterbegin", '<span class="muted" style="display:block;font-size:.85em">You skipped this one earlier – have a go now.</span>');
   const seq = $("qseq"); seq.innerHTML = ""; seq.hidden = !rest.length;
   rest.join("   ").split(/\s{3,}/).filter(Boolean).forEach(t => { const sp = document.createElement("span"); sp.innerHTML = fracHTML(t); if (t === "___") sp.className = "blank"; seq.appendChild(sp); });
@@ -3238,7 +3313,31 @@ function hintFor(q) {
 function subOf(q) { for (const tp of Object.keys(TREE)) for (const sub of Object.keys(TREE[tp])) if (TREE[tp][sub].some(x => x.tab === q.tab && (x.wp ? !!q.wp : x.types.includes(q.t)))) return tp + "|" + sub; return null; }
 const HELP5 = HELP.__y5 || {};
 function helpFor(q) { if (q.skill && HELP5[q.skill]) return HELP5[q.skill]; const k = subOf(q); return (k && HELP[k]) || null; }
+/* a sum set out the way it is written on paper: column addition and subtraction, short multiplication, short division */
+function colLayout([kind, a, b]) {
+  const row = (sign, cells, cls) => `<span class="cmrow ${cls || ""}"><b>${sign}</b>${cells.map(c => `<span>${c}</span>`).join("")}</span>`, pad = (arr, n) => Array(Math.max(0, n - arr.length)).fill("").concat(arr);
+  if (kind === "add" || kind === "sub") { const c = columnMethod(`${a} ${kind === "add" ? "+" : "−"} ${b} =`, String(kind === "add" ? a + b : a - b)); return c && c.html ? c.html.replace(/<div/g, "<span").replace(/<\/div>/g, "</span>") : ""; }
+  if (kind === "eqn") return `<span class="eqn" aria-label="The equation, with what is done to both sides after each line">${a.map(([e, op]) => { const [l, r] = e.split(" = "); return `<span class="el">${stEsc(l)}</span><span>=</span><span class="er">${stEsc(r)}</span><span class="eo">${op ? "| " + stEsc(op) : ""}</span>`; }).join("")}</span>`;   /* 8n + 4 = 92 | − 4 */
+  if (kind === "lines") { const rows = [a, b, arguments[0][3]].map(String), w = Math.max(...rows.map(r => r.length)), cell = r => `<span class="cmpre">${r.padStart(w, " ")}</span>`; return `<span class="colmeth" aria-label="Column method">${cell(rows[0])}${cell(rows[1])}<span class="cmline"></span><span class="cmrow ans" style="display:block">${cell(rows[2])}</span></span>`; }   /* decimals: three ready-made lines with the points in a column */
+  if (kind === "mul") {
+    const ds = String(a).split("").map(Number), ans = String(a * b).split(""), n = ans.length, carry = Array(n).fill(""); let c = 0;
+    for (let i = ds.length - 1; i >= 0; i--) { const p = ds[i] * b + c; c = Math.floor(p / 10); const col = n - (ds.length - i) - 1; if (c && i > 0) carry[col] = c; }
+    return `<span class="colmeth" aria-label="Short multiplication">${row("", pad(ds, n))}${row("×", pad([b], n))}<span class="cmline"></span>${row("", ans, "ans")}${row("", carry, "carry")}</span>`;
+  }
+  const ds = String(a).split("").map(Number), q = []; let r = 0;
+  const cells = ds.map(d => { const cur = r * 10 + d, cell = (r ? `<sup>${r}</sup>` : "") + d; q.push(Math.floor(cur / b)); r = cur % b; return cell; });
+  const lead = q.findIndex(x => x > 0);
+  return `<span class="colmeth busstop" aria-label="Short division">${row("", q.map((x, i) => (i < lead ? "" : x)), "ans")}<span class="cmline"></span>${row(b + " )", cells)}</span>`;
+}
 function helpBack(h) {
+  if (h.steps) {
+    const two = t => { const [a, ...all] = String(t).split("\n"), b = all.filter(x => x[0] !== "@"), pics = all.filter(x => x[0] === "@"); return fracHTML(a) + b.map(x => `<span class="hshow">${fracHTML(x)}</span>`).join("") + pics.map(x => `<span class="hpic">${drawPic(x.slice(1))}</span>`).join(""); };   /* the rule, then what it looks like on its own line */
+    const ex = (e, n) => `<span class="hlabel">Example${n ? " " + n : ""}</span><span class="hq">${fracHTML(e.q)}</span>${e.pic ? `<span class="hpic">${drawPic(e.pic)}</span>` : ""}${e.col ? `<span class="hcol">${colLayout(e.col)}</span>` : ""}
+      <span class="hwork">${e.lines.map(t => t[0] === "@" ? `<span class="hpic">${drawPic(t.slice(1))}</span>` : `<span>${fracHTML(t)}</span>`).join("")}</span><span class="hans"><b>Answer</b> ${fracHTML(e.a)}</span>`;
+    const all = [h.ex, ...(h.more || [])];
+    return `<span class="hlabel">How to do it</span><span class="hsteps">${h.steps.map(t => `<span><span>${two(t)}</span></span>`).join("")}</span>
+      ${all.map((e, i) => ex(e, all.length > 1 ? i + 1 : 0)).join("")}<span class="hwatch"><b>Watch out</b> ${fracHTML(h.watch)}</span>`;
+  }
   return `<span class="hintro">${fracHTML(h.intro)}</span>${h.pic ? `<span class="hpic">${drawPic(h.pic)}</span>` : ""}<span class="hex">${h.examples.slice(0, 1).map(([q, a, p]) => `<span class="hq">${fracHTML(q)}</span><span class="ha">${fracHTML(a)}</span>${p ? `<span class="hpic">${drawPic(p)}</span>` : ""}`).join("")}</span>`;
 }
 function openHelp(tp, sub, back) {
@@ -3248,7 +3347,7 @@ function openHelp(tp, sub, back) {
     const box = $("helpCards"); box.innerHTML = "";
     sks.filter(k => HELP5[k]).forEach(k => {
       const h = HELP5[k], tp5 = Object.keys(MAIN).find(t => MAIN[t].includes(k)) || "", b = document.createElement("button"); b.type = "button"; b.className = "card-flip";
-      b.innerHTML = `<span class="sub">${escH(tp5)}</span><span class="front">${escH(SKILL_NAME[k] || k)}</span><span class="peek">Tap to see how it works</span><span class="back">${helpBack(h)}</span>`;
+      b.innerHTML = `<span class="sub">${escH(tp5)}</span><span class="front">${escH(SKILL_NAME[k] || k)}</span><span class="back">${helpBack(h)}</span>`;
       b.onclick = () => b.classList.toggle("open"); box.appendChild(b);
     });
     if (box.children.length === 1) box.firstChild.classList.add("open");
@@ -3260,7 +3359,7 @@ function openHelp(tp, sub, back) {
   const box = $("helpCards"); box.innerHTML = "";
   keys.forEach(k => {
     const h = HELP[k], b = document.createElement("button"); b.type = "button"; b.className = "card-flip";
-    b.innerHTML = `<span class="sub">${escH(k.split("|")[0])}</span><span class="front">${escH(k.split("|")[1])}</span><span class="peek">Tap to see how it works</span><span class="back">${helpBack(h)}</span>`;
+    b.innerHTML = `<span class="sub">${escH(k.split("|")[0])}</span><span class="front">${escH(k.split("|")[1])}</span><span class="back">${helpBack(h)}</span>`;
     b.onclick = () => b.classList.toggle("open");
     box.appendChild(b);
   });
@@ -4292,7 +4391,7 @@ function renderMeBtn() {   /* "My profile", with the child's picture once one is
 function openMe() {
   const k = meKid(), kids = children(), box = $("meBox");
   box.innerHTML = `<div style="display:grid;gap:14px">
-    <div class="mehead">${avatarHTML(k, "avatar big")}<div><h2 id="meTitle" style="margin:0">${k.name ? stEsc(k.name) : "My profile"}</h2><span class="muted small">Your name, picture and colours</span></div></div>
+    <div class="mehead">${avatarHTML(k, "avatar big")}<div><h2 id="meTitle" style="margin:0">${k.name ? stEsc(k.name) : "My profile"}</h2><span class="muted small">Your name, picture and colours</span></div><button class="ghost xclose" id="meClose" type="button" aria-label="Close" style="margin-left:auto;align-self:flex-start">✕</button></div>
     ${kids.length > 1 ? `<div><b>Not you? Switch to</b><div class="row" style="margin-top:8px">${kids.filter(c => c.id !== CHILD).map(c => `<button type="button" class="ghost" data-kid="${stEsc(c.id)}">${avatarHTML(c, "kidav")}${stEsc(c.name || "Child")}</button>`).join("")}</div></div>` : ""}
     <label>Name <input id="meName" type="text" maxlength="20" value="${stEsc(k.name || "")}" placeholder="e.g. MathsFox"></label>
     <div><b>Picture</b> <span class="muted small">swipe to see all 20</span>${avRowHTML(k.avatar)}</div>
@@ -4303,7 +4402,7 @@ function openMe() {
   $("meName").onchange = () => saveKid({ name: $("meName").value.trim().slice(0, 20) });
   const rt = () => { $("meTheme").innerHTML = themeHTML(); wireTheme($("meTheme"), rt); }; wireTheme($("meTheme"), rt);
   box.querySelectorAll("[data-kid]").forEach(b => b.onclick = () => startAs(b.dataset.kid));
-  $("meDone").onclick = () => { saveKid({ name: $("meName").value.trim().slice(0, 20) }); $("meDlg").close(); };
+  $("meDone").onclick = $("meClose").onclick = () => { saveKid({ name: $("meName").value.trim().slice(0, 20) }); $("meDlg").close(); };
   if (!$("meDlg").open) $("meDlg").showModal();
 }
 $("meBtn").onclick = openMe;
