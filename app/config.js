@@ -1,10 +1,9 @@
-/* Site settings. Leave the values empty and the app works on each device only, exactly as now.
-   Fill them in after following SETUP.md. The Supabase "anon" key is safe to publish here:
-   the database rules (supabase/schema.sql) decide what it can do. Never put the service key here. */
+/* Mind the Gap 11+ site settings. The publishable key is safe here: the database rules stop anyone seeing another family's data.
+   Never put the Supabase secret (service_role) key or the Stripe secret key in this file. */
 window.MTG_CONFIG = {
-  supabaseUrl: "",      // e.g. "https://abcdefgh.supabase.co"
-  supabaseKey: "",      // Supabase → Project settings → API → anon public key
-  payMonthly: "",       // Stripe payment link for £6 a month
-  payOneoff: "",        // Stripe payment link for £39 a year (one payment, lasts 12 months)
-  paywall: false        // true = free plan limits apply to anyone who has not paid
+  supabaseUrl: "https://almjdzbrxbfhyeudnbtj.supabase.co",
+  supabaseKey: "sb_publishable_DqTGeVQQUo7bukAPUXBVyQ_fyDJJWxz",
+  paywall: false,      /* switch to true once the Stripe links below are filled in and tested */
+  payMonthly: "",      /* Stripe payment link for £6 a month */
+  payOneoff: ""        /* Stripe payment link for £39 until the test */
 };
