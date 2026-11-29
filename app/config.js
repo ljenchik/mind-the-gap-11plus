@@ -5,6 +5,6 @@ window.MTG_CONFIG = {
   supabaseUrl: "",      // e.g. "https://abcdefgh.supabase.co"
   supabaseKey: "",      // Supabase → Project settings → API → anon public key
   payMonthly: "",       // Stripe payment link for £6 a month
-  payOneoff: "",        // Stripe payment link for £39 until the test
+  payOneoff: "",        // Stripe payment link for £39 a year (one payment, lasts 12 months)
   paywall: false        // true = free plan limits apply to anyone who has not paid
 };

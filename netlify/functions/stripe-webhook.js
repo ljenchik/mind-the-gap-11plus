@@ -3,7 +3,7 @@
 //   STRIPE_WEBHOOK_SECRET  (whsec_..., from Stripe → Developers → Webhooks)
 //   SUPABASE_URL           (https://xxxx.supabase.co)
 //   SUPABASE_SERVICE_KEY   (Supabase → Project settings → API → service_role; keep secret)
-//   TEST_DATE              (optional, e.g. 2027-09-15: when the "until the test" plan ends)
+//   (the £39 plan lasts 12 months from the day it is paid; TEST_DATE is no longer used)
 const crypto = require("crypto");
 
 function verify(body, header, secret) {
@@ -39,7 +39,7 @@ exports.handler = async event => {
   try {
     if (ev.type === "checkout.session.completed" && o.client_reference_id) {
       const monthly = o.mode === "subscription";
-      const until = monthly ? addDays(35) : (process.env.TEST_DATE ? new Date(process.env.TEST_DATE + "T23:59:59Z").toISOString() : addDays(365));
+      const until = monthly ? addDays(35) : addDays(365);   /* the yearly plan: 12 months from the day it is paid */
       await db("access", "POST", {
         user_id: o.client_reference_id, plan: monthly ? "monthly" : "until-test", until,
         stripe_customer: o.customer || null, stripe_subscription: o.subscription || null, updated_at: new Date().toISOString(),

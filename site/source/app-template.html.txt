@@ -224,6 +224,12 @@ header.top { display: flex; align-items: center; justify-content: space-between;
 .mpart input.right { border-color: var(--good); background: var(--good-bg); color: var(--good); }
 .mpart input.wrong { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); }
 .prof p.muted:empty { display: none; }
+.qline.nums span { cursor: pointer; }
+#options button.chosen { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+.feedback.kept { background: transparent; border: 1.5px dashed var(--line); color: var(--ink); font-weight: 600; }
+@media (min-width: 641px) { #typedAnswer { flex: 0 1 11em; } .typed-row { justify-content: flex-start; } }
+.topbar .xclose { margin-left: auto; font-size: 1.3rem; line-height: 1; padding: 6px 12px; }
+.ptile.paused { border-color: var(--sun); box-shadow: inset 0 0 0 2px var(--sun); }
 .qline[hidden], #qprog[hidden] { display: none; }
 .progress { height: 10px; background: var(--line); border-radius: 999px; overflow: hidden; }
 .progress > div { height: 100%; background: var(--sun); transition: width .25s; }
@@ -654,6 +660,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
 
   <section id="quiz" class="panel" hidden>
     <div class="topbar"><button class="back" id="backQuiz" type="button" aria-label="Back to topics">← Topics</button></div>
+    <div class="leave" id="endCheck" hidden><p id="endMsg"></p><div class="row"><button class="ghost" id="endBack" type="button">Check my answers</button><button class="primary" id="endFinish" type="button">Finish and see my score</button></div></div>
     <div class="leave" id="leave" hidden><p>Leave this set? Your answers so far won't count.</p><div class="row"><button class="primary" id="leaveYes" type="button">Leave</button><button class="ghost" id="leaveNo" type="button">Keep going</button></div></div>
     <div class="qtopic" id="qtopic"></div>
     <div class="qhead"><span><span id="qcount"></span> · <strong id="qmarks"></strong></span><span id="qtime"></span></div>
@@ -666,7 +673,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <p class="paper" id="qpaper" hidden></p>
     <div class="options" id="options"></div>
     <div id="feedback" class="feedback" hidden></div>
-    <div class="row quizfoot"><button class="ghost navbtn" id="prev" type="button" hidden aria-label="Previous question">‹ Previous</button><button class="primary" id="next" type="button" hidden>Next</button><button class="ghost" id="skip" type="button" hidden>Next question</button><button class="ghost" id="quit" type="button">Stop and see score</button><span class="total">Total: <strong id="qscore"></strong></span></div>
+    <div class="row quizfoot"><button class="ghost navbtn" id="prev" type="button" hidden aria-label="Previous question">‹ Previous</button><button class="primary" id="next" type="button" hidden>Next</button><button class="ghost" id="skip" type="button" hidden>Next question</button><button class="ghost" id="pause" type="button" hidden>Pause</button><button class="ghost" id="quit" type="button">Stop and see score</button><span class="total">Total: <strong id="qscore"></strong></span></div>
   </section>
 
   <section id="done" class="panel" hidden>
@@ -697,7 +704,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <div id="stResult" hidden></div>
   </section>
   <section id="profileView" class="panel" hidden>
-    <div class="topbar"><button class="back" id="profBack" type="button">← Home</button></div>
+    <div class="topbar"><button class="back" id="profBack" type="button">← Home</button><button class="ghost xclose" id="profClose" type="button" aria-label="Close">✕</button></div>
     <div id="profBox"></div>
   </section>
   <section id="parents" class="panel" hidden>
@@ -789,7 +796,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
       <li><b>Calm and clear.</b> Big buttons and answers you can tap. Bigger text, a dark screen and colour-blind friendly colours are one tap away.</li>
       <li><b>Nothing to distract.</b> No adverts, no prizes, no chat.</li>
       <li><b>Progress you can read.</b> An estimated CSSE exam score, a score for each topic, what to practise next and a short weekly note.</li>
-      <li><b>Fair price.</b> £6 a month or £39 until the test, with brothers and sisters at half price.</li>
+      <li><b>Fair price.</b> £6 a month or £39 a year, with brothers and sisters at half price.</li>
     </ul>
     <h2>How the papers open</h2>
     <p>Papers 1 and 2 are open from the start. One more paper opens each time your child scores 55% or more on the first try, or finishes "Fix my mistakes" for that paper. Only the first try counts towards the score; a retake has the same questions with different numbers.</p>
@@ -2250,10 +2257,33 @@ function renderReports() {
     <textarea id="rText" rows="6" readonly style="width:100%;margin-top:8px">${stEsc(text)}</textarea>` : `<p>No problems reported yet.</p>`}` + hardHTML();
   if (!list.length) return;
   $("rCopy").onclick = async () => { try { await navigator.clipboard.writeText(text); $("rMsg").textContent = "Copied."; } catch (e) { $("rText").select(); $("rMsg").textContent = "Select all the text in the box and copy it."; } };
-  $("rClear").onclick = () => { if (confirm("Clear all reported problems?")) { store.set("reports", []); renderReports(); } };
+  $("rClear").onclick = () => { const b = $("rClear"); if (b.dataset.sure) { store.set("reports", []); renderReports(); } else { b.dataset.sure = "1"; b.textContent = "Tap again to clear the list"; } };
 }
 function askLeave() { $("leave").hidden = false; $("leaveNo").focus(); }
 function leaveSet() { clearInterval(window.__tick); run = null; show("home"); }
+/* a paper is saved after every question, so it can be paused and carried on later, even if the app is closed */
+const isPaper = () => !!(run && run.mock && /^Practice test \d+$/.test(run.paperName || ""));
+function savePaper() {
+  if (!isPaper() || run.i >= run.items.length) return;
+  try { store.set("paused:" + run.paperName, { name: run.paperName, at: Date.now(), left: run.deadline ? Math.max(0, run.deadline - Date.now()) : 0, elapsed: Date.now() - run.startedAt, run: { ...run, deadline: 0 } });
+    const all = store.get("pausedList") || []; if (!all.includes(run.paperName)) store.set("pausedList", [...all, run.paperName]); } catch (e) { /* no room to save: the paper still works */ }
+}
+function pausedPaper(name) {   /* the saved copy of one paper, or with no name the one paused most recently */
+  const ok = p => (p && p.run && p.run.items ? p : null);
+  if (name) return ok(store.get("paused:" + name));
+  return (store.get("pausedList") || []).map(n => ok(store.get("paused:" + n))).filter(Boolean).sort((a, b) => b.at - a.at)[0] || null;
+}
+function clearPaused(name) { store.set("paused:" + name, null); store.set("pausedList", (store.get("pausedList") || []).filter(n => n !== name)); }
+function pausePaper() { savePaper(); leaveSet(); openPapers("pt"); }
+function mockTick() {
+  clearInterval(window.__tick);
+  const tick = () => { if (!run || !run.mock) return; if (!run.deadline) { $("qtime").textContent = fmtTime((Date.now() - run.startedAt) / 1000); return; } const left = Math.max(0, (run.deadline - Date.now()) / 1000); $("qtime").textContent = fmtTime(left) + " left"; if (left <= 0) { clearInterval(window.__tick); finish(); } };
+  window.__tick = setInterval(tick, 1000); tick();
+}
+function resumePaper(p) {
+  run = p.run; run.startedAt = Date.now() - (p.elapsed || 0); run.deadline = p.left ? Date.now() + p.left : 0;
+  mockTick(); show("quiz"); renderQ();
+}
 
 function addItems(list) { list.forEach(q => run.items.push({ q, built: buildQuestion(q) })); }
 
@@ -2284,12 +2314,12 @@ function pickSet(n, avoidIds) {
   if (YEAR === 5) {
     const seen = new Set(store.get("seen") || []), avoid = avoidIds || new Set(), sets = {};
     pool().filter(q => !avoid.has(q.id)).forEach(q => (sets[q.set || q.id] = sets[q.set || q.id] || []).push(q));
-    const groups = Object.values(sets), fresh = shuffle(groups.filter(g => !g.some(q => seen.has(q.id)))), old = shuffle(groups.filter(g => g.some(q => seen.has(q.id))));
+    const groups = Object.values(sets).flatMap(g => linked(g)), fresh = shuffle(groups.filter(g => !g.some(q => seen.has(q.id)))), old = shuffle(groups.filter(g => g.some(q => seen.has(q.id))));
     const order = fresh.concat(old), bySk = {}; order.forEach(g => (bySk[g[0].skill] = bySk[g[0].skill] || []).push(g));
     Object.keys(bySk).forEach(k => { bySk[k] = varied(bySk[k]); });   /* inside a part, take turns between the kinds of question */
     const lanes = shuffle(Object.values(bySk)), chosen = [];   /* take turns between the parts of a topic */
     for (let i = 0, k = 0; k < n && lanes.some(l => l.length); i++) { const l = lanes[i % lanes.length]; if (l.length) { const g = l.shift(); chosen.push(g); k += g.length; } }
-    return easyFirst(linked(chosen.flat().slice(0, Math.max(n, 1)))).flat();
+    return solo(easyFirst(linked(chosen.flat().slice(0, Math.max(n, 1))))).flat();
   }
   const all = pool(), seen = new Set(store.get("seen") || []), avoid = avoidIds || new Set();
   const gensHere = generatorsFor(topic, type).length;
@@ -2299,7 +2329,7 @@ function pickSet(n, avoidIds) {
     const used = new Set(list.map(q => q.id));
     list = list.concat(shuffle(all.filter(q => !used.has(q.id) && !avoid.has(q.id))).slice(0, n - list.length));
   }
-  return easyFirst(linked(shuffle(list))).flat();
+  return solo(easyFirst(linked(shuffle(list)))).flat();
 }
 /* a session goes from easier to harder questions; parts of one question stay together */
 const LV_RANK = { Easy: 0, Core: 1, Medium: 1, Hard: 2, Challenge: 3 };
@@ -2317,9 +2347,12 @@ function linked(list) {
 /* the kind of a question: its part and its wording with the numbers and names taken out */
 const kindOf = q => { const ls = String(q.q).split(SPLIT)[0].split("\n").map(l => l.replace(/^[a-e]\) /, "").replace(/\d+(?:[.,:]\d+)?/g, "#").replace(/\b[A-Z][a-z]+\b/g, "N").replace(/\s+/g, " ").toLowerCase().slice(0, 36));
   return (q.skill || q.t || "") + "|" + ls[0] + (ls.length > 1 ? "|" + ls[ls.length - 1] : ""); };
-function varied(groups) {   /* same groups, taking turns between the kinds, keeping the order inside each kind */
+const unletter = q => (/(^|\n)[a-e]\) /.test(q.q) ? { ...q, q: q.q.replace(/(^|\n)[a-e]\) /, "$1") } : q);
+const solo = groups => groups.map(g => (g.length > 1 ? g : g.map(unletter)));   /* a question shown on its own needs no "a)" */
+function noteKinds(list) { try { const k = [...(store.get("kindsLately") || []), ...list.map(kindOf)]; store.set("kindsLately", k.slice(-80)); } catch (e) {} }
+function varied(groups) {   /* same groups, taking turns between the kinds, keeping the order inside each kind; kinds met lately come last */
   const by = new Map(); groups.forEach(g => { const k = kindOf(g[0]); if (!by.has(k)) by.set(k, []); by.get(k).push(g); });
-  const lanes = [...by.values()], out = [];
+  const lately = new Set(store.get("kindsLately") || []), lanes = [...by.entries()].sort((a, b) => lately.has(a[0]) - lately.has(b[0])).map(e => e[1]), out = [];
   while (lanes.some(l => l.length)) lanes.forEach(l => { if (l.length) out.push(l.shift()); });
   return out;
 }
@@ -2351,7 +2384,7 @@ function start() {
     if (list.length < TARGET) list = list.concat(withLevel("All", () => pickSet(TARGET - list.length, new Set(list.map(q => q.id)))));
   } else list = pickSet(TARGET);
   if (!list.length) { $("setupNote").textContent = "There are no questions here at this level yet. Pick another level or part of the topic."; return; }
-  list = easyFirst(linked(list)).flat();
+  list = solo(easyFirst(linked(list))).flat(); noteKinds(list);
   addItems(list);
   show("quiz"); renderQ();
 }
@@ -2391,8 +2424,27 @@ function tableHTML(rows) {
   return `<div class="ttwrap"><table class="tt"><thead><tr>${cells(h).map(c => `<th scope="col">${c}</th>`).join("")}</tr></thead><tbody>${b.map(r => `<tr>${cells(r).map((c, i) => i ? `<td>${c}</td>` : `<th scope="row">${c}</th>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 function renderQ() {
-  if (run.i >= run.items.length) return finish();
+  $("endCheck").hidden = true;
+  if (run.i >= run.items.length) {
+    if (!paperNav()) return finish();
+    run.i = run.items.length - 1; renderQ();   /* end of a paper: a chance to go back and check before finishing */
+    const done = run.items.filter(x => run.given && run.given[x.q.id]).length, n = run.items.length;
+    $("endMsg").textContent = done === n ? `You have answered all ${n} questions. You can go back and check your answers, or finish.` : `You have answered ${done} of ${n} questions. You can go back to the ones you left, or finish.`;
+    $("endBack").textContent = done === n ? "Check my answers" : "Go to the first one I left";
+    $("endCheck").hidden = false; $("endBack").focus(); return;
+  }
   renderQ0();
+  $("pause").hidden = !isPaper(); savePaper();
+  document.querySelector(".quizfoot .total").hidden = paperNav();
+  if (paperNav()) {   /* an answer already given is shown and can be changed */
+    $("prev").hidden = run.i === 0; $("skip").hidden = false;
+    const g = run.given && run.given[run.items[run.i].q.id];
+    if (g) {
+      [...$("options").querySelectorAll("button")].forEach(b => { if ((b.dataset.value || b.textContent) === g.a) b.classList.add("chosen"); });
+      const t = $("typedAnswer"); if (t && t.type !== "hidden" && !document.querySelector(".fracin")) t.value = g.a.replace(/^£/, "").replace(/\s*(cm²|m²|cm|mm|km|kg|ml|°C|°|%|p|g|m|l)$/, "");
+      const fb = $("feedback"); fb.hidden = false; fb.className = "feedback kept"; fb.innerHTML = fracHTML(g.a === "" ? "You left this one empty." : "Your answer: " + g.a.split(" · ").join(", ") + ". You can change it.");
+    }
+  }
   const it = run.items[run.i];
   if (!run.mock && it.snap) {   /* a question already answered: show it as it was, with the feedback */
     const fb = $("feedback"), box = $("options");
@@ -2413,7 +2465,7 @@ function renderQ0() {
   $("bar").style.width = (run.i / total * 100) + "%";
   { const segs = !!run.mock && total <= 60 && !window.matchMedia("(max-width: 640px)").matches; $("qprog").hidden = segs; $("qline").hidden = !segs;   /* one piece per question: done, this one, still to do */
     $("qline").classList.toggle("nums", segs);   /* question numbers: answered ones are filled in, this one has a ring */
-    if (segs) { $("qline").innerHTML = run.items.map((x, k) => `<span class="${run.given && run.given[x.q.id] ? "done" : ""}${k === run.i ? " now" : ""}">${stEsc(x.q.pq || k + 1)}</span>`).join("");
+    if (segs) { $("qline").innerHTML = run.items.map((x, k) => `<span data-k="${k}" class="${run.given && run.given[x.q.id] ? "done" : ""}${k === run.i ? " now" : ""}">${stEsc(x.q.pq || k + 1)}</span>`).join("");
       const now = $("qline").querySelector(".now"); if (now && $("qline").scrollWidth > $("qline").clientWidth) $("qline").scrollLeft = now.offsetLeft - $("qline").offsetLeft - $("qline").clientWidth / 2 + now.offsetWidth / 2; } }
   $("feedback").hidden = true; $("next").hidden = true;
   $("qreport").innerHTML = reportUI(run.items[run.i].q.id); wireReport($("qreport"));
@@ -2550,6 +2602,11 @@ function answer(btn, choice) {
     const x = String(choice).trim().match(/^(\d+)\/(\d+)$/), y = q.a.match(/^(\d+)\/(\d+)$/);
     if (x && y && +x[2] > 0 && +x[1] * +y[2] === +y[1] * +x[2]) ok = true;
   }
+  { const pm = typed && !q.parts && String(q.a).match(/^£(\d+)\.00$/); if (!ok && pm && String(choice).replace(/[£\s]/g, "") === pm[1]) ok = true; }   /* £8 or 8 is the same as £8.00 */
+  if (paperNav()) {   /* a paper: keep the answer and move on. Nothing is marked until the end, so any answer can be changed */
+    (run.given = run.given || {})[q.id] = { a: String(choice == null ? "" : choice), ok };
+    run.i++; renderQ(); return;
+  }
   const item = run.items[run.i];
   if (!ok && !run.mock && !item.tried) {
     item.tried = true;
@@ -2600,7 +2657,22 @@ function answer(btn, choice) {
   setTimeout(() => $("next").focus({ preventScroll: true }), 0);
 }
 
+const paperNav = () => !!(run && run.mock && run.paperName && !run.checkup);
+function tallyPaper() {   /* mark a paper from the answers that were kept */
+  if (!paperNav() || run.tallied) return;
+  run.tallied = true; run.score = 0; run.marks = 0; run.answered = 0; run.totalMarks = 0; run.missed = []; run.log = [];
+  const seen = new Set(store.get("seen") || []);
+  run.items.forEach(({ q }) => {
+    const g = run.given && run.given[q.id]; if (!g) return;
+    run.answered++; run.totalMarks += (q.m || 1);
+    if (g.ok) { run.marks += (q.m || 1); run.score++; } else run.missed.push(q);
+    run.log.push({ tab: q.tab, t: q.t, ok: g.ok }); qStat(q.id, g.ok); reviewMark(q, g.ok); if (!q.gen) seen.add(q.id);
+  });
+  store.set("seen", [...seen]);
+}
 function finish() {
+  $("endCheck").hidden = true; tallyPaper();
+  if (isPaper()) clearPaused(run.paperName);
   const answered = run.answered;
   if (run.mock && run.paperName) run.totalMarks = run.items.reduce((a, x) => a + (x.q.m || 1), 0);   /* a paper is marked out of all its marks, not just the ones answered */
   const pctNow = run.totalMarks ? Math.round(run.marks / run.totalMarks * 100) : 0;
@@ -2671,7 +2743,7 @@ function readCount() {
 const savedCount = store.get("count"); if (savedCount) $("count").value = savedCount;
 $("start").onclick = () => { FROM_SETUP = true; try { start(); } finally { FROM_SETUP = false; } };
 $("count").onkeydown = e => { if (e.key === "Enter") $("start").onclick(); };
-$("skip").onclick = () => { if (run.i >= run.items.length - 1) return; const it = run.items.splice(run.i, 1)[0]; it.skipped = (it.skipped || 0) + 1; run.items.push(it); renderQ(); };
+$("skip").onclick = () => { if (paperNav()) { run.i++; renderQ(); return; } if (run.i >= run.items.length - 1) return; const it = run.items.splice(run.i, 1)[0]; it.skipped = (it.skipped || 0) + 1; run.items.push(it); renderQ(); };
 $("next").onclick = () => { if (Date.now() - (run.answeredAt || 0) < 400) return; run.i++; renderQ(); };
 $("prev").onclick = () => { if (run.i > 0) { run.i--; renderQ(); } };
 $("quit").onclick = finish;
@@ -2680,7 +2752,11 @@ const againDefault = () => (run && run.checkup ? show("home") : run && run.mock 
 $("again").onclick = againDefault;
 $("home2").onclick = () => show("home");
 $("backDone").onclick = () => show("home");
-$("backQuiz").onclick = () => (run && run.answered > 0 ? askLeave() : leaveSet());
+$("backQuiz").onclick = () => (isPaper() ? pausePaper() : run && run.answered > 0 ? askLeave() : leaveSet());
+$("pause").onclick = pausePaper;
+$("endFinish").onclick = finish;
+$("endBack").onclick = () => { const k = run.items.findIndex(x => !(run.given && run.given[x.q.id])); run.i = k < 0 ? 0 : k; renderQ(); };
+$("qline").onclick = e => { const sp = e.target.closest("span[data-k]"); if (sp && paperNav()) { run.i = +sp.dataset.k; renderQ(); } };
 $("leaveYes").onclick = leaveSet;
 $("leaveNo").onclick = () => { $("leave").hidden = true; };
 window.addEventListener("popstate", () => {
@@ -3057,7 +3133,10 @@ function renderPracticeTests() {
     const lockMsg = !hasFull() && i > FREE.papers ? "Full access" : `Opens after 55% on ${i - openTo === 1 ? "one more paper" : (i - openTo) + " more papers"}, or after fixing mistakes`;
     b.innerHTML = `<b>${name.replace("Practice test", "Paper")}</b><span class="muted small">${locked ? lockMsg : f ? `First try ${f.marks} / ${tot} · retake has new numbers` : tot + " marks · 60 min"}</span>`;
     if (f) b.classList.add("done");
+    const pz = !locked && pausedPaper(name);
+    if (pz) { b.classList.add("paused"); b.querySelector("span").textContent = `Paused at question ${Math.min(pz.run.i + 1, pz.run.items.length)} of ${pz.run.items.length}` + (pz.left ? ` · ${Math.ceil(pz.left / 60000)} min left` : "") + " · tap to carry on"; }
     if (locked) { b.disabled = true; b.setAttribute("aria-disabled", "true"); }
+    else if (pz) b.onclick = () => resumePaper(pz);
     else b.onclick = () => { const retake = !!f; startMock({ items: retake ? twinPaper(code) : items, minutes: 60 }); run.paperName = name; run.retake = retake; renderQ(); };
     box.appendChild(b);
   });
@@ -3657,7 +3736,7 @@ function nextPaper() {   /* the first open paper not yet tried; if all open ones
   const done = new Set(getHistory().map(h => h.topic)), open = PRACTICE_TESTS.filter(([c]) => QUESTIONS.some(q => q.paper === c)).slice(0, papersOpenTo());
   return open.find(([c, n]) => !done.has(n)) || open[open.length - 1];
 }
-function startPaper() { const p = nextPaper(); if (!p) return openPapers("pt"); const retake = !!firstTry(p[1]); startMock({ items: retake ? twinPaper(p[0]) : QUESTIONS.filter(q => q.paper === p[0]), minutes: 60 }); run.paperName = p[1]; run.retake = retake; renderQ(); }
+function startPaper() { const pz = pausedPaper(); if (pz) return resumePaper(pz); const p = nextPaper(); if (!p) return openPapers("pt"); const retake = !!firstTry(p[1]); startMock({ items: retake ? twinPaper(p[0]) : QUESTIONS.filter(q => q.paper === p[0]), minutes: 60 }); run.paperName = p[1]; run.retake = retake; renderQ(); }
 function startTopicTest(tp) {
   const keep = YEAR, items = [];   /* the Year 5 bank is thin in places: top up from Year 6, then Year 4 */
   try { [YEAR, YEAR + 1, YEAR - 1].forEach(y => { if (items.length >= 15) return; YEAR = y; items.push(...withTopic(tp, "All", () => withLevel("All", () => pickSet(15 - items.length, new Set(items.map(q => q.id)))))); }); } finally { YEAR = keep; }
@@ -4109,7 +4188,7 @@ function renderPlan() {
     <p>${cloudAccess() ? `<b>Full access</b> until ${d(cloudAccess().until)} (${stEsc(cloudAccess().plan || "paid")}).` : a ? `<b>Full access</b> on this device since ${d(a.at)}${a.kind === "code" ? " (access code)" : ""}.` : PAYWALL ? "<b>Free plan</b> on this device." : "<b>Everything is free</b> while the app is being tested."}</p>
     ${card("", "Free", "£0", ["Initial assessment A and B, with results for every topic", `Practice papers 1 and ${FREE.papers}`, `${FREE.sessionsPerDay} topic practice sessions a day`])}
     ${card("monthly", "Monthly", "£6 a month", ["Everything in the app for one child", "All 60+ practice papers and every topic", "Cancel any time"])}
-    ${card("oneoff", "Until the test", "£39 once", ["Everything in the app for one child", "Lasts until the end of September of the test year", "No subscription"])}
+    ${card("oneoff", "One year", "£39 a year", ["Everything in the app for one child", "Lasts 12 months from the day you pay", "One payment, no subscription"])}
     <p class="muted small">Brothers and sisters: each extra child is half price.</p>
     <h3>Your account</h3><div id="acctBox"></div>
     <p class="muted small"><a href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a> · we keep as little about children as we can, and never sell or share it.</p>
@@ -4234,7 +4313,7 @@ function progName() { const n = (meKid().name || "").trim(); return n ? n + (/s$
 function renderProfileBtn() { $("profileBtn").textContent = progName(); const t = document.querySelector("#progBtn2 span"); if (t) t.textContent = progName(); }
 $("profileBtn").onclick = () => { renderProfile(); show("profileView"); };
 $("progBtn2").onclick = () => $("profileBtn").click();
-$("profBack").onclick = () => show("home");
+$("profBack").onclick = () => show("home"); $("profClose").onclick = () => show("home");
 renderProfileBtn();
 if (location.hash === "#profile") setTimeout(() => { renderProfile(); show("profileView", true); }, 0);
 $("starterBtn").onclick = stOpen;

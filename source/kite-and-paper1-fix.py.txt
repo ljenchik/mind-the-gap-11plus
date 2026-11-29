@@ -1,0 +1,31 @@
+"""29 Nov: (1) the five kite questions become rhombus questions, with the maths redone; (2) Paper 1 no longer has two questions
+of the same wording next to each other (7b and 10b). Run after the other data patches. Safe to run more than once."""
+import json, re, sys
+folder = sys.argv[1]
+raw = open(folder + '/questions-cem.js', encoding='utf8').read(); m = re.match(r'window\.CEM_REPLACE = (\[.*?\]);\nwindow\.CEM_Q = (\[.*\])', raw, re.S)
+rep, C = json.loads(m.group(1)), json.loads(m.group(2)); B = json.load(open(folder + '/questions.json', encoding='utf8')); log = []
+Q4 = "Which quadrilateral has four equal sides but no right angles?"
+FIX = {
+ 'SK-refl-01c': dict(q="Which of these shapes has exactly two lines of symmetry?", a="A rhombus that is not a square", s="A rhombus can be folded along each of its two diagonals to make matching halves. A square has 4 lines, a regular hexagon has 6 and a slanted parallelogram has none.", wrong=["A square", "A parallelogram that is not a rectangle", "A regular hexagon"]),
+ 'SK-refl-30b': dict(q="How many lines of symmetry does an isosceles triangle that is not equilateral have?", a="1", s="It can be folded one way only, down the middle between the two equal sides. So the answer is 1."),
+ 'SK-refl-B015b': dict(q="A quadrilateral has four equal sides, and its angles are not right angles. What is it called?", a="rhombus", s="Four equal sides with no right angles describes a rhombus.", wrong=["trapezium", "square", "rectangle"]),
+ 'SK-shape-Y05c': dict(q="Quadrilaterals are shapes with 4 straight sides.\nc) Which quadrilateral has four right angles, but its sides are not all equal?", a="rectangle", s="Four right angles with sides that are not all equal describes a rectangle. So: rectangle.", wrong=["trapezium", "parallelogram", "rhombus"]),
+ 'SK-shape-Y09b': dict(q="Quadrilaterals are shapes with 4 straight sides.\nb) " + Q4, a="rhombus", s="A rhombus has four equal sides, like a square, but its angles are not right angles. So: rhombus.", wrong=["trapezium", "rectangle", "square"]),
+ 'PT1-07b': dict(q="b) 25% of the 60 children in a club walk to school. How many children is that?", a="15", s="25% is a quarter: 60 ÷ 4 = 15."),
+ 'PT1-10b': dict(q="Square patterns are made from dots. Here are the first three patterns.\nb) How many dots are added to pattern 5 to make pattern 6?", a="11", s="Pattern 5 has 5 × 5 = 25 dots and pattern 6 has 6 × 6 = 36 dots. 36 − 25 = 11."),
+}
+WRONG = {'SK-shape-Y07a': ['trapezium', 'rectangle', 'rhombus'], 'SK-shape-Y07c': ['parallelogram', 'trapezium', 'rectangle']}
+for x in B + C:
+    if x.get('id') in WRONG and not x.get('paper'): x['wrong'] = WRONG[x['id']]
+    f = FIX.get(x.get('id'))
+    if f and not (x.get('paper') is None and x['id'].startswith('PT')):
+        if x.get('paper') and x['paper'] != 'PT1': continue
+        if x['q'] != f['q']: log.append(x['id'])
+        x.update(f)
+        if 'wrong' not in f: x.pop('wrong', None)
+    if isinstance(x.get('wrong'), list) and any(re.fullmatch(r'(a |A )?kite', w) for w in x['wrong']):       # kite is no longer one of the choices
+        spare = [w for w in ('trapezium', 'parallelogram', 'rectangle', 'square', 'rhombus') if w != str(x['a']).lower().replace('a ', '') and not any(w in str(o).lower() for o in x['wrong'])]
+        x['wrong'] = [((spare[0] if w == 'kite' else 'A ' + spare[0]) if re.fullmatch(r'(a |A )?kite', w) else w) for w in x['wrong']]; log.append(x['id'] + ' (choice)')
+open(folder + '/questions-cem.js', 'w', encoding='utf8').write('window.CEM_REPLACE = ' + json.dumps(rep) + ';\nwindow.CEM_Q = ' + json.dumps(C, ensure_ascii=False) + raw[m.end(2):])
+open(folder + '/questions.json', 'w', encoding='utf8').write(json.dumps(B, ensure_ascii=False))
+print('changed', log)
