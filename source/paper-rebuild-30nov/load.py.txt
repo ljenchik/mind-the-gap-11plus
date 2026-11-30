@@ -1,0 +1,64 @@
+import json, re, sys, collections
+sys.path.insert(0, "/home/claude/fix"); from apply_fixes import grab_span
+PK = "/home/claude/pkg"
+def load_span(path, marker):
+    t = open(path, encoding="utf-8").read(); i, j = grab_span(t, marker); return t, i, j, json.loads(t[i:j])
+IDX = load_span(f"{PK}/app/index.html", "const QUESTIONS = ")
+CEM = load_span(f"{PK}/app/source/questions-cem.js", "window.CEM_Q = ")
+TW = load_span(f"{PK}/app/source/papers-retake.js", "window.CEM_TWIN = ")
+REPL = set(load_span(f"{PK}/app/source/questions-cem.js", "window.CEM_REPLACE = ")[3])
+INLINE, CEMQ, TWIN = IDX[3], CEM[3], TW[3]
+SLOT = lambda q: int(re.match(r"\d+", q["pq"]).group(0))
+def norm(t):
+    t = re.sub(r"\d+(?:[.,/:]\d+)*", "#", t)
+    t = re.sub(r"(?<![.?!:] )(?<!^)\b[A-Z][a-z]+\b", "N", t)
+    return re.sub(r"\s+", " ", t).strip().lower()
+def family(parts):
+    return " ## ".join(norm(re.sub(r"^.*\n(?=[a-e]\))", "", p["q"], flags=re.S) if i else p["q"]) for i, p in enumerate(parts))[:300]
+def sig(parts): return " ## ".join(re.sub(r"\s+", " ", p["q"]) + "|" + str(p.get("pic", "")) + "|" + str(p["a"]) for p in parts)
+def diff(q):
+    s, t = str(q.get("s", "")), str(q.get("q", ""))
+    nums = re.findall(r"\d+(?:\.\d+)?", t); big = max([len(n.split(".")[0]) for n in nums] or [1])
+    return min(6, s.count("=")) * .5 + big * .3 + min(60, len(t.split())) / 40 + ((q.get("m") or 1) - 1) * 2 + (.8 if re.search(r"\d \d+/\d+", t) else 0) + (.4 if re.search(r"\d\.\d", t) else 0)
+def bank_units():
+    """topic-practice questions grouped into sets; returns (multi-part sets, single questions)"""
+    g = collections.defaultdict(list)
+    for q in INLINE + CEMQ:
+        if q.get("paper") or (q.get("yr") or 4) != 5 or not q.get("skill") or str(q["id"]).startswith("gen"): continue
+        g[q.get("set") or q["id"]].append(q)
+    sets, singles = [], []
+    for k, v in g.items():
+        v.sort(key=lambda q: q["id"])
+        if len(v) == 1:
+            if not re.search(r"^(?:.*\n)?[a-e]\) ", v[0]["q"], re.S): singles.append(v[0])
+        else:
+            letters = [re.match(r"^(?:.*\n)?([a-e])\) ", q["q"], re.S) for q in v]
+            if all(m and m.group(1) == "abcde"[i] for i, m in enumerate(letters)): sets.append(v)
+    return sets, singles
+DEP = re.compile(r"your answer|your (two|three|both) answers|answer to (part )?\(?[a-e]\)?|from part|that number|that sequence|the same (number|sequence|shape|rule)|this sequence's|the sequence above|in part [a-e]|the first part|the number (in|from) [a-e]\)|these (numbers|cards|digits)|each of them|of them\b|the other (number|one)|again\b", re.I)
+def paper_blocks():
+    """current paper questions grouped by paper and slot, each part paired with its retake twin"""
+    papers = collections.defaultdict(lambda: collections.defaultdict(list))
+    order = collections.defaultdict(list)
+    for q in CEMQ:
+        if q.get("paper"): order[q["paper"]].append(q)
+    blocks = []
+    for code, qs in order.items():
+        tw = TWIN.get(code) or []
+        assert len(tw) == len(qs), code
+        byid = {q["id"]: q for q in qs}
+        tby = {}
+        for t in tw:
+            if "same" in t: tby[t["same"]] = (byid[t["same"]], True)
+            else: tby[t["id"][:-2] if t["id"].endswith("-R") else t["id"]] = (t, False)
+        pairs = [(q, tby[q["id"]][0], tby[q["id"]][1]) for q in qs]
+        g = collections.defaultdict(list)
+        for p in pairs: g[SLOT(p[0])].append(p)
+        for s, ps in g.items():
+            ps.sort(key=lambda p: p[0]["pq"])
+            blocks.append(dict(paper=int(code[2:]), slot=s, parts=[p[0] for p in ps], twins=[p[1] for p in ps], same=[p[2] for p in ps]))
+    return blocks
+def independent(part, first):
+    """a part that can stand on its own: no shared opening line and no reference to another part"""
+    t = part["q"]
+    return bool(re.match(r"^[a-e]\) ", t)) and not DEP.search(t)

@@ -1,0 +1,555 @@
+"""Question makers for the CSSE-style papers (30 Nov 2026).
+plan(slot, r, t) picks the question types for one paper question (r: random generator, t: 0 for Paper 1 up to 1 for Paper 60)
+and returns a function make(rr) -> (stem, parts). Calling make with two different generators gives the paper question and its
+retake: the same question types with different numbers. parts: list of (question, answer, worked answer, picture or None)."""
+from fractions import Fraction as Fr
+import math
+
+def fstr(x):
+    x = Fr(x)
+    if x.denominator == 1: return str(x.numerator)
+    w, r = divmod(x.numerator, x.denominator)
+    return f"{w} {r}/{x.denominator}" if w else f"{r}/{x.denominator}"
+def dstr(x): return f"{x:.6f}".rstrip("0").rstrip(".")
+def hm(mins):
+    h, m = divmod(mins, 60)
+    return " ".join(p for p in [f"{h} hour{'s' if h != 1 else ''}" if h else "", f"{m} minute{'s' if m != 1 else ''}" if m or not h else ""] if p)
+def clock(mins): mins %= 1440; return f"{mins // 60:02d}:{mins % 60:02d}"
+NAMES = ["Amir", "Bella", "Chloe", "Dev", "Ella", "Finn", "Grace", "Hari", "Isla", "Jack", "Kai", "Leah", "Maya", "Noah", "Omar", "Priya", "Quinn", "Rosa", "Sam", "Tara", "Uma", "Vik", "Will", "Yusuf", "Zara"]
+DENS = [2, 3, 4, 5, 6, 8, 9, 10, 12]
+def rfrac(r, dens=DENS):
+    d = r.choice(dens); n = r.randint(1, d - 1)
+    while math.gcd(n, d) != 1: n = r.randint(1, d - 1)
+    return Fr(n, d)
+
+# ---------- Q2 fractions: separate calculations ----------
+def f_add(r):
+    a, b = rfrac(r), rfrac(r)
+    while a.denominator == b.denominator or (a + b).denominator == 1: b = rfrac(r)
+    L = math.lcm(a.denominator, b.denominator)
+    return f"{fstr(a)} + {fstr(b)}", fstr(a + b), f"Change both to {L}ths: {a.numerator * L // a.denominator}/{L} + {b.numerator * L // b.denominator}/{L} = {(a + b).numerator * L // (a + b).denominator}/{L} = {fstr(a + b)}.", None
+def f_addmixed(r):
+    a, b = r.randint(1, 5) + rfrac(r), r.randint(1, 4) + rfrac(r)
+    while a.denominator == b.denominator or (a + b).denominator == 1: b = r.randint(1, 4) + rfrac(r)
+    return f"{fstr(a)} + {fstr(b)}", fstr(a + b), f"Add the whole numbers, then the fractions: {fstr(a)} + {fstr(b)} = {fstr(a + b)}.", None
+def f_submixed(r):
+    while True:
+        a, b = r.randint(3, 7) + rfrac(r), r.randint(1, 2) + rfrac(r)
+        if a - b > 0 and (a - b).denominator > 1 and a.denominator != b.denominator and (a - int(a)) < (b - int(b)): break
+    return f"{fstr(a)} − {fstr(b)}", fstr(a - b), f"The fraction part of {fstr(b)} is bigger, so change one whole into a fraction first: {fstr(a)} − {fstr(b)} = {fstr(a - b)}.", None
+def f_mulwhole(r):
+    a = rfrac(r, [3, 4, 5, 6, 8, 9, 10, 12]); k = r.randint(2, 9)
+    while (a * k).denominator == 1 and r.random() < .5: k = r.randint(2, 9)
+    return f"{fstr(a)} × {k}", fstr(a * k), f"{a.numerator} × {k} = {a.numerator * k}, so {a.numerator * k}/{a.denominator} = {fstr(a * k)}.", None
+def f_mulfrac(r):
+    a, b = rfrac(r), rfrac(r)
+    return f"{fstr(a)} × {fstr(b)}", fstr(a * b), f"Multiply the tops and the bottoms: {a.numerator * b.numerator}/{a.denominator * b.denominator} = {fstr(a * b)}.", None
+def f_wholediv(r):
+    a = rfrac(r, [2, 3, 4, 5, 6, 8]); k = r.randint(2, 9)
+    return f"{k} ÷ {fstr(a)}", fstr(k / a), f"Dividing by {fstr(a)} is the same as multiplying by {a.denominator}/{a.numerator}: {k} × {a.denominator}/{a.numerator} = {fstr(k / a)}.", None
+def f_fracdiv(r):
+    a = rfrac(r); k = r.randint(2, 6)
+    return f"{fstr(a)} ÷ {k}", fstr(a / k), f"{fstr(a)} ÷ {k} = {a.numerator}/{a.denominator * k} = {fstr(a / k)}.", None
+def f_boxsub(r):
+    a, b = rfrac(r), rfrac(r)
+    while a.denominator == b.denominator: b = rfrac(r)
+    return f"Fill in the box: □ − {fstr(a)} = {fstr(b)}", fstr(a + b), f"□ = {fstr(b)} + {fstr(a)} = {fstr(a + b)}.", None
+def f_boxdiv(r):
+    a = Fr(1, r.choice([2, 3, 4, 5, 8])); k = r.choice([x for x in range(3, 16) if (x * a).denominator > 1])
+    return f"Fill in the box: □ ÷ {fstr(a)} = {k}", fstr(k * a), f"□ = {k} × {fstr(a)} = {fstr(k * a)}.", None
+FR_EASY = [f_add, f_mulwhole, f_addmixed, f_fracdiv]; FR_HARD = [f_submixed, f_mulfrac, f_wholediv, f_boxsub, f_boxdiv]
+
+# ---------- Q3 powers ----------
+def p_box(r):
+    form = r.choice(["exp", "exp", "base3", "base2"])
+    if form == "exp":
+        n = r.choice([2, 3, 4, 5, 6, 7, 8, 9, 10]); k = r.randint(3, {2: 8, 3: 6, 4: 5, 5: 5, 6: 4, 7: 4, 8: 4, 9: 4, 10: 6}[n])
+        return f"Fill in the box: {n} to the power □ = {n ** k}", str(k), f"{' × '.join([str(n)] * k)} = {n ** k}, so the power is {k}.", None
+    if form == "base3":
+        b = r.randint(2, 12); return f"Fill in the box: □ to the power 3 = {b ** 3}", str(b), f"{b} × {b} × {b} = {b ** 3}.", None
+    b = r.randint(11, 25); return f"Fill in the box: □ to the power 2 = {b * b}", str(b), f"{b} × {b} = {b * b}.", None
+def p_diff(r):
+    a, c = r.randint(2, 5), r.randint(2, 6)
+    while a ** 4 == c ** 3 or a == c: c = r.randint(2, 6)
+    return f"Find the difference between {a}⁴ and {c}³.", str(abs(a ** 4 - c ** 3)), f"{a}⁴ = {a ** 4} and {c}³ = {c ** 3}. {max(a ** 4, c ** 3)} − {min(a ** 4, c ** 3)} = {abs(a ** 4 - c ** 3)}.", None
+def p_div(r):
+    e, m = r.randint(3, 6), r.choice([4, 8, 16])
+    return f"Fill in the box: 2 to the power □ ÷ {m} = {2 ** e}", str(e + int(math.log2(m))), f"2 to the power □ = {2 ** e} × {m} = {2 ** e * m}, which is 2 to the power {e + int(math.log2(m))}.", None
+def p_mul(r):
+    x, y = r.randint(2, 5), r.randint(2, 4)
+    return f"Work out {x}³ × {y}²", str(x ** 3 * y ** 2), f"{x}³ = {x ** 3} and {y}² = {y ** 2}. {x ** 3} × {y ** 2} = {x ** 3 * y ** 2}.", None
+def p_pyth(r):
+    p = r.choice([(3, 4, 5), (6, 8, 10), (5, 12, 13), (9, 12, 15), (8, 15, 17), (12, 16, 20)])
+    return f"Fill in the box: {p[0]}² + {p[1]}² = □²", str(p[2]), f"{p[0] ** 2} + {p[1] ** 2} = {p[2] ** 2} = {p[2]}².", None
+
+# ---------- Q5 decimals ----------
+def d_whole(r):
+    a = r.randint(12, 99); b = r.randint(3, 9); return f"{dstr(a / 10)} × {b}", dstr(a * b / 10), f"{a} × {b} = {a * b}, then ÷ 10: {dstr(a * b / 10)}.", None
+def d_dec(r):
+    a = r.randint(2, 9); b = r.randint(12, 89); return f"{dstr(b / 10)} × {dstr(a / 10)}", dstr(a * b / 100), f"{b} × {a} = {a * b}. There are 2 decimal places, so {dstr(a * b / 100)}.", None
+def d_divw(r):
+    d = r.randint(3, 9); a = d * r.randint(12, 99); return f"{dstr(a / 100)} ÷ {d}", dstr(a / d / 100), f"{a} ÷ {d} = {a // d}, so {dstr(a / 100)} ÷ {d} = {dstr(a / d / 100)}.", None
+def d_divd(r):
+    d = r.randint(2, 9); k = r.randint(3, 12); return f"{dstr(d * k / 10)} ÷ {dstr(d / 10)}", str(k), f"Multiply both by 10: {d * k} ÷ {d} = {k}.", None
+def d_frac(r):
+    a, b = r.choice([(7, 8), (3, 8), (5, 8), (1, 8), (9, 20), (7, 20), (3, 25), (11, 25), (13, 40), (3, 16), (7, 16), (17, 20)]); return f"{a} ÷ {b}", dstr(a / b), f"{a}/{b} = {dstr(a / b)}.", None
+
+# ---------- Q6 units ----------
+def u_metric(r):
+    u = r.choice([("kg", "g", 1000), ("km", "m", 1000), ("m", "cm", 100), ("litres", "ml", 1000), ("cm", "mm", 10)])
+    if r.random() < .5:
+        v = r.randint(1001, 9999) / 1000 if u[2] == 1000 else r.randint(101, 999) / 100 if u[2] == 100 else r.randint(11, 99) / 10
+        return f"Write {dstr(v)} {u[0]} in {u[1]}.", f"{dstr(round(v * u[2], 4))} {u[1]}", f"{dstr(v)} × {u[2]} = {dstr(round(v * u[2], 4))}.", None
+    v = r.randint(1001, 9999) if u[2] == 1000 else r.randint(101, 999)
+    return f"Write {v} {u[1]} in {u[0]}.", f"{dstr(v / u[2])} {u[0]}", f"{v} ÷ {u[2]} = {dstr(v / u[2])}.", None
+def u_area(r):
+    if r.random() < .5:
+        v = r.choice([r.randint(2, 19), r.randint(12, 95) / 10, r.randint(101, 999) / 100]); return f"How many cm² are there in {dstr(v)} m²?", f"{dstr(v * 10000)} cm²", f"1 m² = 100 cm × 100 cm = 10000 cm². {dstr(v)} × 10000 = {dstr(v * 10000)}.", None
+    a, b = r.randint(3, 12), r.randint(2, 9); return f"A rectangle is {a} cm long and {b} cm wide. What is its area in mm²?", f"{a * b * 100} mm²", f"{a * 10} mm × {b * 10} mm = {a * b * 100} mm².", None
+def u_imperial(r):
+    ch = r.choice([("inches", "foot", 12, "feet", "yard", 3, "yards"), ("ounces", "pound", 16, "pounds", "stone", 14, "stone"), ("fluid ounces", "pint", 20, "pints", "gallon", 8, "gallons")])
+    k = r.randint(2, 9)
+    return f"There are {ch[2]} {ch[0]} in a {ch[1]} and {ch[5]} {ch[3]} in a {ch[4]}. How many {ch[0]} are there in {k} {ch[6]}?", str(ch[2] * ch[5] * k), f"{ch[2]} × {ch[5]} = {ch[2] * ch[5]} {ch[0]} in a {ch[4]}. {ch[2] * ch[5]} × {k} = {ch[2] * ch[5] * k}.", None
+def u_invented(r):
+    w = r.choice([("fens", "fon", "fons", "fun", "funs"), ("bips", "bop", "bops", "bup", "bups"), ("kags", "kog", "kogs", "kug", "kugs"), ("tims", "tam", "tams", "tom", "toms")])
+    a, b, k = r.randint(3, 12), r.randint(3, 9), r.randint(2, 8)
+    return f"There are {a} {w[0]} in 1 {w[1]}. There are {b} {w[2]} in 1 {w[3]}. How many {w[0]} are there in {k} {w[4]}?", str(a * b * k), f"{a} × {b} = {a * b} {w[0]} in 1 {w[3]}. {a * b} × {k} = {a * b * k}.", None
+def u_compare(r):
+    kmm = r.randint(2000, 9900); m = kmm - r.randint(20, 900)
+    return f"How many more centimetres are there in {dstr(kmm / 1000)} km than in {m} metres?", f"{(kmm - m) * 100} cm", f"{dstr(kmm / 1000)} km = {kmm} m. {kmm} − {m} = {kmm - m} m = {(kmm - m) * 100} cm.", None
+
+# ---------- Q18 always, sometimes or never: statement makers ----------
+def s_mult(r):
+    a, b = r.choice([2, 3, 4, 5]), r.choice([2, 3, 4])
+    if r.random() < .5: return f"A multiple of {a * b} is a multiple of {a}.", "Always", f"{a * b} = {a} × {b}, so every multiple of {a * b} is in the {a} times table."
+    return f"A multiple of {a} is a multiple of {a * b}.", "Sometimes", f"{a * b} is a multiple of both, but {a} is not a multiple of {a * b}."
+def s_odd(r):
+    k = r.choice([2, 3, 4, 5]); w = {2: "two", 3: "three", 4: "four", 5: "five"}[k]
+    return f"The sum of {w} odd numbers is odd.", "Always" if k % 2 else "Never", "Odd + odd = even. With an odd count of odd numbers the total is odd; with an even count it is even."
+def s_square(r):
+    d = r.choice([2, 3, 7, 8, 1, 4, 6, 9])
+    if d in (2, 3, 7, 8): return f"A square number ends in the digit {d}.", "Never", "Square numbers end in 0, 1, 4, 5, 6 or 9."
+    return f"A square number ends in the digit {d}.", "Sometimes", {1: "1 and 81 do; 4 does not.", 4: "4 and 64 do; 9 does not.", 6: "16 and 36 do; 25 does not.", 9: "9 and 49 do; 16 does not."}[d]
+def s_prime(r):
+    p = r.choice([3, 5, 7, 11, 13]); return f"A prime number bigger than {p} is even.", "Never", "The only even prime number is 2."
+def s_addodd(r):
+    e = r.choice([3, 5, 7, 9, 4, 6, 8, 10])
+    return f"Adding {e} to an odd number gives an even number.", "Always" if e % 2 else "Never", "Odd + odd = even." if e % 2 else "Odd + even = odd."
+def s_divides(r):
+    if r.random() < .5:
+        x, y = r.choice([(2, 3), (3, 4), (2, 5), (4, 5), (3, 5), (2, 7)]); return f"A number that divides exactly by {x} and by {y} also divides exactly by {x * y}.", "Always", f"{x} and {y} have no common factor, so the number must be a multiple of {x * y}."
+    x, y = r.choice([(4, 6), (6, 8), (6, 9), (4, 10)]); return f"A number that divides exactly by {x} and by {y} also divides exactly by {x * y}.", "Sometimes", f"{x * y} does, but {math.lcm(x, y)} does not."
+def s_digits(r):
+    n = r.choice([4, 5, 6]); return f"A whole number with {n} digits is bigger than a whole number with {n - 1} digits.", "Always", f"The smallest {n}-digit number, {10 ** (n - 1)}, is bigger than the largest {n - 1}-digit number, {10 ** (n - 1) - 1}."
+def s_digsum(r):
+    m = r.choice([9, 3, 6, 4])
+    if m in (9, 3): return f"The digits of a multiple of {m} add up to a multiple of {m}.", "Always", f"This is the test for dividing by {m}."
+    ex = {6: 12, 4: 24}[m]; return f"The digits of a multiple of {m} add up to a multiple of {m}.", "Sometimes", f"{m * 10 if m == 6 else 40}: the digits add to {sum(map(int, str(m * 10 if m == 6 else 40)))}, but {ex}: the digits add to {sum(map(int, str(ex)))}."
+def s_ending(r):
+    d = r.choice([3, 7, 9, 1]); return f"A whole number ending in {d} is a multiple of 2.", "Never", f"A number ending in {d} is odd."
+STMTS = [s_mult, s_odd, s_square, s_prime, s_addodd, s_divides, s_digits, s_digsum, s_ending]
+
+def s_sum2(r):
+    k = r.randint(3, 12); return f"The sum of two multiples of {k} is a multiple of {k}.", "Always", f"Both are in the {k} times table, so their total is too."
+def s_half(r):
+    k = r.randint(2, 9); return f"Half of a multiple of {2 * k} is a multiple of {k}.", "Always", f"{2 * k} × n ÷ 2 = {k} × n."
+def s_end5(r):
+    d = r.choice([0, 5]); m = r.choice([5, 10])
+    ans = "Always" if (m == 5 or d == 0) else "Never"
+    return f"A whole number ending in {d} is a multiple of {m}.", ans, ("Numbers ending in 0 or 5 are in the 5 times table." if m == 5 else ("Numbers ending in 0 are in the 10 times table." if d == 0 else "Numbers ending in 5 are odd, and multiples of 10 end in 0."))
+def s_primeend(r):
+    d = r.choice([0, 2, 4, 5, 6, 8, 1, 3, 7, 9])
+    if d in (1, 3, 7, 9): return f"A prime number bigger than 10 ends in {d}.", "Sometimes", {1: "11 does; 13 does not.", 3: "13 does; 11 does not.", 7: "17 does; 11 does not.", 9: "19 does; 11 does not."}[d]
+    return f"A prime number bigger than 10 ends in {d}.", "Never", "A number bigger than 10 ending in " + str(d) + " divides by " + ("2" if d % 2 == 0 else "5") + "."
+def s_fraction(r):
+    a = r.randint(1, 9); return f"A fraction with {a} on top and a bigger number underneath is less than 1.", "Always", "The top is smaller than the bottom, so it is less than one whole."
+def s_rounds(r):
+    n = r.randint(3, 98) * 10
+    if r.random() < .5: return f"A whole number that rounds to {n} to the nearest 10 is less than {n + 5}.", "Always", f"The largest such number is {n + 4}."
+    return f"A whole number that rounds to {n} to the nearest 10 is more than {n}.", "Sometimes", f"{n + 3} is, but {n - 2} is not."
+def s_plus(r):
+    k = r.randint(3, 12); j = r.randint(1, k - 1)
+    return f"A multiple of {k} plus {j} is a multiple of {k}.", "Never", f"Adding {j} moves it past a multiple of {k} but not as far as the next one."
+def s_consec(r):
+    k = r.choice([2, 3, 4, 5]); w = {2: "two", 3: "three", 4: "four", 5: "five"}[k]
+    return f"The total of {w} whole numbers in a row is a multiple of {k}.", "Always" if k % 2 else "Never", (f"The total is {k} × the middle number." if k % 2 else f"The total is always {'odd' if k == 2 else '2 more than a multiple of 4'}.")
+STMTS += [s_sum2, s_half, s_end5, s_primeend, s_fraction, s_rounds, s_plus, s_consec]
+
+# ---------- Q20 puzzles ----------
+WORDS = ["CAB", "BED", "FADE", "DEAF", "BAG", "HIDE", "CAGE", "FACE", "BEAD", "JADE", "DICE", "ACHE", "BADGE", "HEAD", "IDEA", "CHEF", "BEACH", "FIBBED"]
+def z_word(r):
+    w = r.choice(WORDS); prod = math.prod(ord(c) - 64 for c in w)
+    return f"The letters of the alphabet have number values (A = 1, B = 2, C = 3 and so on). To find the value of a word, multiply the values of its letters. What is the value of {w}?", str(prod), " × ".join(str(ord(c) - 64) for c in w) + f" = {prod}.", None
+def z_consec(r):
+    k = r.choice([3, 5]); s = r.randint(6, 40) * k
+    return f"{['', '', '', 'Three', '', 'Five'][k]} whole numbers that follow each other add up to {s}. What is the largest of them?", str(s // k + k // 2), f"The middle one is {s} ÷ {k} = {s // k}, so the largest is {s // k + k // 2}.", None
+def z_hands(r):
+    n = r.randint(5, 14); return f"{n} friends meet, and each one shakes hands once with every other friend. How many handshakes are there?", str(n * (n - 1) // 2), f"Each of the {n} shakes {n - 1} hands, but that counts every handshake twice: {n} × {n - 1} ÷ 2 = {n * (n - 1) // 2}.", None
+def z_digit(r):
+    d, k = r.randint(1, 9), r.randint(3, 9); num = 10 * r.randint(1, 9) + d
+    return f"In this calculation a box □ hides one digit: □{d} × {k} = {num * k}. What is the missing digit?", str(num // 10), f"{num * k} ÷ {k} = {num}, so the missing digit is {num // 10}.", None
+def z_age(r):
+    age, k, yrs = r.randint(6, 12), r.choice([3, 4, 5]), r.randint(2, 9)
+    who = r.choice(["Mum", "Dad", "Gran", "Uncle Raj"]); kid = r.choice(NAMES)
+    return f"{who} is {k} times as old as {kid}. {kid} is {age}. How old will {who} be when {kid} is {age + yrs}?", str(k * age + yrs), f"{who} is {k} × {age} = {k * age} now. In {yrs} years: {k * age + yrs}.", None
+def z_codes(r):
+    n = r.choice([3, 4]); ds = sorted(r.sample(range(1, 10), n)); lst = ", ".join(map(str, ds[:-1])) + f" and {ds[-1]}"
+    if r.random() < .5:
+        return f"A code uses the digits {lst}. Each digit can be used more than once. How many different {n}-digit codes are possible?", str(n ** n), f"{n} choices for each of the {n} places: {' × '.join([str(n)] * n)} = {n ** n}.", None
+    return f"A code uses each of the digits {lst} exactly once. How many different codes are possible?", str(math.factorial(n)), f"{' × '.join(str(i) for i in range(n, 0, -1))} = {math.factorial(n)}.", None
+def z_coins(r):
+    v = r.choice([20, 50, 10]); w = r.choice([2, 5, 1])
+    while w == v: w = r.choice([2, 5, 1])
+    n = r.randint(3, 12)
+    return f"Vik has the same number of {v}p coins and {w}p coins. Their total value is £{n * (v + w) / 100:.2f}. How many {v}p coins does Vik have?", str(n), f"One of each is worth {v + w}p. {n * (v + w)} ÷ {v + w} = {n}.", None
+PUZ = [z_word, z_consec, z_hands, z_digit, z_age, z_codes, z_coins]
+
+# ---------- whole-question families (parts depend on one story) ----------
+def a_line(r):
+    while True:
+        k = sorted(r.sample(range(1, 7), 3))
+        if 180 % sum(k) == 0: break
+    x = 180 // sum(k); lab = ",".join(f"{c}x" if c > 1 else "x" for c in k)
+    return "The diagram shows three angles on a straight line.", [("What is the size of angle x?", f"{x}°", f"{' + '.join(f'{c}x' if c > 1 else 'x' for c in k)} = {sum(k)}x = 180°, so x = {x}°.", f"angline {lab}"),
+            (f"What is the size of the largest angle, {k[2]}x?", f"{k[2] * x}°", f"{k[2]} × {x} = {k[2] * x}°.", None)]
+def a_clock(r):
+    h = r.choice([1, 2, 4, 5, 7, 8, 10, 11]); m = r.choice([5, 10, 15, 20, 25, 35, 40, 45, 50, 55, 70, 80, 90, 100, 110])
+    return None, [(f"What is the smaller angle between the hands of a clock at {h} o'clock?", f"{min(h, 12 - h) * 30}°", f"Each hour space is 30°: {min(h, 12 - h)} × 30 = {min(h, 12 - h) * 30}°.", f"clock {h}:00"),
+                  (f"Through how many degrees does the minute hand turn in {m} minutes?", f"{m * 6}°", f"In 60 minutes it turns 360°, which is 6° a minute: {m} × 6 = {m * 6}°.", None)]
+def a_tri(r):
+    a = r.randint(35, 80); b = r.randint(30, 85)
+    while a + b >= 150: b = r.randint(30, 85)
+    top = r.choice([40, 44, 50, 56, 64, 70, 76, 80]); base = (180 - top) // 2
+    return None, [(f"Two angles of a triangle are {a}° and {b}°. What is the third angle?", f"{180 - a - b}°", f"180 − {a} − {b} = {180 - a - b}°.", f"tri {a}°,{b}°,?"),
+                  (f"An isosceles triangle has one angle of {top}°. Its other two angles are equal. What is the size of each of them?", f"{base}°", f"180 − {top} = {180 - top}. {180 - top} ÷ 2 = {base}°.", None)]
+def b_xy(r, hard):
+    a = r.randint(12, 98) * 10; nb = r.choice([100, 1000]) if hard else 100
+    b = r.randint(12, 98) * 100 if nb == 100 else r.randint(2, 9) * 1000
+    lo, hi = a - 5, a + 4; blo, bhi = b - nb // 2, b + nb // 2 - 1
+    parts = [("What is the largest possible value of X?", str(hi), f"{lo} to {hi} round to {a}.", f"line {a - 10} {a + 10} 4 mark=2 labels={a - 10},{a - 5},{a},{a + 5},{a + 10}"),
+             ("What is the smallest possible value of Y?", str(blo), f"{blo} to {bhi} round to {b}.", None),
+             ("What is the largest possible value of X + Y?", str(hi + bhi), f"Largest X + largest Y: {hi} + {bhi} = {hi + bhi}.", None)]
+    if hard: parts.append(("What is the smallest possible value of Y − X?", str(blo - hi), f"Smallest Y − largest X: {blo} − {hi} = {blo - hi}.", None))
+    return f"X and Y are whole numbers. X rounded to the nearest 10 is {a}. Y rounded to the nearest {nb} is {b}.", parts
+def b_rect(r):
+    L, W = r.randint(2, 9) * 10, r.randint(3, 9)
+    return f"A rectangle is {L} cm long, to the nearest 10 cm. It is {W} cm wide, to the nearest cm.", [
+        ("What is the shortest the length could be?", f"{L - 5} cm", f"{L - 5} cm is the smallest length that rounds to {L} cm.", f"rectfig {L} {W} cm"),
+        ("What is the smallest possible perimeter?", f"{dstr(2 * (L - 5 + W - .5))} cm", f"Shortest sides: {L - 5} cm and {dstr(W - .5)} cm. 2 × ({L - 5} + {dstr(W - .5)}) = {dstr(2 * (L - 5 + W - .5))} cm.", None)]
+def b_times(r):
+    k = r.choice([3, 4, 6]); v = r.randint(5, 30) * 10
+    while True:
+        lo, hi = math.ceil((v - 5) / k), math.floor((v + 4) / k)
+        if hi > lo: break
+        v += 10
+    who = r.choice(NAMES)
+    return f"{who} thinks of a whole number, multiplies it by {k} and rounds the answer to the nearest 10. The result is {v}.", [
+        (f"What is the largest number {who} could have thought of?", str(hi), f"{k} × {hi} = {k * hi}, which rounds to {v}. {k} × {hi + 1} = {k * (hi + 1)} does not.", f"line {v - 10} {v + 10} 4 mark=2 labels={v - 10},{v - 5},{v},{v + 5},{v + 10}"),
+        (f"What is the smallest number {who} could have thought of?", str(lo), f"{k} × {lo} = {k * lo}, which rounds to {v}. {k} × {lo - 1} = {k * (lo - 1)} does not.", None)]
+def t_roast(r):
+    per, extra, kg = r.choice([20, 25, 30, 35, 40]), r.choice([15, 20, 25, 30]), r.choice([1.5, 2, 2.5, 3, 3.5, 4])
+    tot = int(per * kg + extra); ready = r.randint(34, 42) * 30
+    return f"A chicken must be roasted for {per} minutes per kg plus an extra {extra} minutes.", [
+        (f"How long does a chicken weighing {dstr(kg)} kg take to roast?", hm(tot), f"{per} × {dstr(kg)} = {int(per * kg)}. {int(per * kg)} + {extra} = {tot} minutes = {hm(tot)}.", None),
+        (f"It must be ready at {clock(ready)}. At what time must it go in the oven?", clock(ready - tot), f"{clock(ready)} − {hm(tot)} = {clock(ready - tot)}.", None)]
+def t_lessons(r):
+    L, M, B, k = r.choice([5, 6]), r.choice([40, 45, 50, 55]), r.choice([15, 20, 25]), r.choice([2, 3])
+    st = r.choice([520, 525, 530, 540]); brk, end = st + k * M + B, st + L * M + B
+    return f"A school has {L} lessons, each {M} minutes long, with one break of {B} minutes after the {'2nd' if k == 2 else '3rd'} lesson. The first lesson starts at {clock(st)}.", [
+        ("At what time does the break end?", clock(brk), f"{k} × {M} + {B} = {k * M + B} minutes. {clock(st)} + {hm(k * M + B)} = {clock(brk)}.", None),
+        ("At what time does the last lesson end?", clock(end), f"{L} × {M} + {B} = {L * M + B} minutes. {clock(st)} + {hm(L * M + B)} = {clock(end)}.", None)]
+def t_zones(r):
+    cities = r.sample([("Paris", 1), ("Athens", 2), ("Dubai", 4), ("New York", -5), ("Chicago", -6), ("Tokyo", 9), ("Moscow", 3), ("Beijing", 8)], 3)
+    lon = r.randint(16, 40) * 30 + r.choice([0, 15]); c, d = cities[0], cities[1]
+    tbl = "\n".join(["City | Hours ahead (+) or behind (−) London"] + [f"{n} | {'+' if h > 0 else '−'}{abs(h)}" for n, h in cities])
+    return f"The table shows the time in three cities compared with London.\n{tbl}", [
+        (f"It is {clock(lon)} in London. What time is it in {c[0]}?", clock(lon + 60 * c[1]), f"{c[0]} is {abs(c[1])} hours {'ahead' if c[1] > 0 else 'behind'}: {clock(lon + 60 * c[1])}.", None),
+        (f"It is {clock(lon)} in {d[0]}. What time is it in London?", clock(lon - 60 * d[1]), f"{d[0]} is {abs(d[1])} hours {'ahead of' if d[1] > 0 else 'behind'} London, so London is {clock(lon - 60 * d[1])}.", None)]
+def t_trains(r):
+    gap = r.choice([12, 15, 20, 30]); st = r.randint(13, 16) * 30; hrs = r.choice([2, 3, 4]); n = hrs * 60 // gap + 1
+    fs, fl = r.randint(30, 42) * 30 + r.choice([5, 10, 15, 20, 25]), r.choice([95, 105, 115, 125, 135, 145])
+    return None, [(f"A train leaves every {gap} minutes from {clock(st)} to {clock(st + hrs * 60)}. Both of these times are included. How many trains leave altogether?", str(n), f"{hrs} hours = {hrs * 60} minutes. {hrs * 60} ÷ {gap} = {n - 1} gaps, so {n} trains.", None),
+                  (f"A film starts at {clock(fs)} and lasts {hm(fl)}. At what time does it end?", clock(fs + fl), f"{clock(fs)} + {hm(fl)} = {clock(fs + fl)}.", None)]
+def m_sport(r):
+    n, m, k = r.randint(5, 12), r.randint(12, 28), r.randint(1, 3)
+    sp = r.choice([("basketball player", "points", "matches", "match"), ("darts player", "points", "games", "game"), ("bowler", "pins", "games", "game"), ("cricketer", "runs", "matches", "match")])
+    return f"After {n} {sp[2]} a {sp[0]} has a mean score of {m} {sp[1]} per {sp[3]}.", [
+        (f"How many {sp[1]} has the player scored altogether?", str(n * m), f"{n} × {m} = {n * m}.", None),
+        (f"How many {sp[1]} are needed in the next {sp[3]} to raise the mean to {m + k}?", str((n + 1) * (m + k) - n * m), f"{n + 1} × {m + k} = {(n + 1) * (m + k)}. {(n + 1) * (m + k)} − {n * m} = {(n + 1) * (m + k) - n * m}.", None)]
+def m_chart(r):
+    names = r.sample(NAMES, 5)
+    while True:
+        vals = [r.randint(4, 19) for _ in range(5)]
+        if sum(vals) % 5 == 0: break
+    return "The bar chart shows five children's scores in a quiz.", [
+        ("What is the mean score?", str(sum(vals) // 5), f"{' + '.join(map(str, vals))} = {sum(vals)}. {sum(vals)} ÷ 5 = {sum(vals) // 5}.", "chart Quiz scores;" + ",".join(f"{a}={v}" for a, v in zip(names, vals)) + ";2"),
+        (f"{names[0]}'s score was added up wrongly. It should be {vals[0] + 5}. What is the mean now?", str(sum(vals) // 5 + 1), f"The total goes up by 5 to {sum(vals) + 5}. {sum(vals) + 5} ÷ 5 = {sum(vals) // 5 + 1}.", None)]
+def m_four(r):
+    m = r.randint(6, 15)
+    while True:
+        xs = [r.randint(2, 2 * m) for _ in range(3)]; last = 4 * m - sum(xs)
+        if 0 < last <= 40: break
+    new = r.randint(1, 30)
+    while (4 * m + new) % 5: new += 1
+    return f"The mean of four numbers is {m}. Three of the numbers are {xs[0]}, {xs[1]} and {xs[2]}.", [
+        ("What is the fourth number?", str(last), f"Total: 4 × {m} = {4 * m}. {4 * m} − {sum(xs)} = {last}.", None),
+        (f"A fifth number, {new}, is added. What is the new mean?", str((4 * m + new) // 5), f"{4 * m} + {new} = {4 * m + new}. {4 * m + new} ÷ 5 = {(4 * m + new) // 5}.", None)]
+def m_groups(r):
+    n1, n2 = r.choice([(20, 10), (15, 10), (12, 8), (24, 16), (30, 20), (10, 15)]); m1, m2 = r.randint(10, 30), r.randint(8, 30)
+    while (n1 * m1 + n2 * m2) % (n1 + n2): m2 += 1
+    mm = r.choice([12, 15, 16, 18, 24]); tot = mm * r.randint(18, 32)
+    return f"The table shows the results of two classes in a test.\nClass | Pupils | Mean mark\nA | {n1} | {m1}\nB | {n2} | {m2}", [(f"What is the mean mark of all {n1 + n2} pupils?", str((n1 * m1 + n2 * m2) // (n1 + n2)), f"{n1} × {m1} = {n1 * m1}. {n2} × {m2} = {n2 * m2}. ({n1 * m1} + {n2 * m2}) ÷ {n1 + n2} = {(n1 * m1 + n2 * m2) // (n1 + n2)}.", None),
+                  (f"In a class test the marks add up to {tot} and the mean mark is {mm}. How many pupils took the test?", str(tot // mm), f"{tot} ÷ {mm} = {tot // mm}.", None)]
+def r_pool(r):
+    L, W, P = r.randint(8, 25) * 2, r.randint(4, 12) * 2, r.choice([1, 2, 3]); T = (L + 2 * P) * (W + 2 * P)
+    return f"A rectangular pool is {L} m long and {W} m wide. A path {P} m wide goes all the way round it.", [
+        ("What is the area of the pool?", f"{L * W} m²", f"{L} × {W} = {L * W} m².", f"rectfig {L} {W} m"),
+        ("What is the total area of the pool and the path?", f"{T} m²", f"{L + 2 * P} × {W + 2 * P} = {T} m².", None),
+        ("What is the area of the path?", f"{T - L * W} m²", f"{T} − {L * W} = {T - L * W} m².", None)]
+def r_ktimes(r):
+    k, w = r.randint(2, 5), r.randint(3, 12); P = 2 * (k * w + w)
+    return f"A rectangle is {k} times as long as it is wide. Its perimeter is {P} cm.", [
+        ("What is its width?", f"{w} cm", f"The perimeter is {2 * (k + 1)} widths. {P} ÷ {2 * (k + 1)} = {w} cm.", None),
+        ("What is its area?", f"{k * w * w} cm²", f"The length is {k * w} cm. {k * w} × {w} = {k * w * w} cm².", None)]
+def r_squares(r):
+    n, s, s2 = r.choice([2, 3, 4]), r.randint(3, 9), r.randint(2, 9)
+    return None, [(f"{n} identical squares are put side by side in a row to make one rectangle. The rectangle has an area of {n * s * s} cm². What is the perimeter of the rectangle?", f"{2 * (n * s + s)} cm", f"Each square: {n * s * s} ÷ {n} = {s * s} cm², so each side is {s} cm. The rectangle is {n * s} cm by {s} cm: 2 × ({n * s} + {s}) = {2 * (n * s + s)} cm.", f"grid 1 {n} 0"),
+                  (f"A cube has a surface area of {6 * s2 * s2} cm². What is its volume?", f"{s2 ** 3} cm³", f"Each face: {6 * s2 * s2} ÷ 6 = {s2 * s2} cm², so each edge is {s2} cm. {s2} × {s2} × {s2} = {s2 ** 3} cm³.", "cubes 0,0,0")]
+def r_samearea(r):
+    while True:
+        a, b = r.randint(6, 18), r.randint(4, 12); cs = [d for d in range(2, 30) if (a * b) % d == 0 and d not in (a, b) and a * b // d != a]
+        if cs: break
+    c = r.choice(cs); L2 = a * b // c
+    return f"Rectangle A is {a} cm long and {b} cm wide. Rectangle B has the same area as A and is {c} cm wide.", [
+        ("How long is rectangle B?", f"{L2} cm", f"Area of A: {a} × {b} = {a * b} cm². {a * b} ÷ {c} = {L2} cm.", f"rectfig {a} {b} cm"),
+        ("What is the difference between the perimeters of A and B?", f"{abs(2 * (a + b) - 2 * (L2 + c))} cm", f"A: 2 × ({a} + {b}) = {2 * (a + b)} cm. B: 2 × ({L2} + {c}) = {2 * (L2 + c)} cm. The difference is {abs(2 * (a + b) - 2 * (L2 + c))} cm.", None)]
+def r_tiles(r):
+    sd, ar = r.choice([(0.3, 0.09), (0.6, 0.36), (0.2, 0.04), (0.5, 0.25)]); i, j = r.randint(3, 14), r.randint(3, 10)
+    a, b = round(i * sd, 2), round(j * sd, 2); k = r.randint(10, 20); w = k - 2 * r.randint(1, 3)
+    return None, [(f"A rectangular floor measures {dstr(a)} m by {dstr(b)} m. How many square tiles, each with an area of {dstr(ar)} m², are needed to cover it exactly?", str(i * j), f"Each tile is {dstr(sd)} m by {dstr(sd)} m. {dstr(a)} ÷ {dstr(sd)} = {i} and {dstr(b)} ÷ {dstr(sd)} = {j}. {i} × {j} = {i * j} tiles.", f"rectfig {dstr(a)} {dstr(b)} m"),
+                  (f"A square has the same perimeter as a rectangle {k} cm long and {w} cm wide. What is the area of the square?", f"{((k + w) // 2) ** 2} cm²", f"Perimeter: 2 × ({k} + {w}) = {2 * (k + w)} cm. Side of the square: {2 * (k + w)} ÷ 4 = {(k + w) // 2} cm. Area: {(k + w) // 2} × {(k + w) // 2} = {((k + w) // 2) ** 2} cm².", None)]
+
+# ---------- Q7 percentages and money ----------
+def c_pct(r):
+    p = r.choice([5, 15, 25, 35, 45, 12.5, 17.5, 30, 60, 75]); v = r.choice([40, 60, 80, 120, 160, 200, 240, 360, 400, 480, 520, 640, 800])
+    a = v * p / 100
+    return f"Find {dstr(p)}% of £{v}.", f"£{a:.2f}" if a != int(a) else f"£{int(a)}", f"10% of £{v} is £{dstr(v / 10)}. {dstr(p)}% of £{v} = £{a:.2f}." if a != int(a) else f"1% of £{v} is £{dstr(v / 100)}. {dstr(p)} × {dstr(v / 100)} = {int(a)}.", None
+def c_sale(r):
+    item = r.choice(["coat", "bike", "tablet", "tent", "guitar", "scooter"]); v = r.choice([60, 80, 120, 150, 180, 240, 300, 350, 450]); p = r.choice([10, 15, 20, 25, 30, 40])
+    new = v * (100 - p) / 100
+    return f"A {item} costs £{v}. In a sale its price is reduced by {p}%. What is the sale price?", f"£{new:.2f}" if new != int(new) else f"£{int(new)}", f"{p}% of £{v} = £{dstr(v * p / 100)}. £{v} − £{dstr(v * p / 100)} = £{dstr(new)}.", None
+def c_rev(r):
+    p = r.choice([10, 20, 25, 50]); old = r.choice([8, 12, 16, 20, 24, 30, 36, 40, 48]); new = old * (100 + p) / 100
+    thing = r.choice(["ticket", "cinema ticket", "train fare", "bus pass", "football shirt"])
+    return f"After a {p}% price rise, a {thing} costs £{new:.2f}. What did it cost before the rise?", f"£{old:.2f}", f"£{new:.2f} is {100 + p}% of the old price. 1% is £{new / (100 + p):.2f}, so 100% is £{old:.2f}.", None
+def c_vat(r):
+    v = r.randint(6, 80) * 5; return f"VAT is a tax of 20% that is added to the price of some goods. A lamp costs £{v} before VAT. What does it cost with VAT?", f"£{v * 1.2:.2f}", f"20% of £{v} = £{v * .2:.2f}. £{v} + £{v * .2:.2f} = £{v * 1.2:.2f}.", None
+def c_two(r):
+    v = r.choice([200, 400, 500, 800, 1000]); a, b = r.choice([(20, 10), (25, 20), (10, 10), (50, 20), (20, 25)])
+    first = v * (100 - a) / 100; second = first * (100 - b) / 100
+    return f"A sofa costs £{v}. Its price is cut by {a}%, and then the new price is cut by a further {b}%. What does it cost now?", f"£{second:.2f}" if second != int(second) else f"£{int(second)}", f"After {a}% off: £{dstr(first)}. {b}% of £{dstr(first)} = £{dstr(first * b / 100)}. £{dstr(first)} − £{dstr(first * b / 100)} = £{dstr(second)}.", None
+def c_frac(r):
+    a, b = r.choice([(3, 8), (1, 8), (5, 8), (7, 20), (9, 25), (3, 40), (11, 20), (1, 16), (7, 40)]); return f"Write {a}/{b} as a percentage.", f"{dstr(a / b * 100)}%", f"{a} ÷ {b} = {dstr(a / b)}. × 100 = {dstr(a / b * 100)}%.", None
+MONEY = [c_pct, c_sale, c_rev, c_vat, c_two, c_frac]
+
+# ---------- Q10 sequences ----------
+def q_gaps(r):
+    a, g, k = r.randint(3, 30), r.randint(2, 6), r.choice([1, 2])
+    xs = [a]
+    for i in range(5): xs.append(xs[-1] + g + k * i)
+    return f"What is the next number in this sequence?  {', '.join(map(str, xs[:5]))}, ___", str(xs[5]), f"The gaps go up by {k}: {', '.join(str(g + k * i) for i in range(4))}. The next gap is {g + k * 4}: {xs[4]} + {g + k * 4} = {xs[5]}.", None
+def q_nth(r):
+    a, d, n = r.randint(2, 20), r.randint(3, 9), r.choice([12, 15, 20, 25, 30])
+    return f"A sequence starts at {a} and goes up by {d} each time: {a}, {a + d}, {a + 2 * d}, … What is the {n}th number?", str(a + (n - 1) * d), f"The {n}th number is {a} + {n - 1} × {d} = {a + (n - 1) * d}.", None
+def q_mixed(r):
+    a, d, b, e = r.randint(10, 40), r.randint(2, 6), r.randint(50, 90), r.randint(2, 6)
+    xs = []
+    for i in range(4): xs += [a + d * i, b - e * i]
+    return f"Two number patterns are mixed together in this sequence. Find the missing number:  {', '.join(str(x) if i != 5 else '?' for i, x in enumerate(xs))}", str(xs[5]), f"Every other number goes down by {e}: {b}, {b - e}, {b - 2 * e}, so the missing number is {xs[5]}.", None
+def q_times(r):
+    k, third = r.choice([2, 3]), r.choice([12, 18, 20, 24, 28, 36, 40, 45, 54])
+    while third % (k * k): third += 1
+    return f"Each number in a sequence is {k} times the number before it. The third number is {third}. What is the fifth number?", str(third * k * k), f"Fourth: {third} × {k} = {third * k}. Fifth: {third * k} × {k} = {third * k * k}.", None
+def q_back(r):
+    a, b = r.choice([(3, 4), (2, 3), (4, 2), (5, 3), (2, 7)]); first = r.randint(2, 9); x2 = first * a - b; x3 = x2 * a - b
+    return f"The rule for a sequence is: multiply by {a}, then subtract {b}. The third number in the sequence is {x3}. What is the first number?", str(first), f"Work backwards: add {b}, then divide by {a}. ({x3} + {b}) ÷ {a} = {x2}. ({x2} + {b}) ÷ {a} = {first}.", None
+SEQ = [q_gaps, q_nth, q_mixed, q_times, q_back]
+
+# ---------- Q11 number machines ----------
+def k_machine(r):
+    while True:
+        a, b = r.randint(2, 9), r.randint(2, 20); order = r.choice(["mul_sub", "sub_mul", "mul_add"])
+        x, y_in = r.randint(b + 1, b + 12) if order == "sub_mul" else r.randint(2, 15), r.randint(b + 1, b + 20) if order == "sub_mul" else r.randint(2, 30)
+        if order == "mul_sub": f = lambda v: a * v - b; ops = [f"×{a}", f"−{b}"]; fp = Fr(b, a - 1)
+        elif order == "sub_mul": f = lambda v: (v - b) * a; ops = [f"−{b}", f"×{a}"]; fp = Fr(a * b, a - 1)
+        else: f = lambda v: a * v + b; ops = [f"×{a}", f"+{b}"]; fp = None
+        if f(x) > 0 and x != y_in and (fp is None or fp.denominator == 1): break
+    y = f(y_in); code = ";".join(ops)
+    def fwd(v):
+        if order == "mul_sub": return f"{v} × {a} = {a * v}. {a * v} − {b} = {a * v - b}."
+        if order == "sub_mul": return f"{v} − {b} = {v - b}. {v - b} × {a} = {(v - b) * a}."
+        return f"{v} × {a} = {a * v}. {a * v} + {b} = {a * v + b}."
+    def back(v):
+        if order == "mul_sub": return f"Undo each step in reverse order: {v} + {b} = {v + b}. {v + b} ÷ {a} = {(v + b) // a}."
+        if order == "sub_mul": return f"Undo each step in reverse order: {v} ÷ {a} = {v // a}. {v // a} + {b} = {v // a + b}."
+        return f"Undo each step in reverse order: {v} − {b} = {v - b}. {v - b} ÷ {a} = {(v - b) // a}."
+    parts = [(f"What comes out when {x} goes in?", str(f(x)), fwd(x), f"machine {code};in={x};out=?"),
+             (f"What went in when {y} comes out?", str(y_in), back(y), f"machine {code};in=?;out={y}")]
+    if fp is not None:
+        n = fp.numerator
+        parts.append(("Which number comes out the same as it went in?", str(n), f"Try {n}: {fwd(n)} The same number comes out.", f"machine {code};in=?;out=?"))
+    return "Look at this number machine.", parts
+
+# ---------- Q13 coordinates ----------
+def g_square(r):
+    s = r.choice([2, 4, 6]); x0, y0 = r.randint(-6, 2), r.randint(-6, 2)
+    A, B, C, D = (x0, y0), (x0 + s, y0), (x0 + s, y0 + s), (x0, y0 + s)
+    fmt = lambda p: f"({str(p[0]).replace('-', '−')}, {str(p[1]).replace('-', '−')})"
+    dx, dy = r.randint(2, 5), r.randint(2, 5)
+    mn = lambda v: str(v).replace("-", "−")
+    third = r.choice(["move", "reflect"])
+    c = (f"The whole square is moved {dx} squares left and {dy} squares up. What are the new coordinates of A?", fmt((x0 - dx, y0 + dy)), f"Across: {mn(x0)} − {dx} = {mn(x0 - dx)}. Up: {mn(y0)} + {dy} = {mn(y0 + dy)}.") if third == "move" else (f"Point A is reflected in the y-axis. What are the coordinates of its image?", fmt((-x0, y0)), "Reflecting in the y-axis changes the sign of the x-coordinate.")
+    return f"A{fmt(A)}, B{fmt(B)} and C{fmt(C)} are three corners of a square.", [
+        ("What are the coordinates of the fourth corner?", fmt(D), f"The fourth corner is above A and to the left of C: {fmt(D)}.", f"cgrid A:{A[0]},{A[1]} B:{B[0]},{B[1]} C:{C[0]},{C[1]}"),
+        ("What are the coordinates of the centre of the square?", fmt((x0 + s // 2, y0 + s // 2)), f"Halfway across and halfway up: {fmt((x0 + s // 2, y0 + s // 2))}.", None),
+        c + (None,)]
+
+# ---------- Q15 charts and tables ----------
+def h_pie(r):
+    while True:
+        n = r.choice([36, 60, 72, 90, 120, 180]); k = r.choice([4, 5]); cats = r.sample(["Swimming", "Football", "Dance", "Tennis", "Cycling", "Gym", "Netball", "Running"], k)
+        cuts = sorted(r.sample(range(1, 36), k - 1)); deg = [(b - a) * 10 for a, b in zip([0] + cuts, cuts + [36])]
+        if all(d * n % 360 == 0 for d in deg) and all(d >= 40 for d in deg): break
+    pic = "pie " + ",".join(f"{c}={d}" for c, d in zip(cats, deg))
+    from fractions import Fraction as F
+    big = max(range(k), key=lambda i: deg[i]); sm = min(range(k), key=lambda i: deg[i])
+    return f"{n} children were asked to choose their favourite sport. The pie chart shows the results.", [
+        (f"How many children chose {cats[0]}?", str(deg[0] * n // 360), f"{cats[0]} has {deg[0]}°. {deg[0]}/360 of {n} = {deg[0] * n // 360}.", pic),
+        (f"What fraction of the children chose {cats[1]}? Give your answer in its simplest form.", fstr(F(deg[1], 360)), f"{deg[1]}/360 = {fstr(F(deg[1], 360))}.", None),
+        (f"How many more children chose {cats[big]} than {cats[sm]}?", str((deg[big] - deg[sm]) * n // 360), f"{deg[big] * n // 360} − {deg[sm] * n // 360} = {(deg[big] - deg[sm]) * n // 360}.", None)]
+def h_bar(r):
+    days = ["Mon", "Tue", "Wed", "Thu", "Fri"]; vals = [r.randint(2, 16) * 5 for _ in days]; what = r.choice(["ice creams sold at a kiosk", "cups of tea sold at a café", "books borrowed from a library", "tickets sold at a museum"])
+    hi, lo = max(range(5), key=lambda i: vals[i]), min(range(5), key=lambda i: vals[i])
+    full = {"Mon": "Monday", "Tue": "Tuesday", "Wed": "Wednesday", "Thu": "Thursday", "Fri": "Friday"}
+    return f"The bar chart shows the number of {what} each day.", [
+        ("How many were there altogether from Monday to Friday?", str(sum(vals)), f"{' + '.join(map(str, vals))} = {sum(vals)}.", "chart " + {"ice creams sold at a kiosk": "Ice creams sold", "cups of tea sold at a café": "Cups of tea sold", "books borrowed from a library": "Books borrowed", "tickets sold at a museum": "Museum tickets sold"}[what] + ";" + ",".join(f"{d}={v}" for d, v in zip(days, vals)) + ";10"),
+        (f"How many more were there on {full[days[hi]]} than on {full[days[lo]]}?", str(vals[hi] - vals[lo]), f"{vals[hi]} − {vals[lo]} = {vals[hi] - vals[lo]}.", None)]
+def h_rates(r):
+    cur = r.sample([("US dollars", 1.26), ("euros", 1.15), ("Swiss francs", 1.12), ("Australian dollars", 1.94), ("Japanese yen", 188), ("Indian rupees", 104.5), ("Danish kroner", 8.54), ("Canadian dollars", 1.72)], 3)
+    p = r.choice([20, 50, 100, 200]); c2 = cur[1]; got = r.randint(2, 20) * 10
+    while (got / c2[1] * 100) % 1: got += 1
+    tbl = "\n".join(["Currency | You get for £1"] + [f"{c[0][0].upper() + c[0][1:]} | {dstr(c[1])}" for c in cur])
+    return f"Use the exchange rates in the table.\n{tbl}", [
+        (f"How many {cur[0][0]} do you get for £{p}?", dstr(round(cur[0][1] * p, 2)), f"{dstr(cur[0][1])} × {p} = {dstr(round(cur[0][1] * p, 2))}.", None),
+        (f"Sam changes some pounds and gets {dstr(got)} {c2[0]}. How many pounds did he change?", f"£{got / c2[1]:.2f}", f"{dstr(got)} ÷ {dstr(c2[1])} = {got / c2[1]:.2f}.", None)]
+
+# ---------- Q9 reasoning ----------
+def j_town(r):
+    w, c, m = r.randint(200, 900), r.randint(200, 900), r.randint(200, 900); town = r.choice(["Oakhampton", "Westbrook", "Northby", "Little Marsham", "Ashford Vale", "Kingsmere"])
+    P = w + c + m
+    return f"The population of {town} is {P}. The men and children together number {m + c}. The men and women together number {m + w}.", [
+        ("How many women are there?", str(w), f"{P} − {m + c} = {w}.", None), ("How many children are there?", str(c), f"{P} − {m + w} = {c}.", None), ("How many men are there?", str(m), f"{P} − {w} − {c} = {m}.", None)]
+def j_rel(r):
+    b = r.randint(3, 12); k = r.randint(2, 4); d = r.randint(2, 9)
+    return f"A, B, C and D are whole numbers. A = B + {d}. C = {k} × B. D = B × B. B is {b}.", [
+        ("What is A + C?", str(b + d + k * b), f"A = {b + d}, C = {k * b}. {b + d} + {k * b} = {b + d + k * b}.", None),
+        ("What is D − C?", str(b * b - k * b), f"D = {b * b}, C = {k * b}. {b * b} − {k * b} = {b * b - k * b}.", None)]
+
+def q_pattern(r):
+    n = r.randint(6, 15)
+    if r.random() < .5: return f"Square patterns are made from dots. Pattern 1 has 1 dot, pattern 2 has 4 dots and pattern 3 has 9 dots. How many dots are in pattern {n}?", str(n * n), f"Pattern {n} is a {n} by {n} square: {n} × {n} = {n * n}.", "sqpat dots 1,2,3"
+    return f"Square patterns are made from dots. Pattern 1 has 1 dot, pattern 2 has 4 dots and pattern 3 has 9 dots. Which pattern has {n * n} dots?", str(n), f"{n} × {n} = {n * n}, so it is pattern {n}.", "sqpat dots 1,2,3"
+SEQ.append(q_pattern)
+def t_timetable(r):
+    st = ["Denton", "Carlow", "Hartwell", "Brookfield", "Greyford", "Ashby", "Milton", "Rydal"]; stops = r.sample(st, 5)
+    a0, b0 = r.randint(14, 24) * 30 + r.choice([2, 4, 6, 8]), 0
+    b0 = a0 + r.choice([150, 180, 210, 240]) + r.choice([3, 7, 11])
+    ga = [r.randint(8, 18) for _ in range(4)]; gb = [g + r.choice([0, 1, 2, 3]) for g in ga]; gb[1] += 1
+    A = [a0]; Bt = [b0]
+    for x, y in zip(ga, gb): A.append(A[-1] + x); Bt.append(Bt[-1] + max(6, y))
+    tbl = "\n".join(["Station | Train A | Train B"] + [f"{s_} | {clock(x)} | {clock(y)}" for s_, x, y in zip(stops, A, Bt)])
+    return f"Here is part of a train timetable.\n{tbl}", [
+        (f"How long does Train A take to travel from {stops[0]} to {stops[4]}?", f"{A[4] - A[0]} minutes", f"{clock(A[0])} to {clock(A[4])} is {A[4] - A[0]} minutes.", None),
+        (f"How many minutes longer does Train B take than Train A from {stops[1]} to {stops[3]}?", str((Bt[3] - Bt[1]) - (A[3] - A[1])), f"Train A takes {A[3] - A[1]} minutes and Train B takes {Bt[3] - Bt[1]} minutes. {Bt[3] - Bt[1]} − {A[3] - A[1]} = {(Bt[3] - Bt[1]) - (A[3] - A[1])}.", None)]
+
+def g_rect(r):
+    w, h = r.randint(3, 8), r.choice([2, 4, 6]); x0, y0 = r.randint(-6, 1), r.randint(-6, 1)
+    mn = lambda v: str(v).replace("-", "−"); fmt = lambda p: f"({mn(p[0])}, {mn(p[1])})"
+    A, B, C, D = (x0, y0), (x0 + w, y0), (x0 + w, y0 + h), (x0, y0 + h)
+    k = r.randint(1, 4)
+    return f"A{fmt(A)}, B{fmt(B)} and C{fmt(C)} are three corners of a rectangle.", [
+        ("What are the coordinates of the fourth corner, D?", fmt(D), f"D is straight above A and level with C: {fmt(D)}.", f"cgrid A:{A[0]},{A[1]} B:{B[0]},{B[1]} C:{C[0]},{C[1]}"),
+        ("The squares on the grid are 1 cm wide. What is the area of the rectangle?", f"{w * h} cm²", f"It is {w} cm wide and {h} cm tall: {w} × {h} = {w * h} cm².", None),
+        (f"Point C is reflected in the x-axis. What are the coordinates of its image?", fmt((C[0], -C[1])), "Reflecting in the x-axis changes the sign of the y-coordinate.", None)]
+def g_mid(r):
+    mn = lambda v: str(v).replace("-", "−"); fmt = lambda p: f"({mn(p[0])}, {mn(p[1])})"
+    while True:
+        P, Q = (r.randint(-6, 6), r.randint(-6, 6)), (r.randint(-6, 6), r.randint(-6, 6))
+        if (P[0] + Q[0]) % 2 == 0 and (P[1] + Q[1]) % 2 == 0 and P != Q and abs(P[0] - Q[0]) > 1: break
+    M = ((P[0] + Q[0]) // 2, (P[1] + Q[1]) // 2); dx, dy = r.randint(2, 5), r.randint(2, 5)
+    return f"P is the point {fmt(P)} and Q is the point {fmt(Q)}.", [
+        ("What are the coordinates of the point halfway between P and Q?", fmt(M), f"Halfway across: ({mn(P[0])} + {mn(Q[0])}) ÷ 2 = {mn(M[0])}. Halfway up: ({mn(P[1])} + {mn(Q[1])}) ÷ 2 = {mn(M[1])}.", f"cgrid P:{P[0]},{P[1]} Q:{Q[0]},{Q[1]}"),
+        (f"P is moved {dx} squares right and {dy} squares down. Where is it now?", fmt((P[0] + dx, P[1] - dy)), f"Across: {mn(P[0])} + {dx} = {mn(P[0] + dx)}. Down: {mn(P[1])} − {dy} = {mn(P[1] - dy)}.", None)]
+
+def lean(r, early, late, t, k):
+    """k different makers: early ones are likelier in early papers, late ones in later papers"""
+    pool = [(f, 1 - t + .15) for f in early] + [(f, t + .15) for f in late]; out = []
+    while len(out) < k and pool:
+        tot = sum(w for _, w in pool); x = r.random() * tot
+        for i, (f, w) in enumerate(pool):
+            x -= w
+            if x <= 0: out.append(f); pool.pop(i); break
+    return out
+
+def plan(slot, r, t):
+    """the question types for one paper question; returns (family name, make)"""
+    def mix(stem, fns): return lambda rr: (stem, [f(rr) for f in fns])
+    if slot == 2:
+        ne = 3 if t < .3 else 2 if t < .7 else 1
+        fns = r.sample(FR_EASY, ne) + r.sample(FR_HARD if t > .15 else FR_HARD[:2], 4 - ne); r.shuffle(fns)
+        return "fr:" + "+".join(f.__name__ for f in fns), mix("Work out the following. Give each answer in its simplest form.", fns)
+    if slot == 3:
+        fns = [p_box] + lean(r, [p_mul, p_diff], [p_div, p_pyth], t, 1)
+        b = r.randint(2, 7)
+        return "pow:" + fns[1].__name__, lambda rr, b=b: (lambda bb: (f"{bb}⁵ means {' × '.join([str(bb)] * 5)}.", [f(rr) for f in fns]))(rr.randint(2, 7))
+    if slot == 5:
+        fns = lean(r, [d_whole, d_divw], [d_dec, d_divd, d_frac], t, 3 if t > .4 else 2)
+        return "dec:" + "+".join(f.__name__ for f in fns), mix("Work out the following. Give your answers as decimals.", fns)
+    if slot == 6:
+        fns = [u_metric, u_area, r.choice([u_imperial, u_invented] + ([u_compare] if t > .3 else []))]
+        return "units:" + fns[2].__name__, mix(None, fns)
+    if slot == 12:
+        f = lean(r, [a_clock, a_tri], [a_line], t, 1)[0]; return "ang:" + f.__name__, f
+    if slot == 14:
+        f = r.choice(["xy", "xy", "rect", "times"] if t > .3 else ["xy", "times"])
+        if f == "xy": hard = t > .5; return "bounds:xy", lambda rr: b_xy(rr, hard)
+        return "bounds:" + f, {"rect": b_rect, "times": b_times}[f]
+    if slot == 16:
+        f = lean(r, [t_trains, t_roast, t_timetable], [t_zones, t_lessons, t_timetable], t, 1)[0]; return "time:" + f.__name__, f
+    if slot == 17:
+        f = lean(r, [m_chart, m_sport], [m_four, m_groups], t, 1)[0]; return "mean:" + f.__name__, f
+    if slot == 18:
+        fns = r.sample(STMTS, 4)
+        def make18(rr, fns=fns):
+            for _ in range(40):   # at least two different answers
+                ss = [f(rr) for f in fns]
+                if len({x[1] for x in ss}) >= 2: break
+            return "Is it always, sometimes or never true?", [(x[0] + "     Always     Sometimes     Never", x[1], x[2], None) for x in ss]
+        return "asn:" + "+".join(f.__name__ for f in fns), make18
+    if slot == 19:
+        f = lean(r, [r_ktimes, r_squares, r_pool], [r_samearea, r_tiles, r_pool], t, 1)[0]; return "rect:" + f.__name__, f
+    if slot == 7:
+        fns = lean(r, [c_pct, c_vat, c_frac], [c_rev, c_two, c_sale], t, 3); return "money:" + "+".join(f.__name__ for f in fns), mix(None, fns)
+    if slot == 10:
+        fns = lean(r, [q_nth, q_gaps, q_pattern], [q_back, q_mixed, q_times], t, 3 if t > .3 else 2); return "seq:" + "+".join(f.__name__ for f in fns), mix(None, fns)
+    if slot == 11: return "mach:k_machine", k_machine
+    if slot == 13:
+        f = r.choice([g_square, g_rect, g_mid]); return "coord:" + f.__name__, f
+    if slot == 15:
+        f = r.choice([h_pie, h_bar, h_rates]); return "chart:" + f.__name__, f
+    if slot == 9:
+        f = r.choice([j_town, j_rel]); return "reas:" + f.__name__, f
+    if slot == 20:
+        fns = lean(r, [z_word, z_consec, z_digit, z_age], [z_hands, z_codes, z_coins], t, 3); return "puz:" + "+".join(f.__name__ for f in fns), mix(None, fns)
+    return None
+GEN_SLOTS = {2, 3, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20}

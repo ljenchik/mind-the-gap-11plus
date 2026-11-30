@@ -1,0 +1,59 @@
+"""Turn the chosen paper questions (papers2.pkl) into app records: CEM_Q paper parts and CEM_TWIN retakes."""
+import pickle, json, re, collections
+from load import *
+import build2_names as BN
+papers = pickle.load(open("papers2.pkl", "rb"))
+NAME = BN.NAME
+SLOT_SKILL = {1: "as", 2: "frac", 3: "pow", 4: "order", 5: "dec", 6: "units", 7: "pct", 8: "ratio", 9: "puz2", 10: "seq", 11: "mach", 12: "ang", 13: "coord", 14: "round", 15: "chart", 16: "time", 17: "mean", 18: "asn", 19: "rect", 20: "puz1"}
+STEMS = {2: "Work out the following. Give each answer in its simplest form.", 5: "Work out the following. Give your answers as decimals.", 18: "Is it always, sometimes or never true?"}
+STEM_RE = {2: re.compile(r"^Work out the following\. Give each answer in its simplest form\.\n"), 5: re.compile(r"^Work out the following\. Give your answers as decimals\.\n"),
+           18: re.compile(r"^Is (it|each statement) always, sometimes or never true\?\n")}
+def body(text, s):
+    if s in STEM_RE: text = STEM_RE[s].sub("", text)
+    return re.sub(r"^[a-e]\) ", "", text)
+def relabel(text, letter):
+    """change the part letter of an existing part, keeping any opening line"""
+    return re.sub(r"(^|\n)[a-e]\) ", lambda m: f"{m.group(1)}{letter}) ", text, count=1)
+def rec(base, n, s, letter, text, **over):
+    q = {k: v for k, v in base.items() if k not in ("set", "id", "paper", "pq", "q")}
+    q.update(id=f"PT{n}-{s:02d}{letter}", q=text, paper=f"PT{n}", pq=f"{s}{letter}", yr=6, lv="Challenge",
+             src=f"Original CSSE-style practice paper {n} (rebuilt 30 Nov 2026), written for this app")
+    q.update(over); return q
+def gen_rec(n, s, letter, stem, part, fn_skill=None):
+    qt, a, w, pic = part
+    sk = fn_skill or SLOT_SKILL[s]
+    if s == 2 and re.search(r"[×÷]", qt): sk = "fmd"
+    if s == 7 and re.search(r"costs|price|VAT|sofa|ticket", qt): sk = "money"
+    base = dict(a=a, s=w, k=NAME[sk], t=NAME[sk], tab=NAME[sk], m=1, wp=False, bp=NAME[sk], skill=sk)
+    if pic: base["pic"] = pic
+    return rec(base, n, s, letter, (stem + "\n" if stem else "") + f"{letter}) {qt}")
+out_q, out_t = [], {}
+for n in range(1, 61):
+    ch = papers[n]; tw = []
+    for s in range(1, 21):
+        c = ch[s]; L = "abcde"
+        if c["kind"] == "block":
+            for i, (p, t, sm) in enumerate(zip(c["parts"], c["twins"], c["same"])):
+                r = rec(p, n, s, L[i], relabel(p["q"], L[i])); out_q.append(r)
+                tw.append({"same": r["id"]} if sm else rec(t, n, s, L[i], relabel(t["q"], L[i]), id=r["id"] + "-R"))
+        elif c["kind"] == "mix":
+            stem = STEMS.get(s)
+            for i, (p, t) in enumerate(zip(c["parts"], c["twins"])):
+                r = rec(p, n, s, L[i], (stem + "\n" if stem else "") + f"{L[i]}) " + body(p["q"], s)); out_q.append(r)
+                tw.append(rec(t, n, s, L[i], (stem + "\n" if stem else "") + f"{L[i]}) " + body(t["q"], s), id=r["id"] + "-R"))
+        else:
+            fam, st1, p1, st2, p2 = c["gen"]
+            for i, (a, b) in enumerate(zip(p1, p2)):
+                r = gen_rec(n, s, L[i], st1, a); out_q.append(r)
+                t2 = gen_rec(n, s, L[i], st2, b); t2["id"] = r["id"] + "-R"; tw.append(t2)
+    out_t[f"PT{n}"] = tw
+def tidy(q):
+    t = q.get("q", "")
+    if re.search(r"A recipe for \d+ people uses \d+ (carrots|bananas|eggs|oranges|mangoes|apples)", t):
+        sub = lambda x: re.sub(r"\bcarrots\b", "kiwis", re.sub(r"\beggs\b", "strawberries", x))
+        q["q"] = sub(t).replace("A recipe for", "A fruit salad for"); q["s"] = sub(q.get("s", ""))
+for q in out_q: tidy(q)
+for v in out_t.values():
+    for q in v: tidy(q)
+json.dump(out_q, open("new_papers.json", "w"), ensure_ascii=False); json.dump(out_t, open("new_twins.json", "w"), ensure_ascii=False)
+print(len(out_q), sum(len(v) for v in out_t.values()))

@@ -1,0 +1,92 @@
+"""Add exam-style question types to topic practice (30 Nov 2026): fresh questions from the paper generator,
+plus old paper questions that the rebuilt papers no longer use. Each set keeps its parts together (field 'set')."""
+import json, re, random, collections
+from json import JSONDecoder
+import gen, build2_names as BN
+NAME = BN.NAME
+SLOT_SKILL = {1: "as", 2: "frac", 3: "pow", 4: "order", 5: "dec", 6: "units", 7: "pct", 8: "ratio", 9: "puz2", 10: "seq", 11: "mach", 12: "ang", 13: "coord", 14: "round", 15: "chart", 16: "time", 17: "mean", 18: "asn", 19: "rect", 20: "puz1"}
+P = json.load(open("new_papers.json")); TW = json.load(open("new_twins.json"))
+body = lambda t: re.sub(r"^[a-e]\) ", "", t.split("\n")[-1]).strip()
+full = lambda q: re.sub(r"(^|\n)[a-e]\) ", r"\1", q["q"]) + "=" + str(q["a"])
+USED = {full(q) for q in P} | {full(q) for v in TW.values() for q in v if "q" in q}
+out = []
+def item(i, set_id, letter, stem, qt, a, w, pic, sk, lv):
+    d = dict(id=f"SK-{set_id}{letter}", set=set_id, q=(stem + "\n" if stem else "") + f"{letter}) {qt}", a=a, s=w, k=NAME[sk], t=NAME[sk], tab=NAME[sk], bp=NAME[sk],
+             skill=sk, m=1, wp=False, lv=lv, yr=5, src="Written for this app in the CSSE style (exam-style question types)")
+    if pic: d["pic"] = pic
+    return d
+# 1) fresh generated questions, a few of each type
+seen = set(); per_fam = collections.Counter(); per_slot = collections.Counter(); k = 0
+for seed in range(3000):
+    slot = sorted(gen.GEN_SLOTS)[seed % len(gen.GEN_SLOTS)]; t = (seed // len(gen.GEN_SLOTS)) % 10 / 9
+    fam, make = gen.plan(slot, random.Random(seed * 7 + slot), t)
+    key = fam if slot not in (2, 5, 18) else f"{slot}:{seed % 6}"
+    if per_fam[key] >= 4 or per_slot[slot] >= 40: continue
+    try: stem, parts = make(random.Random(seed * 13 + 5))
+    except Exception: continue
+    texts = [(stem + "\n" if stem else "") + p[0] + "=" + str(p[1]) for p in parts]
+    keep = [i for i, x in enumerate(texts) if x not in USED and x not in seen]
+    if not keep: continue
+    parts = [parts[i] for i in keep]; texts = [texts[i] for i in keep]
+    seen.update(texts); per_fam[key] += 1; per_slot[slot] += 1; k += 1
+    sid = f"xg-{slot:02d}{k:03d}"
+    for i, (qt, a, w, pic) in enumerate(parts):
+        sk = SLOT_SKILL[slot]
+        if slot == 2 and re.search(r"[×÷]", qt): sk = "fmd"
+        if slot == 7 and re.search(r"costs|price|VAT|sofa|ticket", qt): sk = "money"
+        out.append(item(i, sid, "abcde"[i], stem, qt, a, w, pic, sk, "Hard" if t < .5 else "Challenge"))
+gen_sets = k
+# 2) old paper questions no longer used in the papers, picture and table ones first
+s = open("/home/claude/rb/questions-cem.before.js").read(); OLD, _ = JSONDecoder().raw_decode(s[s.index("window.CEM_Q = ") + 15:])
+blocks = collections.defaultdict(list)
+for q in OLD:
+    if q.get("paper"): blocks[(q["paper"], int(re.match(r"\d+", q["pq"]).group(0)))].append(q)
+cand = []
+for (code, slot), qs in blocks.items():
+    qs.sort(key=lambda q: q["pq"])
+    if any(full(q) in USED or full(q) in seen for q in qs): continue
+    vis = any(q.get("pic") or " | " in q["q"] for q in qs)
+    cand.append((not vis, random.Random(code + str(slot)).random(), code, slot, qs))
+cand.sort(); taken = collections.Counter(); old_sets = 0
+for _, _, code, slot, qs in cand:
+    if taken[slot] >= 12: continue
+    fams = {re.sub(r"\d+", "#", body(qs[0]["q"]))[:40]}
+    taken[slot] += 1; old_sets += 1; sid = f"xo-{code[2:]}-{slot:02d}"
+    for q in qs:
+        seen.add(full(q))
+        d = {k2: v for k2, v in q.items() if k2 not in ("paper", "pq", "id", "src", "lv", "yr")}
+        letter = re.match(r"\d+([a-e])", q["pq"]).group(1)
+        d.update(id=f"SK-{sid}{letter}", set=sid, lv="Challenge", yr=5, src="Written for this app in the CSSE style (exam-style question types)")
+        out.append(d)
+
+# 3) picture questions that the generator makes too few of for topics
+def mk_line2(r):
+    a, b = r.randint(25, 80), r.randint(25, 80)
+    while a + b > 150: b = r.randint(25, 80)
+    return "The diagram shows three angles on a straight line.", [("What is the size of angle x?", f"{180 - a - b}°", f"Angles on a straight line add up to 180°. 180 − {a} − {b} = {180 - a - b}°.", f"angline {a}°,x,{b}°")]
+def mk_line3(r):
+    c = r.choice(range(20, 141, 2)); x = (180 - c) // 2
+    return "The diagram shows three angles on a straight line. The two angles marked x are equal.", [("What is the size of angle x?", f"{x}°", f"180 − {c} = {180 - c}. {180 - c} ÷ 2 = {x}°.", f"angline x,{c}°,x")]
+def mk_clock(r):
+    h = r.choice([1, 2, 3, 4, 5, 7, 8, 9, 10, 11]); d = abs(30 * h + 15 - 180); ang = min(d, 360 - d)
+    return None, [(f"What is the smaller angle between the hands of a clock at {h}:30?", f"{ang}°", f"At {h}:30 the minute hand points at 6. The hour hand is halfway between {h} and {h % 12 + 1}. Each hour space is 30° and half a space is 15°, so the angle is {ang}°.", f"clock {h}:30")]
+def mk_tiles(r):
+    n = r.randint(6, 14)
+    if r.random() < .5: return "Square patterns are made from tiles. Pattern 1 has 4 tiles, pattern 2 has 9 tiles and pattern 3 has 16 tiles.", [(f"How many tiles are in pattern {n}?", str((n + 1) ** 2), f"Pattern {n} is a {n + 1} by {n + 1} square: {n + 1} × {n + 1} = {(n + 1) ** 2}.", "sqpat tiles 2,3,4")]
+    return "Square patterns are made from tiles. Pattern 1 has 4 tiles, pattern 2 has 9 tiles and pattern 3 has 16 tiles.", [(f"Which pattern has {(n + 1) ** 2} tiles?", str(n), f"{(n + 1) ** 2} = {n + 1} × {n + 1}. Pattern 1 is 2 by 2, so a {n + 1} by {n + 1} square is pattern {n}.", "sqpat tiles 2,3,4")]
+def mk_dots(r):
+    n = r.randint(6, 15)
+    return "Square patterns are made from dots. Pattern 1 has 1 dot, pattern 2 has 4 dots and pattern 3 has 9 dots.", [(f"How many more dots does pattern {n + 1} have than pattern {n}?", str(2 * n + 1), f"{n + 1} × {n + 1} = {(n + 1) ** 2} and {n} × {n} = {n * n}. {(n + 1) ** 2} − {n * n} = {2 * n + 1}.", "sqpat dots 1,2,3")]
+for fn, sk, want in [(mk_line2, "ang", 12), (mk_line3, "ang", 10), (mk_clock, "ang", 10), (mk_tiles, "seq", 10), (mk_dots, "seq", 8)]:
+    got = 0
+    for seed in range(400):
+        if got >= want: break
+        stem, parts = fn(random.Random(seed * 31 + 7))
+        texts = [(stem + "\n" if stem else "") + p[0] + "=" + str(p[1]) for p in parts]
+        if any(x in USED or x in seen for x in texts): continue
+        seen.update(texts); got += 1; k += 1; sid = f"xg-p{k:03d}"
+        for i, (qt, a, w, pic) in enumerate(parts): out.append(item(i, sid, "abcde"[i], stem, qt, a, w, pic, sk, "Hard"))
+json.dump(out, open("topic_extra.json", "w"), ensure_ascii=False)
+print("generated sets", gen_sets, "old paper sets", old_sets, "questions", len(out))
+print("pictures", collections.Counter((q.get("pic") or "").split(" ")[0] or ("table" if " | " in q["q"] else "-") for q in out).most_common())
+print("by part", collections.Counter(q["tab"] for q in out).most_common())

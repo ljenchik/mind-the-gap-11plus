@@ -1,0 +1,79 @@
+import json, sys
+TH = {
+ "Times table facts": "Use a fact you know. If 6 × 8 = 48, then 8 × 6 = 48, 48 ÷ 8 = 6 and 48 ÷ 6 = 8.",
+ "× and ÷ by 10 and 100": "× 10 moves every digit one place to the left and × 100 two places. ÷ moves the digits to the right.",
+ "× and ÷ by 10, 100, 1000, 0 and 1": "× 10, 100, 1000 moves the digits 1, 2, 3 places left; ÷ moves them right. Anything × 0 is 0 and anything × 1 stays the same.",
+ "Dividing by 10, 100, 1000": "÷ 10 moves every digit one place to the right, ÷ 100 two places and ÷ 1000 three places.",
+ "Tenths and hundredths as decimals": "The first digit after the point is tenths and the second is hundredths: 3/10 = 0.3 and 7/100 = 0.07.",
+ "Improper to mixed numbers": "Divide the top by the bottom. The answer is the whole number and the remainder goes on top of the same bottom number.",
+ "Fractions as decimals (multiple choice)": "Make the bottom 10 or 100 if you can: 1/4 = 25/100 = 0.25 and 3/5 = 6/10 = 0.6.",
+ "Remainder word problems": "Divide, then think about the remainder: do you need one more box or bus, or is it left over?",
+ "Division with remainders": "Find the biggest times-table fact that fits, then what is left over is the remainder.",
+ "Rounding": "Look at the digit to the right of the place you are rounding to. 5 or more rounds up; 4 or less rounds down.",
+ "Distance rounding": "Look at the digit to the right of the place you are rounding to. 5 or more rounds up; 4 or less rounds down.",
+ "Rounding decimals": "Look at the next digit after the place you need. 5 or more rounds up; 4 or less rounds down.",
+ "Rounding money": "To the nearest pound, look at the pence: 50p or more rounds up.",
+ "Three numbers, one missing": "Use the opposite: if 4 × □ = 28, then □ = 28 ÷ 4.",
+ "Digit value": "Name the place of the digit: ones, tens, hundreds, thousands. The 4 in 4271 is worth 4000.",
+ "1000 more or less": "Only the thousands digit changes, unless it goes past 9 or below 0.",
+ "One more or less": "Only the ones digit changes, unless it goes past 9 or below 0.",
+ "More or less than": "Find which place changes: 10 more changes the tens, 100 more the hundreds.",
+ "Sequences": "Find the difference between numbers next to each other, then keep the pattern going.",
+ "Totals": "Add in columns, ones under ones. Carry when a column makes 10 or more.",
+ "Column addition": "Ones under ones. Start with the ones and carry when a column makes 10 or more.",
+ "Column subtraction": "Ones under ones. Start with the ones and exchange from the next column if the top digit is smaller.",
+ "Missing digits": "Work column by column from the ones, and remember any carry or exchange.",
+ "Ages": "Everyone gets older by the same number of years, so the difference between two ages never changes.",
+ "Dividing by 6, 7, 9, 11, 12": "Think: which number times the divisor makes this number? Use the times table.",
+ "Pence and pounds, change, how many": "£1 = 100p. Work in pence, then change back to pounds if you need to.",
+ "Shopping and change": "Add up what is bought, then take it away from the money given. Count on to find the change.",
+ "Multiplication word problems": "Find the amount for one, then multiply by how many there are.",
+ "Digit cards": "For the largest number put the biggest digit first. For the smallest put the smallest digit first, but not 0.",
+ "Word problems": "Write the calculation first. Line up the decimal points before you add or subtract.",
+ "Ordering numbers": "Compare digits from the left: thousands first, then hundreds, then tens.",
+ "Comparing numbers": "Compare digits from the left. The first place where they differ decides.",
+ "Ordering decimals": "Line up the decimal points and compare from the left. Fill gaps with 0: 0.5 = 0.50.",
+ "Comparing decimals": "Line up the decimal points and compare from the left. Fill gaps with 0: 0.5 = 0.50.",
+ "Choose smallest or largest": "Line up the decimal points and compare from the left. Fill gaps with 0: 0.5 = 0.50.",
+ "Difference": "The difference is the bigger number take away the smaller one. You can count on from the smaller one.",
+ "Calendar and time facts": "60 seconds = 1 minute, 60 minutes = 1 hour, 24 hours = 1 day, 7 days = 1 week, 12 months = 1 year.",
+ "Minutes and seconds": "60 seconds = 1 minute. Count in minutes first, then add the seconds.",
+ "12-hour and 24-hour clock": "After 12 noon, add 12 to the hour for the 24-hour clock: 3:15 pm = 15:15.",
+ "Number lines": "Find what one small step is worth: divide the gap between two labels by the number of steps.",
+ "Decimal number lines (needs picture)": "Find what one small step is worth: divide the gap between two labels by the number of steps.",
+ "Order of operations": "Brackets first, then × and ÷, then + and −.",
+ "Fast and slow clocks": "A fast clock shows a later time than the real time, a slow clock an earlier one.",
+ "Negative numbers": "Use a number line. Numbers to the left are smaller, so −8 is smaller than −3.",
+ "Temperatures": "Use a number line. Count the steps up or down, and remember to cross 0.",
+ "Ratio": "Add the parts of the ratio, find one part, then multiply.",
+ "Simple ratio": "Add the parts of the ratio, find one part, then multiply.",
+ "Odd and even": "Even + even = even, odd + odd = even, odd + even = odd.",
+ "Multiplying by 0 and 1": "Anything × 0 is 0. Anything × 1 stays the same.",
+ "Factors and multiples": "Factors divide into a number exactly. Multiples are in its times table.",
+ "Roman numerals": "I = 1, V = 5, X = 10, L = 50, C = 100. A smaller letter before a bigger one means take it away.",
+ "Column multiplication": "Multiply the ones first, then the tens. Carry into the next column.",
+ "Two unknowns": "Try a value for one number and check if the other works. Adjust and try again.",
+ "Shading diagrams (needs picture)": "Count the parts shaded and all the equal parts. Shaded over total is the fraction.",
+}
+TAB = {
+ "Number": "Say the number aloud and name each place: thousands, hundreds, tens, ones.",
+ "Add & Subtract": "Write the calculation in columns, ones under ones, then check with the opposite sum.",
+ "Multiply & Divide": "Use a times-table fact you know, then check with the opposite calculation.",
+ "Decimals": "Line up the decimal points. The first digit after the point is tenths, the second hundredths.",
+ "Fractions": "Make the bottom numbers the same before you compare, add or take away.",
+ "Money & Time": "£1 = 100p and 1 hour = 60 minutes. Change to the smaller unit, work it out, then change back.",
+}
+js = "const TOPIC_HINT = " + json.dumps(TH, ensure_ascii=False) + ", TAB_HINT = " + json.dumps(TAB, ensure_ascii=False) + ";\n"
+for f in ['app/index.html', 'source/app-template.html.txt']:
+    s = open(f).read()
+    old = '  if (q.skill && PART_HINT[q.skill]) return say("", PART_HINT[q.skill]);\n  return "";\n}'
+    new = '''  if (q.skill && PART_HINT[q.skill]) return say("", PART_HINT[q.skill]);
+  if (/Choose the sign/i.test(flat)) return say("", "< means smaller than and > means bigger than. The open side faces the bigger number.");
+  if (TOPIC_HINT[q.t]) return say("", TOPIC_HINT[q.t]);   /* topic hint when there is no hint made for this question */
+  if (!q.paper && TAB_HINT[q.tab]) return say("", TAB_HINT[q.tab]);
+  return "";
+}'''
+    assert s.count(old) == 1, f
+    s = s.replace(old, new).replace('function hintFor(q) {', js + 'function hintFor(q) {', 1)
+    open(f, 'w').write(s)
+print('ok')

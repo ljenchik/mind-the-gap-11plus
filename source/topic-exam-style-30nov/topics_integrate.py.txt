@@ -1,0 +1,7 @@
+import json, sys
+sys.path.insert(0, "/home/claude/fix"); from apply_fixes import grab_span
+p = "/home/claude/pkg/app/source/questions-cem.js"; t = open(p, encoding="utf-8").read(); i, j = grab_span(t, "window.CEM_Q = ")
+Q = json.loads(t[i:j]); Q = [q for q in Q if not str(q.get("id", "")).startswith(("SK-xg-", "SK-xo-"))]
+X = json.load(open("topic_extra.json")); n0 = len(Q); Q += X
+s = json.dumps(Q, ensure_ascii=False); assert "</script" not in s.lower(); open(p, "w", encoding="utf-8").write(t[:i] + s + t[j:])
+print("CEM_Q", n0, "->", len(Q))

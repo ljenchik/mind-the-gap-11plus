@@ -1,0 +1,61 @@
+"""30 Nov 2026 (afternoon): keep 10 "mode" questions, and add pictures and tables to paper questions.
+mode_trim(list) removes 25 of the 35 mode questions.
+paper_pictures(list) adds a picture or a table to paper and retake parts that describe one in words. Safe to run twice."""
+import re, collections
+
+MODE_KEEP = {"SK-chart-01c", "SK-chart-02c", "SK-chart-10c", "SK-chart-11c", "SK-chart-13c", "SK-chart-18c",
+             "SK-mean-B006a", "SK-mean-B007a", "SK-mean-B010a", "SK-mean-B016a"}
+
+def mode_trim(Q):
+    keep = [q for q in Q if not (re.search(r"\bmode\b", q.get("q", ""), re.I) and not q.get("paper") and q.get("id") not in MODE_KEEP)]
+    n = len(Q) - len(keep); Q[:] = keep; return n
+
+def paper_pictures(Q):
+    n = collections.Counter()
+    for q in Q:
+        if not isinstance(q, dict) or "q" not in q: continue
+        t = q["q"]
+        # number machines: IN → × 7 → − 12 → OUT
+        m = re.search(r"IN → (.+?) → OUT", t)
+        if m and not q.get("pic"):
+            ops = [re.sub(r"\s+", "", o).replace("-", "−") for o in m.group(1).split("→")]
+            last = t.split("\n")[-1]
+            a = re.search(r"comes out when (\d+) goes in", last); b = re.search(r"went in when (\d+) comes out", last)
+            q["pic"] = "machine " + ";".join(ops) + (f";in={a.group(1)};out=?" if a else f";in=?;out={b.group(1)}" if b else ";in=?;out=?"); n["number machine"] += 1
+        # angle between the hands of a clock at 7 o'clock
+        m = re.search(r"hands of a clock at (\d{1,2}) o'clock", t)
+        if m and not q.get("pic"): q["pic"] = f"clock {int(m.group(1))}:00"; n["clock"] += 1
+        # a rectangular floor measures 3.6 m by 1.2 m
+        m = re.search(r"rectangular (?:floor|room|garden|lawn|playground|field) measures (\d+(?:\.\d+)?) (m|cm) by (\d+(?:\.\d+)?) (?:m|cm)", t)
+        if m and not q.get("pic"): q["pic"] = f"rectfig {m.group(1)} {m.group(3)} {m.group(2)}"; n["rectangle"] += 1
+        # 3 identical squares put side by side in a row
+        m = re.search(r"(\d) identical squares are put side by side in a row", t)
+        if m and not q.get("pic"): q["pic"] = f"grid 1 {m.group(1)} 0"; n["squares in a row"] += 1
+        # a cube has a surface area of …
+        if re.search(r"^(?:[a-e]\) )?A cube has a surface area", t) and not q.get("pic"): q["pic"] = "cubes 0,0,0"; n["cube"] += 1
+        # exchange rates written as a list become a table
+        if "Exchange rates\n£1 = " in t and " | " not in t:
+            lines = t.split("\n"); out = []; head = False
+            for l in lines:
+                mm = re.fullmatch(r"£1 = ([\d.]+) (.+)", l.strip())
+                if mm:
+                    if not head: out.append("Currency | You get for £1"); head = True
+                    out.append(f"{mm.group(2)[0].upper() + mm.group(2)[1:]} | {mm.group(1)}")
+                else: out.append(l)
+            q["q"] = "\n".join(out); n["exchange-rate table"] += 1
+        if "Currency | You get for £1" in q["q"] and "\nExchange rates\n" in q["q"]:
+            q["q"] = q["q"].replace("\nExchange rates\n", "\n")
+        # the picture now shows the machine, so the words need not spell it out
+        if (q.get("pic") or "").startswith("machine") and re.search(r"A number machine works like this:\s*IN → .+? → OUT", q["q"]):
+            q["q"] = re.sub(r"A number machine works like this:\s*IN → .+? → OUT", "Look at this number machine.", q["q"]); n["machine words shortened"] += 1
+    return n
+
+def help_mode(H):
+    """add the mode to the Averages help card (H is the whole HELP object)"""
+    c = H["__y5"]["mean"]
+    if any("mode" in s.lower() for s in c["steps"]): return 0
+    c["intro"] = c["intro"] + " The mode is the number that comes up most often."
+    c["steps"].append("The mode is the number that comes up most often. Count how many times each number appears.\nIn a bar chart, the mode is the tallest bar.")
+    c.setdefault("more", []).append({"q": "What is the mode of 4, 7, 2, 7, 9, 7, 2?",
+        "lines": ["4 comes up 1 time.", "7 comes up 3 times.", "2 comes up 2 times.", "9 comes up 1 time.", "7 comes up most often."], "a": "7"})
+    return 1

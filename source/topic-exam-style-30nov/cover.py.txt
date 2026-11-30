@@ -1,0 +1,22 @@
+import json, re, collections, pickle
+from json import JSONDecoder
+s = open('/home/claude/pkg/app/source/questions-cem.js').read()
+Q, _ = JSONDecoder().raw_decode(s[s.index('window.CEM_Q = ') + 15:])
+ix = open('/home/claude/pkg/app/index.html').read(); INL, _ = JSONDecoder().raw_decode(ix[ix.index('const QUESTIONS = ') + 18:])
+T = [q for q in INL if not q.get('paper')] + [q for q in Q if not q.get('paper')]
+P = json.load(open('new_papers.json'))
+NAMES = r"\b[A-Z][a-z]+\b"
+def frame(q):
+    t = q['q'].split('\n')[-1]; t = re.sub(r'^[a-e]\) ', '', t)
+    t = re.sub(r'[\d½¼¾⅓⅔]+([./]\d+)?', '#', t); t = re.sub(r'£|p\b', '', t)
+    w = re.findall(r"[a-z#]+", t.lower()); return " ".join(w[:7])
+TF = collections.Counter(frame(q) for q in T)
+pt = lambda q: (q.get('pic') or '').split(' ')[0] if q.get('pic') else ('table' if ' | ' in q['q'] else '')
+miss = [q for q in P if frame(q) not in TF]
+print('paper parts', len(P), 'with a matching question frame in topics: %.0f%%' % (100 - 100 * len(miss) / len(P)))
+by = collections.Counter(q['pq'][:-1] for q in miss); print('missing by question number', sorted(by.items(), key=lambda x: int(x[0])))
+pics = collections.Counter(pt(q) for q in P if pt(q)); tp = collections.Counter(pt(q) for q in T if pt(q))
+print('picture kinds in papers vs topics:', {k: (v, tp.get(k, 0)) for k, v in pics.most_common()})
+if __name__ == '__main__':
+    import random; random.seed(1)
+    for q in random.sample(miss, 12): print(' -', q['id'], q['q'].replace('\n', ' / ')[:120])

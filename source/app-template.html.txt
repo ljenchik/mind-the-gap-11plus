@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="en-GB">
 <head>
+<script>/* check mode (used by check.html): show one question, save nothing, send nothing */
+if (/[?&]check=/.test(location.search)) { window.__CHECK = true; try { Storage.prototype.setItem = function () {}; Storage.prototype.removeItem = function () {}; } catch (e) {}
+  const f = window.fetch.bind(window); window.fetch = (u, o) => /\/rest\/v1|\/auth\/v1|\/functions\//.test(String(u && u.url || u)) ? Promise.resolve(new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } })) : f(u, o); }
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
@@ -211,6 +215,42 @@ header.top { display: flex; align-items: center; justify-content: space-between;
 .qline { display: flex; gap: 3px; margin: 6px 0 2px; }
 .qline span { flex: 1; height: 8px; border-radius: 4px; background: var(--line); }
 .qline span.done { background: var(--sun); } .qline span.now { background: var(--accent); }
+.qline.nums { flex-wrap: wrap; gap: 4px; margin: 8px 0 4px; }
+.qline.nums span { flex: none; height: auto; min-width: 2.3em; padding: 2px 4px; border-radius: 6px; border: 2px solid var(--line); background: transparent; color: var(--muted, inherit); font-size: .8rem; font-weight: 700; line-height: 1.3; text-align: center; }
+.qline.nums span.done { background: var(--sun); border-color: var(--sun); color: #16303a; }
+.qline.nums span.now { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); background: transparent; }
+.qline.nums span.now.done { background: var(--sun); }
+@media (max-width: 640px) { .qline.nums { flex-wrap: nowrap; overflow-x: auto; padding: 3px; scrollbar-width: none; } .qline.nums::-webkit-scrollbar { display: none; } }
+.mpart { display: grid; gap: 6px; margin: 0 0 14px; }
+.mpart label { font-size: 1.15rem; font-weight: 700; color: var(--ink); }
+.mpart input { font: inherit; font-size: 1.2rem; font-weight: 700; padding: 10px 14px; max-width: 12em; border: 2px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); }
+.mpart input:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+.mpart input.right { border-color: var(--good); background: var(--good-bg); color: var(--good); }
+.mpart input.wrong { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); }
+.prof p.muted:empty { display: none; }
+.qline.nums span { cursor: pointer; }
+#options button.chosen { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+.feedback.kept { background: transparent; border: 1.5px dashed var(--line); color: var(--ink); font-weight: 600; }
+@media (min-width: 641px) { #typedAnswer { flex: 0 1 11em; } .typed-row { justify-content: flex-start; } }
+.hlabel { display: block; margin: 12px 0 4px; font-size: .78rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.hsteps, .hwork { display: grid; gap: 6px; counter-reset: hs; }
+.hsteps > span { counter-increment: hs; display: grid; grid-template-columns: 1.7em 1fr; gap: 6px; align-items: start; color: var(--ink); }
+.hsteps > span::before { content: counter(hs); display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--accent); color: #fff; font-size: .82rem; font-weight: 800; }
+.hsteps > span > span { display: block; min-width: 0; }
+.hshow { display: block; margin-top: 2px; font-weight: 700; }
+.hcol { display: block; margin: 6px 0 8px; } .hcol .colmeth { display: inline-grid; } .hcol .cmrow { display: flex; } .hcol .cmline { display: block; }
+.hcol .busstop .cmrow b { min-width: 2.4em; text-align: right; padding-right: 4px; } .eqn { display: inline-grid; grid-template-columns: auto auto auto auto; column-gap: .45em; row-gap: .3em; font-size: 1.15rem; font-weight: 600; } .eqn .el { text-align: right; } .eqn .eo { color: #d9480f; padding-left: .9em; white-space: nowrap; } .hwork .hpic, .hsteps .hpic { display: block; border: 0; padding: 0; margin: .4rem 0; }
+.hcol .cmpre { display: block; white-space: pre; width: auto; text-align: right; } .hcol .busstop .cmrow span { width: 1.9ch; text-align: right; } .hcol .busstop sup { font-size: .6em; color: var(--accent); margin-right: 1px; }
+.hpic svg { max-width: 100%; height: auto; }
+.hwork > span { display: block; padding-left: 12px; border-left: 3px solid var(--line); color: var(--ink); }
+.hans { display: block; margin-top: 8px; padding: 8px 12px; border-radius: 10px; background: var(--good-bg); color: var(--ink); font-weight: 700; }
+.hans b, .hwatch b { display: block; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; }
+.hans b { color: var(--good); }
+.hwatch { display: block; margin-top: 10px; padding: 8px 12px; border-radius: 10px; border: 1.5px dashed var(--sun); color: var(--ink); }
+.hwatch b { color: #b35c00; }
+.xclose { font-size: 1.3rem; line-height: 1; padding: 6px 12px; }
+.topbar .xclose { margin-left: auto; font-size: 1.3rem; line-height: 1; padding: 6px 12px; }
+.ptile.paused { border-color: var(--sun); box-shadow: inset 0 0 0 2px var(--sun); }
 .qline[hidden], #qprog[hidden] { display: none; }
 .progress { height: 10px; background: var(--line); border-radius: 999px; overflow: hidden; }
 .progress > div { height: 100%; background: var(--sun); transition: width .25s; }
@@ -300,6 +340,7 @@ header.top { display: flex; align-items: center; justify-content: space-between;
 .card-flip .front { font-weight: 700; font-size: 1.05rem; }
 .card-flip .back { display: none; }
 .card-flip .peek { color: var(--accent); font-size: .9rem; }
+.recipe { display: block; margin: 0 0 .5rem; } .recipe .rhead { display: block; margin-bottom: .35rem; } .recipe .ring { display: block; font-weight: 600; padding: .3rem .8rem; border-left: 3px solid var(--accent); background: var(--soft, rgba(0,0,0,.04)); } .recipe .ring + .ring { margin-top: 2px; }
 .card-flip.open .peek { display: none; }
 .card-flip.open { grid-column: 1 / -1; }
 .card-flip .back, .helpbox { color: var(--ink); font-weight: 400; text-align: left; }
@@ -541,7 +582,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
   body.kb .kbpanel #options, body.kb .kbpanel .typed-row { margin-top: 4px; }
   body.kb .topbar, body.kb #qreport, body.kb .progress, body.kb #qpaper, body.kb .quizfoot, body.kb #options > label.muted, body.kb .qhead #qtime { display: none !important; }
   body.kb .qhead { font-size: .8rem; }
-  body.kb .qline { margin: 2px 0; } body.kb .qline span { height: 5px; }
+  body.kb .qline { margin: 2px 0; } body.kb .qline span { height: 5px; } body.kb .qline.nums span { height: auto; font-size: .72rem; padding: 0 3px; } body.kb .qline.nums { flex-wrap: nowrap; overflow-x: auto; padding: 3px; }
   body.kb .question { font-size: 1.08rem; line-height: 1.35; }
   body.kb .seq span { padding: 4px 8px; }
   body.kb .picbox svg, body.kb .picbox img { max-height: 30vh; width: auto; max-width: 100%; }
@@ -612,6 +653,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
   <button class="checkup-btn" id="checkupBtn" type="button" hidden><span class="t1" id="checkupT1">Starting check-up</span><span class="t2" id="checkupT2">20 harder questions like a real test · finds your strong and weak topics</span></button>
   <p class="planline" id="planLine" hidden style="display:none"></p>
   <button class="today-btn" id="todayBtn" type="button"><span class="t1" id="todayT1">Today's practice</span><span class="t2" id="todayT2">About 10 minutes · mixed topics</span></button>
+  <button class="checkup-btn" id="mistakesBtn" type="button" hidden><span class="t1">Review my mistakes</span><span class="t2" id="mistakesT2"></span></button>
   <button class="checkup-btn" id="plan2Btn" type="button" hidden><span class="t1" id="plan2T1"></span><span class="t2" id="plan2T2"></span></button>
   <div class="homebar" id="homebar">
     <span class="streak" id="streak"></span>
@@ -626,7 +668,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
 
   <section id="home" class="panel-wrap" style="display:grid;gap:18px">
     <button class="ghost" id="topicsToggle" type="button" hidden>Practise a topic</button>
-    <div class="sechead"><h2>Topics</h2><p class="muted small">Tap topics to pick them; tap a picked topic again to remove it. Your scores are in My progress.</p></div>
+    <div class="sechead"><h2>Topics</h2><p class="muted small">Tap topics to pick them; tap a picked topic again to remove it. Your scores are on the progress page.</p></div>
     <div class="suggest" id="suggest" hidden><h3>Practise next</h3><div class="row" id="suggestBtns"></div></div>
     <div class="topics" id="topics"></div>
     <div class="panel" id="setup">
@@ -640,7 +682,8 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
   </section>
 
   <section id="quiz" class="panel" hidden>
-    <div class="topbar"><button class="back" id="backQuiz" type="button" aria-label="Back to topics">← Topics</button></div>
+    <div class="topbar"><button class="back" id="backQuiz" type="button" aria-label="Back to home">← Home</button></div>
+    <div class="leave" id="endCheck" hidden><p id="endMsg"></p><div class="row"><button class="ghost" id="endBack" type="button">Check my answers</button><button class="primary" id="endFinish" type="button">Finish and see my score</button></div></div>
     <div class="leave" id="leave" hidden><p>Leave this set? Your answers so far won't count.</p><div class="row"><button class="primary" id="leaveYes" type="button">Leave</button><button class="ghost" id="leaveNo" type="button">Keep going</button></div></div>
     <div class="qtopic" id="qtopic"></div>
     <div class="qhead"><span><span id="qcount"></span> · <strong id="qmarks"></strong></span><span id="qtime"></span></div>
@@ -653,11 +696,11 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <p class="paper" id="qpaper" hidden></p>
     <div class="options" id="options"></div>
     <div id="feedback" class="feedback" hidden></div>
-    <div class="row quizfoot"><button class="ghost navbtn" id="prev" type="button" hidden aria-label="Previous question">‹ Previous</button><button class="primary" id="next" type="button" hidden>Next</button><button class="ghost" id="skip" type="button" hidden>Skip for now</button><button class="ghost" id="quit" type="button">Stop and see score</button><span class="total">Total: <strong id="qscore"></strong></span></div>
+    <div class="row quizfoot"><button class="ghost navbtn" id="prev" type="button" hidden aria-label="Previous question">‹ Previous</button><button class="primary" id="next" type="button" hidden>Next</button><button class="ghost" id="skip" type="button" hidden>Next question</button><button class="ghost" id="pause" type="button" hidden>Pause</button><button class="ghost" id="quit" type="button">Stop and see score</button><span class="total">Total: <strong id="qscore"></strong></span></div>
   </section>
 
   <section id="done" class="panel" hidden>
-    <div class="topbar"><button class="back" id="backDone" type="button" aria-label="Back to topics">← Topics</button></div>
+    <div class="topbar"><button class="back" id="backDone" type="button" aria-label="Back to home">← Home</button></div>
     <h2 id="doneTitle"></h2>
     <p class="score" id="doneScore"></p>
     <p id="doneTime" class="muted"></p>
@@ -684,18 +727,18 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <div id="stResult" hidden></div>
   </section>
   <section id="profileView" class="panel" hidden>
-    <div class="topbar"><button class="back" id="profBack" type="button">← Home</button></div>
+    <div class="topbar"><button class="back" id="profBack" type="button">← Home</button><button class="ghost xclose" id="profClose" type="button" aria-label="Close">✕</button></div>
     <div id="profBox"></div>
   </section>
   <section id="parents" class="panel" hidden>
-    <div class="topbar"><button class="back" id="backParents" type="button">← Topics</button></div>
+    <div class="topbar"><button class="back" id="backParents" type="button">← Home</button></div>
     <div id="pinBox">
       <h2>Parents</h2>
       <p class="muted" id="pinMsg"></p>
       <div class="row"><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Parent PIN"><button class="primary" id="pinGo" type="button">Open</button></div>
     </div>
     <div id="parentArea" hidden>
-      <div class="chips" id="ptabs"><button type="button" class="chip" data-tab="kids" aria-pressed="true">Children</button><button type="button" class="chip" data-tab="plan" aria-pressed="false">Plan and access</button><button type="button" class="chip" data-tab="progress" aria-pressed="false">Practice log</button><button type="button" class="chip" data-tab="edit" aria-pressed="false">Questions</button><button type="button" class="chip" data-tab="setTest" aria-pressed="false">Tests</button><button type="button" class="chip" data-tab="reports" aria-pressed="false">Reported problems</button><button type="button" class="chip" data-tab="settings" aria-pressed="false">Settings</button></div>
+      <div class="chips" id="ptabs"></div>
       <div id="pSettings" hidden></div>
       <div id="pPlan" hidden></div>
       <div id="pReports" hidden></div>
@@ -733,7 +776,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
   </section>
 
   <section id="raceView" class="panel" hidden>
-    <div class="topbar"><button class="back" id="backRace" type="button">← Topics</button></div>
+    <div class="topbar"><button class="back" id="backRace" type="button">← Home</button></div>
     <h2>Times table practice</h2>
     <div id="raceSetup">
       <p class="muted">How many can you get right in 60 seconds?</p>
@@ -752,41 +795,40 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
   <section id="helpView" class="panel" hidden>
     <div class="topbar"><button class="back" id="backHelp" type="button">← Back</button></div>
     <h2 id="helpTitle">Help cards</h2>
-    <p class="muted">Tap a card to see how it works.</p>
     <div class="cards" id="helpCards"></div>
   </section>
 
   <section id="welcomeView" class="panel" hidden><div id="wcBox"></div></section>
   <section id="aboutView" class="panel about" hidden>
     <h1 style="margin:0">About Mind the Gap 11+</h1>
-    <p>Maths practice for Year 5 children getting ready for the CSSE 11+ test in Essex. A little practice most days works better than a lot at once: 10 to 20 minutes is enough.</p>
+    <p>Maths practice for children getting ready for the CSSE 11+ test in Essex. A little practice most days works better than a lot at once: 10 to 20 minutes is enough.</p>
     <h2>How it works</h2>
     <ol>
       <li><b>Initial assessment.</b> Two short tests, A and B, show which topics your child knows and which need work.</li>
       <li><b>Today's practice.</b> A short mixed set each day, taken from the topics that need it most.</li>
-      <li><b>Practise by topic.</b> Over 6000 questions in 8 topics, from Number to Problem solving. Pick one topic or several.</li>
-      <li><b>Practice papers.</b> 60 CSSE-style practice papers, with the topics in the same order as the exam. Paper 1 is the gentlest; each one after it is a little harder.</li>
-      <li><b>Fix my mistakes.</b> After a set or a paper, new questions like the ones your child got wrong. A right answer on the second try still earns the mark.</li>
+      <li><b>Practise by topic.</b> Over 5000 questions in 8 topics and 34 smaller parts, from easy to challenge. Pick one, mix several, or do them all.</li>
+      <li><b>Practice papers.</b> 60+ CSSE-style papers with 20 questions in the exam's topic order. Paper 1 is the easiest; each one after it is a little harder.</li>
+      <li><b>Fix my mistakes.</b> After completing a paper, your child gets fresh questions like the ones they got wrong. In practice, a right answer on the second try still earns the mark.</li>
     </ol>
     <h2>Why parents choose it</h2>
     <ul>
       <li><b>Made for the CSSE maths test.</b> Questions follow its topics and order.</li>
       <li><b>Mistakes are fixed, not just marked.</b> Your child practises the method again with new numbers.</li>
-      <li><b>Help when stuck.</b> A help card for every part of every topic, and a worked answer for every question.</li>
-      <li><b>Easy on a phone.</b> Big buttons, number boxes that only take numbers, and answers you can tap.</li>
+      <li><b>Help when stuck.</b> Every question shows how to work it out, with the methods taught at school. Every part of a topic has a help card.</li>
+      <li><b>Calm and clear.</b> Big buttons and answers you can tap. Bigger text, a dark screen and colour-blind friendly colours are one tap away.</li>
       <li><b>Nothing to distract.</b> No adverts, no prizes, no chat.</li>
-      <li><b>You can see the gaps.</b> Scores by topic, an estimated test score and a short weekly note.</li>
-      <li><b>Fair price.</b> £6 a month or £39 until the test, with brothers and sisters at half price.</li>
+      <li><b>Progress you can read.</b> An estimated CSSE exam score, a score for each topic, what to practise next and a short weekly note.</li>
+      <li><b>Fair price.</b> £6 a month or £39 a year, with brothers and sisters at half price.</li>
     </ul>
     <h2>How the papers open</h2>
-    <p>Paper 1 is open from the start. The next paper opens when your child scores 55% or more on the first try, or finishes "Fix my mistakes" for that paper. Only the first try counts towards the score; a retake has different questions.</p>
+    <p>Papers 1 and 2 are open from the start. One more paper opens each time your child scores 55% or more on the first try, or finishes "Fix my mistakes" for that paper. Only the first try counts towards the score; a retake has the same questions with different numbers.</p>
     <h2>Children</h2>
     <p>Each child has their own name, picture, colours and progress. Tap the name at the top to switch child or change the picture. Add children in Parents → Children.</p>
     <div class="row"><button class="ghost" type="button" id="aboutPlans">See the plans</button><a class="ghost linkbtn" href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a></div>
     <p class="muted small">Mind the Gap 11+ is independent and not connected with CSSE.</p>
   </section>
   <section id="pastView" class="panel" hidden>
-    <div class="topbar"><button class="back" id="backPast" type="button">← Topics</button></div>
+    <div class="topbar"><button class="back" id="backPast" type="button">← Home</button></div>
     <div id="pvPT">
     <h2>Practice papers</h2>
     <p class="muted">Written for this app in the style of the CSSE maths paper: about 20 questions, 55 to 60 marks, 60 minutes, no calculator. Pencil and paper ready.</p>
@@ -841,6 +883,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
 <script src="config.js"></script>
 <script src="source/questions-cem.js"></script>
 <script src="source/figures-more.js"></script>
+<script src="source/papers-retake.js"></script>
 <script>
 const QUESTIONS = __DATA__;
 const HELP = __HELP__;
@@ -1171,7 +1214,28 @@ function romanMisses(r) {
   out.delete(r);
   return shuffle([...out]);
 }
+/* keep wrong options believable: no 600° clock angle, no 660-year-old grandma, no 300% of a class */
+function sensibleFor(q) {
+  const text = (q.stem || "") + " " + q.q, a = String(q.a), num = s => parseFloat(String(s).replace(/[−–]/g, "-").replace(/[^\d.\-]/g, ""));
+  const av = num(a);
+  if (/^\d+(\.\d+)?°$/.test(a)) {
+    const max = av > 360 ? Infinity : av <= 180 && !/reflex|turn|bearing|clockwise|full|around a point|round a point|exterior/i.test(text) ? (/triangle/i.test(text) ? 179 : 180) : 360;
+    return w => !/°/.test(w) || (num(w) > 0 && num(w) <= max);
+  }
+  if (/\b(age|aged|ages|years old|how old|older|younger|born)\b/i.test(text) && /^\d+( years)?$/.test(a) && av < 110) return w => !(/^\d+( years)?$/.test(w)) || (num(w) > 0 && num(w) <= 110);
+  if (/^\d+(\.\d+)?%$/.test(a) && av <= 100 && !/increase|more than|rise|grew|profit/i.test(text)) return w => !/%$/.test(w) || (num(w) >= 0 && num(w) <= 100);
+  return null;
+}
 function wrongAnswersFor(q) {
+  let res = wrongAnswersRaw(q).filter(w => norm(w) !== norm(q.a));   /* never 08 next to 8 */
+  if (res.length < 3) for (let k = 0; k < 8 && res.length < 3; k++) numberDistractors(q.a, 6).forEach(w => { if (res.length < 3 && norm(w) !== norm(q.a) && !res.includes(w)) res.push(w); });
+  const ctx = sensibleFor(q), zero = /^[£]?[1-9][\d.]*\D*$/.test(q.a) && !/[−-]/.test(q.q);   /* a count or amount above 0 never gets 0 as an option */
+  const ok = (ctx || zero) ? w => (!ctx || ctx(w)) && !(zero && /^£?0(\.0+)?(\D*)$/.test(w)) : null; if (!ok) return res;
+  res = res.filter(ok);
+  for (let k = 0; k < 8 && res.length < 3; k++) numberDistractors(q.a, 6).forEach(w => { if (res.length < 3 && w !== q.a && ok(w) && !res.includes(w)) res.push(w); });
+  return res.slice(0, 3);
+}
+function wrongAnswersRaw(q) {
   if (q.fixed) return q.wrong.filter(w => w !== q.a);
   if (/^[IVXLC]+$/.test(q.a)) return romanMisses(q.a).slice(0, 3);
   const parts = q.a.match(/^a\) ([IVXLC]+)\s+b\) ([IVXLC]+)$/);
@@ -1528,6 +1592,60 @@ function picFruit(spec) {
   const label = rows.map(r => r.replace(/\+/g, " + ").replace("=", " = ")).join("; ");
   return `<svg ${svgNS} viewBox="0 0 ${w} ${rows.length * h + 6}" class="pic" style="max-width:${Math.min(360, w * 1.2)}px;color:var(--ink)" role="img" aria-label="${label}">${g}</svg>`;
 }
+function helpFig(rest) {   /* small pictures for the help cards: jumps, back, tris, quads, solid, xy */
+  const k = rest[0], C = "#d9480f", A = "#0f7c8c", S = 'stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"';
+  const mk = (id, col) => `<marker id="${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${col}"/></marker>`;
+  const tk = (a, b, n) => { const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L; let o = "";
+    for (let i = 0; i < n; i++) { const d = (i - (n - 1) / 2) * 5, cx = mx + ux * d, cy = my + uy * d; o += `<line x1="${cx - uy * 6}" y1="${cy + ux * 6}" x2="${cx + uy * 6}" y2="${cy - ux * 6}" stroke="${C}" stroke-width="2.5"/>`; } return o; };
+  const pg = (pts, marks) => `<polygon points="${pts.map(p => p.join(",")).join(" ")}" ${S}/>` + (marks || []).map((n, i) => n ? tk(pts[i], pts[(i + 1) % pts.length], n) : "").join("");
+  const ra = (x, y, dx, dy) => `<path d="M${x + dx * 9},${y} L${x + dx * 9},${y + dy * 9} L${x},${y + dy * 9}" stroke="${C}" stroke-width="1.8" fill="none"/>`;
+  const box4 = (x1, y1, x2, y2) => ra(x1, y1, 1, 1) + ra(x2, y1, -1, 1) + ra(x1, y2, 1, -1) + ra(x2, y2, -1, -1);
+  const tx = (x, y, t, size, bold, col, anchor) => `<text x="${x}" y="${y}" text-anchor="${anchor || "middle"}" font-size="${size || 13}"${bold ? ' font-weight="700"' : ""} fill="${col || "currentColor"}">${t}</text>`;
+  const cap = (x, y, name, ...subs) => tx(x, y, name, 13, 1) + subs.map((t, i) => tx(x, y + 14 + i * 13, t, 11)).join("");
+  if (k === "jumps") {   /* helpfig jumps 5,8,11,14 +3,+3,+3 : a sequence with an arrow and the jump over every gap */
+    const nums = rest[1].split(","), labs = (rest[2] || "").split(","), x = i => 30 + 60 * i, w = 60 + 60 * (nums.length - 1);
+    return `<svg viewBox="0 0 ${w} 84" width="${w}" role="img" aria-label="The sequence ${nums.join(", ")} with jumps ${labs.join(", ")}"><defs>${mk("hfc", C)}</defs>
+      ${nums.map((n, i) => tx(x(i), 70, n, 21, 1)).join("")}
+      ${labs.map((l, i) => l ? `<path d="M${x(i) + 6},46 Q${x(i) + 30},16 ${x(i) + 54},46" fill="none" stroke="${C}" stroke-width="2.2" marker-end="url(#hfc)"/>` + tx(x(i) + 30, 18, l, 15, 1, C) : "").join("")}</svg>`;
+  }
+  if (k === "back") {   /* helpfig back ×3,+2 7,21,23 ÷3,−2 : the steps forwards over the top, the opposite steps backwards underneath */
+    const f = rest[1].split(","), nums = rest[2].split(","), bk = rest[3].split(","), gap = 110, x = i => 40 + gap * i, w = 80 + gap * (nums.length - 1);
+    return `<svg viewBox="0 0 ${w} 150" width="${w}" role="img" aria-label="Forwards: ${f.join(", ")}. Backwards: ${bk.slice().reverse().join(", ")}"><defs>${mk("hfa", A)}${mk("hfc", C)}</defs>
+      ${nums.map((n, i) => `<rect x="${x(i) - 26}" y="56" width="52" height="38" rx="8" ${S}/>` + tx(x(i), 82, n, 20, 1)).join("")}
+      ${f.map((l, i) => `<path d="M${x(i) + 8},52 Q${x(i) + gap / 2},20 ${x(i) + gap - 8},52" fill="none" stroke="${A}" stroke-width="2.2" marker-end="url(#hfa)"/>` + tx(x(i) + gap / 2, 22, l, 15, 1, A)).join("")}
+      ${bk.map((l, i) => `<path d="M${x(i) + gap - 8},98 Q${x(i) + gap / 2},130 ${x(i) + 8},98" fill="none" stroke="${C}" stroke-width="2.2" marker-end="url(#hfc)"/>` + tx(x(i) + gap / 2, 142, l, 15, 1, C)).join("")}</svg>`;
+  }
+  if (k === "tris") return `<svg viewBox="0 0 300 126" width="300" role="img" aria-label="Three triangles. Small marks show the sides that are equal: equilateral has 3 equal sides, isosceles has 2, scalene has none">
+      ${pg([[15, 82], [85, 82], [50, 21.4]], [1, 1, 1])}${cap(50, 100, "equilateral", "3 equal sides")}
+      ${pg([[122, 82], [168, 82], [145, 14]], [0, 1, 1])}${cap(145, 100, "isosceles", "2 equal sides")}
+      ${pg([[205, 82], [292, 82], [228, 30]], [])}${cap(248, 100, "scalene", "no equal sides")}</svg>`;
+  if (k === "quads") { const ch = (mx, my) => `<path d="M${mx - 5},${my - 5} L${mx + 3},${my} L${mx - 5},${my + 5}" stroke="${C}" stroke-width="2.5" fill="none"/>`;
+    return `<svg viewBox="0 0 300 262" width="300" role="img" aria-label="Five quadrilaterals. Small marks show the sides that are equal, corner squares show right angles and arrows show parallel sides">
+      ${pg([[20, 12], [80, 12], [80, 72], [20, 72]], [1, 1, 1, 1])}${box4(20, 12, 80, 72)}${cap(50, 92, "square", "4 equal sides", "4 right angles")}
+      ${pg([[108, 20], [192, 20], [192, 64], [108, 64]], [2, 1, 2, 1])}${box4(108, 20, 192, 64)}${cap(150, 92, "rectangle", "opposite sides equal", "4 right angles")}
+      ${pg([[250, 6], [284, 42], [250, 78], [216, 42]], [1, 1, 1, 1])}${cap(250, 92, "rhombus", "4 equal sides")}
+      ${pg([[48, 150], [136, 150], [112, 200], [24, 200]], [2, 1, 2, 1])}${cap(80, 220, "parallelogram", "opposite sides equal", "and parallel")}
+      ${pg([[190, 150], [246, 150], [276, 200], [166, 200]], [])}${ch(218, 150)}${ch(221, 200)}${cap(221, 220, "trapezium", "1 pair of", "parallel sides")}</svg>`; }
+  if (k === "solid") return `<svg viewBox="0 0 300 160" width="300" role="img" aria-label="A cube. A face is a flat side, an edge is a line where two faces meet and a vertex is a corner">
+      <rect x="50" y="56" width="84" height="84" fill="${A}" fill-opacity=".14"/>
+      <path d="M50,56 H134 V140 H50 Z M50,56 L86,24 H170 L134,56 M134,140 L170,108 V24" ${S}/>
+      <line x1="170" y1="24" x2="170" y2="108" stroke="${C}" stroke-width="4"/><circle cx="86" cy="24" r="5.5" fill="${C}"/>
+      ${tx(92, 96, "face", 14, 1)}${tx(92, 112, "a flat side", 11)}
+      <line x1="174" y1="66" x2="192" y2="66" stroke="${C}" stroke-width="1.5"/>${tx(196, 64, "edge", 14, 1, null, "start")}${tx(196, 79, "where 2 faces meet", 11, 0, null, "start")}
+      <line x1="92" y1="22" x2="192" y2="14" stroke="${C}" stroke-width="1.5"/>${tx(196, 16, "vertex", 14, 1, null, "start")}${tx(196, 31, "a corner", 11, 0, null, "start")}</svg>`;
+  if (k === "xy") {   /* helpfig xy 3,2 : the two axes with one point, how far across and how far up */
+    const [px, py] = rest[1].split(",").map(Number), u = 36, ox = 40, oy = 184, X = ox + px * u, Y = oy - py * u;
+    return `<svg viewBox="0 0 270 216" width="270" role="img" aria-label="The x-axis goes across and the y-axis goes up. The point (${px}, ${py}) is ${px} across and ${py} up"><defs>${mk("hfk", "currentColor")}</defs>
+      ${[1, 2, 3, 4, 5].map(i => `<line x1="${ox + i * u}" y1="${oy}" x2="${ox + i * u}" y2="${oy - 4.4 * u}" stroke="currentColor" stroke-opacity=".15"/>` + tx(ox + i * u, oy + 16, i, 12)).join("")}
+      ${[1, 2, 3, 4].map(i => `<line x1="${ox}" y1="${oy - i * u}" x2="${ox + 5.4 * u}" y2="${oy - i * u}" stroke="currentColor" stroke-opacity=".15"/>` + tx(ox - 10, oy - i * u + 4, i, 12)).join("")}${tx(ox - 10, oy + 16, 0, 12)}
+      <line x1="${ox}" y1="${oy}" x2="${ox + 5.6 * u}" y2="${oy}" stroke="currentColor" stroke-width="2" marker-end="url(#hfk)"/><line x1="${ox}" y1="${oy}" x2="${ox}" y2="${oy - 4.6 * u}" stroke="currentColor" stroke-width="2" marker-end="url(#hfk)"/>
+      ${tx(ox + 5.6 * u + 12, oy + 5, "x", 16, 1)}${tx(ox, oy - 4.6 * u - 8, "y", 16, 1)}
+      <path d="M${ox},${Y} H${X} M${X},${oy} V${Y}" stroke="${C}" stroke-width="2.2" stroke-dasharray="5 4" fill="none"/>
+      <circle cx="${X}" cy="${Y}" r="5" fill="${C}"/>${tx(X + 9, Y - 8, `(${px}, ${py})`, 15, 1, null, "start")}
+      ${tx((ox + X) / 2, Y - 7, px + " across", 12, 1, C)}${tx(X + 7, (oy + Y) / 2 + 6, py + " up", 12, 1, C, "start")}</svg>`;
+  }
+  return "";
+}
 function drawPic(spec) {
   if (!spec) return "";
   const [kind, ...rest] = spec.trim().split(/\s+/);
@@ -1551,7 +1669,8 @@ function drawPic(spec) {
       <path d="M78,112 Q130,152 182,112" fill="none" stroke="${col}" stroke-width="2.5" marker-end="url(#eqa)"/>
       <text x="130" y="164" text-anchor="middle" font-size="18" font-weight="700" fill="${col}">${sym}${k}</text></svg>`;
   }
-  if (["venn", "pie", "angline", "tri", "rectfig", "dicenet", "symgrid", "spinner", "shapeq", "sqpat", "tilepat", "lshape", "travel", "journeys", "machine"].includes(kind)) return picMore(kind, rest);
+  if (["venn", "pie", "angline", "tri", "rectfig", "dicenet", "symgrid", "spinner", "shapeq", "sqpat", "tilepat", "lshape", "travel", "journeys", "machine", "bars", "pyramid", "flow", "trisides", "ruler", "border", "cubes", "net", "linegraph"].includes(kind)) return picMore(kind, rest);
+  if (kind === "helpfig") return helpFig(rest);
   if (kind === "pattern") return picPattern(rest[0]);
   if (kind === "cgrid") return picCgrid(rest);
   if (kind === "magic") return picMagic(rest.join(" "));
@@ -2178,7 +2297,7 @@ const HASH = { home: "", quiz: "practice", done: "results", starterView: "starte
 function show(id, fromHash) {
   setView(id);
   ["home", "quiz", "done", "parents", "printView", "pastView", "raceView", "helpView", "starterView", "profileView", "welcomeView", "aboutView"].forEach(s => $(s).hidden = s !== id);
-  $("homebar").hidden = id !== "home"; $("todayBtn").hidden = id !== "home"; $("starterBtn").hidden = id !== "home"; if (id !== "home") { $("planLine").hidden = true; $("plan2Btn").hidden = true; } if (typeof renderAssigned === "function") renderAssigned(); if (id === "home" && typeof renderSuggest === "function") { renderSuggest(); renderToday(); applySettings(); if (typeof renderStarterHome === "function") renderStarterHome(); }
+  $("homebar").hidden = id !== "home"; $("todayBtn").hidden = id !== "home"; homeMistakes(id === "home"); $("starterBtn").hidden = id !== "home"; if (id !== "home") { $("planLine").hidden = true; $("plan2Btn").hidden = true; } if (typeof renderAssigned === "function") renderAssigned(); if (id === "home" && typeof renderSuggest === "function") { renderSuggest(); renderToday(); applySettings(); if (typeof renderStarterHome === "function") renderStarterHome(); }
   $("leave").hidden = true;
   window.scrollTo(0, 0);
   if (!fromHash) {
@@ -2218,7 +2337,7 @@ function wireReport(box) {
   r.querySelector("[data-rsave]").onclick = () => {
     const t = ta.value.trim(); if (!t) { ta.focus(); return; }
     const list = store.get("reports") || []; list.push({ id: r.dataset.qid, note: t.slice(0, 1000), at: Date.now(), child: childName() || "", screen: innerWidth + "×" + innerHeight });
-    store.set("reports", list); syncReports(); ta.value = ""; rb.hidden = true; if (typeof Cloud !== "undefined") Cloud.bump(r.dataset.qid, false, true);
+    store.set("reports", list); Log.add("feedback", { kind: "question", question_id: String(r.dataset.qid || "").slice(0, 60), message: t.slice(0, 1000), screen: (innerWidth + "x" + innerHeight).slice(0, 40) }); syncReports(); ta.value = ""; rb.hidden = true; if (typeof Cloud !== "undefined") Cloud.bump(r.dataset.qid, false, true);
     r.querySelector("[data-report]").textContent = "Reported – thank you";
   };
 }
@@ -2236,10 +2355,33 @@ function renderReports() {
     <textarea id="rText" rows="6" readonly style="width:100%;margin-top:8px">${stEsc(text)}</textarea>` : `<p>No problems reported yet.</p>`}` + hardHTML();
   if (!list.length) return;
   $("rCopy").onclick = async () => { try { await navigator.clipboard.writeText(text); $("rMsg").textContent = "Copied."; } catch (e) { $("rText").select(); $("rMsg").textContent = "Select all the text in the box and copy it."; } };
-  $("rClear").onclick = () => { if (confirm("Clear all reported problems?")) { store.set("reports", []); renderReports(); } };
+  $("rClear").onclick = () => { const b = $("rClear"); if (b.dataset.sure) { store.set("reports", []); renderReports(); } else { b.dataset.sure = "1"; b.textContent = "Tap again to clear the list"; } };
 }
 function askLeave() { $("leave").hidden = false; $("leaveNo").focus(); }
 function leaveSet() { clearInterval(window.__tick); run = null; show("home"); }
+/* a paper is saved after every question, so it can be paused and carried on later, even if the app is closed */
+const isPaper = () => !!(run && run.mock && /^Practice test \d+$/.test(run.paperName || ""));
+function savePaper() {
+  if (!isPaper() || run.i >= run.items.length) return;
+  try { store.set("paused:" + run.paperName, { name: run.paperName, at: Date.now(), left: run.deadline ? Math.max(0, run.deadline - Date.now()) : 0, elapsed: Date.now() - run.startedAt, run: { ...run, deadline: 0 } });
+    const all = store.get("pausedList") || []; if (!all.includes(run.paperName)) store.set("pausedList", [...all, run.paperName]); } catch (e) { /* no room to save: the paper still works */ }
+}
+function pausedPaper(name) {   /* the saved copy of one paper, or with no name the one paused most recently */
+  const ok = p => (p && p.run && p.run.items ? p : null);
+  if (name) return ok(store.get("paused:" + name));
+  return (store.get("pausedList") || []).map(n => ok(store.get("paused:" + n))).filter(Boolean).sort((a, b) => b.at - a.at)[0] || null;
+}
+function clearPaused(name) { store.set("paused:" + name, null); store.set("pausedList", (store.get("pausedList") || []).filter(n => n !== name)); }
+function pausePaper() { savePaper(); leaveSet(); openPapers("pt"); }
+function mockTick() {
+  clearInterval(window.__tick);
+  const tick = () => { if (!run || !run.mock) return; if (!run.deadline) { $("qtime").textContent = fmtTime((Date.now() - run.startedAt) / 1000); return; } const left = Math.max(0, (run.deadline - Date.now()) / 1000); $("qtime").textContent = fmtTime(left) + " left"; if (left <= 0) { clearInterval(window.__tick); finish(); } };
+  window.__tick = setInterval(tick, 1000); tick();
+}
+function resumePaper(p) {
+  run = p.run; run.startedAt = Date.now() - (p.elapsed || 0); run.deadline = p.left ? Date.now() + p.left : 0;
+  mockTick(); show("quiz"); renderQ();
+}
 
 function addItems(list) { list.forEach(q => run.items.push({ q, built: buildQuestion(q) })); }
 
@@ -2270,11 +2412,12 @@ function pickSet(n, avoidIds) {
   if (YEAR === 5) {
     const seen = new Set(store.get("seen") || []), avoid = avoidIds || new Set(), sets = {};
     pool().filter(q => !avoid.has(q.id)).forEach(q => (sets[q.set || q.id] = sets[q.set || q.id] || []).push(q));
-    const groups = Object.values(sets), fresh = shuffle(groups.filter(g => !g.some(q => seen.has(q.id)))), old = shuffle(groups.filter(g => g.some(q => seen.has(q.id))));
+    const groups = Object.values(sets).flatMap(g => linked(g)), fresh = shuffle(groups.filter(g => !g.some(q => seen.has(q.id)))), old = shuffle(groups.filter(g => g.some(q => seen.has(q.id))));
     const order = fresh.concat(old), bySk = {}; order.forEach(g => (bySk[g[0].skill] = bySk[g[0].skill] || []).push(g));
+    Object.keys(bySk).forEach(k => { bySk[k] = varied(bySk[k]); });   /* inside a part, take turns between the kinds of question */
     const lanes = shuffle(Object.values(bySk)), chosen = [];   /* take turns between the parts of a topic */
     for (let i = 0, k = 0; k < n && lanes.some(l => l.length); i++) { const l = lanes[i % lanes.length]; if (l.length) { const g = l.shift(); chosen.push(g); k += g.length; } }
-    return easyFirst(linked(chosen.flat().slice(0, Math.max(n, 1)))).flat();
+    return solo(easyFirst(linked(chosen.flat().slice(0, Math.max(n, 1))))).flat();
   }
   const all = pool(), seen = new Set(store.get("seen") || []), avoid = avoidIds || new Set();
   const gensHere = generatorsFor(topic, type).length;
@@ -2284,7 +2427,7 @@ function pickSet(n, avoidIds) {
     const used = new Set(list.map(q => q.id));
     list = list.concat(shuffle(all.filter(q => !used.has(q.id) && !avoid.has(q.id))).slice(0, n - list.length));
   }
-  return easyFirst(linked(shuffle(list))).flat();
+  return solo(easyFirst(linked(shuffle(list)))).flat();
 }
 /* a session goes from easier to harder questions; parts of one question stay together */
 const LV_RANK = { Easy: 0, Core: 1, Medium: 1, Hard: 2, Challenge: 3 };
@@ -2297,17 +2440,37 @@ function qDiff(q) {
 function linked(list) {
   const by = new Map();
   list.forEach(q => { const k = q.set || q.id; if (!by.has(k)) by.set(k, []); by.get(k).push(q); });
-  return [...by.values()].flatMap(g => g.some(q => /your answer|answer to (part )?\(?[a-e]\)?\b|from part/i.test(q.q)) ? [g] : g.map(q => [q]));
+  return [...by.values()].flatMap(g => g.some(q => /your answer to|your (two|three|both) answers|your answers? (from|for)|answer to (part )?\(?[a-e]\)?\b|from part/i.test(q.q)) ? [g] : g.map(q => [q]));
 }
-function easyFirst(groups) {
-  return groups.map((g, i) => [g, g.reduce((t, q) => t + qDiff(q), 0) / g.length, i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]);
+/* the kind of a question: its part and its wording with the numbers and names taken out */
+const kindOf = q => { const ls = String(q.q).split(SPLIT)[0].split("\n").map(l => l.replace(/^[a-e]\) /, "").replace(/\d+(?:[.,:]\d+)?/g, "#").replace(/\b[A-Z][a-z]+\b/g, "N").replace(/\s+/g, " ").toLowerCase().replace(/\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|(?:thir|four|fif|six|seven|eigh|nine)teen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million)\b/g, "#").replace(/#(?:[\s-]*(?:and |a )?#)+/g, "#").slice(0, 36));   /* numbers in words count as numbers, so word-number questions are one kind */
+  return (q.skill || q.t || "") + "|" + ls[0] + (ls.length > 1 ? "|" + ls[ls.length - 1] : ""); };
+const unletter = q => (/(^|\n)[a-e]\) /.test(q.q) ? { ...q, q: q.q.replace(/(^|\n)[a-e]\) /, "$1") } : q);
+const solo = groups => groups.map(g => (g.length > 1 ? g : g.map(unletter)));   /* a question shown on its own needs no "a)" */
+function noteKinds(list) { try { const k = [...(store.get("kindsLately") || []), ...list.map(kindOf)]; store.set("kindsLately", k.slice(-80)); } catch (e) {} }
+function varied(groups) {   /* same groups, taking turns between the kinds, keeping the order inside each kind; kinds met lately come last */
+  const by = new Map(); groups.forEach(g => { const k = kindOf(g[0]); if (!by.has(k)) by.set(k, []); by.get(k).push(g); });
+  const lately = new Set(store.get("kindsLately") || []), lanes = [...by.entries()].sort((a, b) => lately.has(a[0]) - lately.has(b[0])).map(e => e[1]), out = [];
+  while (lanes.some(l => l.length)) lanes.forEach(l => { if (l.length) out.push(l.shift()); });
+  return out;
+}
+function easyFirst(groups) {   /* easy to hard, but never two questions of the same kind in a row when another kind is near */
+  const rest = groups.map((g, i) => [g, g.reduce((t, q) => t + qDiff(q), 0) / g.length, i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]);
+  const out = [], WIN = 5;
+  while (rest.length) {
+    const last = out.length ? out[out.length - 1] : null, lk = last && kindOf(last[last.length - 1]), ls = last && last[last.length - 1].skill, near = rest.slice(0, WIN);
+    let i = !last ? 0 : near.findIndex(g => kindOf(g[0]) !== lk && g[0].skill !== ls);
+    if (i < 0) i = near.findIndex(g => kindOf(g[0]) !== lk);
+    out.push(rest.splice(Math.max(i, 0), 1)[0]);
+  }
+  return out;
 }
 const autoKey = () => "autoLevel:" + topic;
 function withLevel(lv, f) { const keep = level; level = lv; try { return f(); } finally { level = keep; } }
 let FROM_SETUP = false;
 function start() {
   if (FROM_SETUP && YEAR === 5 && !PICKS.size) { $("setupNote").textContent = "Tap one or more topics above first."; return; }
-  if (!hasFull() && sessionsToday() >= FREE.sessionsPerDay) { $("setupNote").textContent = `That's ${FREE.sessionsPerDay} sessions today on the free plan. A parent can open everything in Parents → Plan and access.`; return; }
+  if (!hasFull() && sessionsToday() >= FREE.sessionsPerDay) { $("setupNote").textContent = `That's ${FREE.sessionsPerDay} sessions today on the free plan. A parent can open everything in Parents → Account.`; return; }
   TARGET = readCount();
   newRun(false);
   if (FROM_SETUP && YEAR === 5) { run.sks = pickedSkills(); if (PICKS.size > 1 || PARTS.size > 1) run.label = PARTS.size > 1 ? picksLabel(PARTS) : picksLabel(PICKS, Object.keys(MAIN).length); }
@@ -2319,7 +2482,7 @@ function start() {
     if (list.length < TARGET) list = list.concat(withLevel("All", () => pickSet(TARGET - list.length, new Set(list.map(q => q.id)))));
   } else list = pickSet(TARGET);
   if (!list.length) { $("setupNote").textContent = "There are no questions here at this level yet. Pick another level or part of the topic."; return; }
-  list = easyFirst(linked(list)).flat();
+  list = solo(easyFirst(linked(list))).flat(); noteKinds(list);
   addItems(list);
   show("quiz"); renderQ();
 }
@@ -2359,8 +2522,27 @@ function tableHTML(rows) {
   return `<div class="ttwrap"><table class="tt"><thead><tr>${cells(h).map(c => `<th scope="col">${c}</th>`).join("")}</tr></thead><tbody>${b.map(r => `<tr>${cells(r).map((c, i) => i ? `<td>${c}</td>` : `<th scope="row">${c}</th>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 function renderQ() {
-  if (run.i >= run.items.length) return finish();
+  $("endCheck").hidden = true;
+  if (run.i >= run.items.length) {
+    if (!paperNav()) return finish();
+    run.i = run.items.length - 1; renderQ();   /* end of a paper: a chance to go back and check before finishing */
+    const done = run.items.filter(x => run.given && run.given[x.q.id]).length, n = run.items.length;
+    $("endMsg").textContent = done === n ? `You have answered all ${n} questions. You can go back and check your answers, or finish.` : `You have answered ${done} of ${n} questions. You can go back to the ones you left, or finish.`;
+    $("endBack").textContent = done === n ? "Check my answers" : "Go to the first one I left";
+    $("endCheck").hidden = false; $("endBack").focus(); return;
+  }
   renderQ0();
+  $("pause").hidden = !isPaper(); savePaper();
+  document.querySelector(".quizfoot .total").hidden = paperNav();
+  if (paperNav()) {   /* an answer already given is shown and can be changed */
+    $("prev").hidden = run.i === 0; $("skip").hidden = false;
+    const g = run.given && run.given[run.items[run.i].q.id];
+    if (g) {
+      [...$("options").querySelectorAll("button")].forEach(b => { if ((b.dataset.value || b.textContent) === g.a) b.classList.add("chosen"); });
+      const t = $("typedAnswer"); if (t && t.type !== "hidden" && !document.querySelector(".fracin")) t.value = g.a.replace(/^£/, "").replace(/\s*(cm²|m²|cm|mm|km|kg|ml|°C|°|%|p|g|m|l)$/, "");
+      const fb = $("feedback"); fb.hidden = false; fb.className = "feedback kept"; fb.innerHTML = fracHTML(g.a === "" ? "You left this one empty." : "Your answer: " + g.a.split(" · ").join(", ") + ". You can change it.");
+    }
+  }
   const it = run.items[run.i];
   if (!run.mock && it.snap) {   /* a question already answered: show it as it was, with the feedback */
     const fb = $("feedback"), box = $("options");
@@ -2379,8 +2561,10 @@ function renderQ0() {
   $("qcount").textContent = (run.checkup ? "Check-up · " : run.paperName ? run.paperName + " · " : run.mock ? "Mock test · " : "") + `Question ${run.i + 1} of ${total}` + (run.auto ? ` · ${run.auto.lv}` : "");
   $("qscore").textContent = `${run.marks} ${run.marks === 1 ? "mark" : "marks"}`;
   $("bar").style.width = (run.i / total * 100) + "%";
-  { const segs = !!run.mock && total <= 60; $("qprog").hidden = segs; $("qline").hidden = !segs;   /* one piece per question: done, this one, still to do */
-    if (segs) $("qline").innerHTML = run.items.map((_, k) => `<span class="${k < run.i ? "done" : k === run.i ? "now" : ""}"></span>`).join(""); }
+  { const segs = !!run.mock && total <= 60 && !window.matchMedia("(max-width: 640px)").matches; $("qprog").hidden = segs; $("qline").hidden = !segs;   /* one piece per question: done, this one, still to do */
+    $("qline").classList.toggle("nums", segs);   /* question numbers: answered ones are filled in, this one has a ring */
+    if (segs) { $("qline").innerHTML = run.items.map((x, k) => `<span data-k="${k}" class="${run.given && run.given[x.q.id] ? "done" : ""}${k === run.i ? " now" : ""}">${stEsc(x.q.pq || k + 1)}</span>`).join("");
+      const now = $("qline").querySelector(".now"); if (now && $("qline").scrollWidth > $("qline").clientWidth) $("qline").scrollLeft = now.offsetLeft - $("qline").offsetLeft - $("qline").clientWidth / 2 + now.offsetWidth / 2; } }
   $("feedback").hidden = true; $("next").hidden = true;
   $("qreport").innerHTML = reportUI(run.items[run.i].q.id); wireReport($("qreport"));
   $("skip").hidden = !run.mock || run.i >= run.items.length - 1;
@@ -2398,9 +2582,12 @@ function renderQ0() {
     const task = shownText.match(/^(.*[.!?])\s+((?:What|How|Which|Who|If|Is|Are|Can|Does|Do|Will|Write|Work|Round|Give|Find|Estimate|Use|Fill|Choose)\b[^.?!]*[?.])$/);
     if (task) shownText = task[1] + "\n" + task[2];
   }
+  let recipe = "";   /* a recipe with several ingredients: one ingredient to a line */
+  { const rc = shownText.match(/^(A recipe for [^.\n]*?) uses ([^.\n]+?, [^.\n]+? and [^.\n]+?)\.\s*/);
+    if (rc) { recipe = `<span class="recipe"><span class="rhead">${stEsc(rc[1])} uses:</span>${rc[2].split(/, | and /).map(x => `<span class="ring">${stEsc(x)}</span>`).join("")}</span>`; shownText = shownText.slice(rc[0].length); } }
   const tbl = splitTable(rest);
   if (tbl) rest.splice(0, rest.length);
-  $("qtext").innerHTML = fracHTML(shownText).replace(/\n/g, "<br>") + (tbl ? tableHTML(tbl.rows) + tbl.other.map(l => `<span class="ttafter">${fracHTML(l)}</span>`).join("") : "");
+  $("qtext").innerHTML = recipe + fracHTML(shownText).replace(/\n/g, "<br>") + (tbl ? tableHTML(tbl.rows) + tbl.other.map(l => `<span class="ttafter">${fracHTML(l)}</span>`).join("") : "");
   if (run.items[run.i].skipped) $("qtext").insertAdjacentHTML("afterbegin", '<span class="muted" style="display:block;font-size:.85em">You skipped this one earlier – have a go now.</span>');
   const seq = $("qseq"); seq.innerHTML = ""; seq.hidden = !rest.length;
   rest.join("   ").split(/\s{3,}/).filter(Boolean).forEach(t => { const sp = document.createElement("span"); sp.innerHTML = fracHTML(t); if (t === "___") sp.className = "blank"; seq.appendChild(sp); });
@@ -2412,6 +2599,24 @@ function renderQ0() {
   const paper = paperHint(q); $("qpaper").textContent = paper; $("qpaper").hidden = !paper;
   const it = run.items[run.i]; run.shownAt = it.shownAt || (it.shownAt = Date.now());
   const box = $("options"); box.innerHTML = "";
+  if (q.parts) {   /* several short questions on one page, each with its own answer box and one Check button */
+    box.className = "typed multi"; $("qtext").innerHTML = ""; $("qseq").hidden = true;
+    const old = it.multiVals || [];
+    box.innerHTML = q.parts.map((p, k) => `<div class="mpart"><label for="mp${k}">${"abcdef"[k]}) ${fracHTML(p.q)}</label><input id="mp${k}" type="text" autocomplete="off" inputmode="decimal" value="${stEsc(old[k] || "")}"${old.length && norm(old[k] || "") !== norm(p.a) ? ' class="wrong"' : ""}></div>`).join("") + `<input id="typedAnswer" type="hidden"><div class="row"><button class="primary" id="checkTyped" type="button">Check</button></div>`;
+    const ins = [...box.querySelectorAll(".mpart input")];
+    const go = () => {
+      const v = ins.map(i => i.value.trim()), gap = ins.find(i => !i.value.trim());
+      if (gap && (!run.mock || !v.some(Boolean))) { gap.focus(); return; }   /* in a paper a part may be left empty */
+      it.multiVals = v; answer(null, v.join(" · "));
+    };
+    ins.forEach((el, i) => {
+      el.addEventListener("input", () => { el.value = el.value.replace(/[^0-9.,\-−]/g, ""); el.classList.remove("wrong"); });
+      el.onkeydown = e => { if (e.key !== "Enter") return; e.preventDefault(); if (e.repeat) return; if (i < ins.length - 1) ins[i + 1].focus(); else go(); };
+    });
+    $("checkTyped").onclick = go;
+    (ins.find(i => !i.value || i.classList.contains("wrong")) || ins[0]).focus({ preventScroll: true });
+    return;
+  }
   if (built.order) {
     box.className = "ordering";
     box.innerHTML = `<p class="muted">Tap them in order. Tap one again to put it back.</p><div class="picked" id="orderPicked"></div><div class="pool" id="orderPool"></div><div class="row"><button class="primary" id="orderCheck" type="button" disabled>Check</button><button class="ghost" id="orderClear" type="button">Start again</button></div>`;
@@ -2492,10 +2697,18 @@ function answer(btn, choice) {
   const { q } = run.items[run.i];
   const typed = btn === null || btn === undefined, ordered = btn === "order";
   let ok = typed ? norm(choice) === norm(q.a) : choice === q.a;
+  if (typed && q.parts) { const v = String(choice).split(" · "); ok = q.parts.every((p, k) => norm(v[k] || "") === norm(p.a)); }   /* every part must be right */
   if (!ok && typed && timeOk(choice, q.a)) ok = true;   /* 8:57 pm = 20:57 = 8:57 */
   if (!ok && typed && /^(Adding|Subtracting), same denominator$/.test(q.t) && !/simplest|mixed|improper/i.test(q.q)) {
     const x = String(choice).trim().match(/^(\d+)\/(\d+)$/), y = q.a.match(/^(\d+)\/(\d+)$/);
     if (x && y && +x[2] > 0 && +x[1] * +y[2] === +y[1] * +x[2]) ok = true;
+  }
+  { const pm = typed && !q.parts && String(q.a).match(/^£(\d+)\.00$/); if (!ok && pm && String(choice).replace(/[£\s]/g, "") === pm[1]) ok = true; }   /* £8 or 8 is the same as £8.00 */
+  if (!paperNav() && !run.mock && !String(q.id).startsWith("gen")) Log.add("attempts", { question_id: String(q.id).slice(0, 60), part: logPart(q), mode: run.fromMistakes ? "mistakes" : run.today ? "today" : "practice",
+    answer: String(choice == null ? "" : choice).slice(0, 200), correct: !!ok, try_no: run.items[run.i].tried ? 2 : 1, secs: Math.min(3600, Math.round((Date.now() - run.shownAt) / 1000)) || 0 });
+  if (paperNav()) {   /* a paper: keep the answer and move on. Nothing is marked until the end, so any answer can be changed */
+    (run.given = run.given || {})[q.id] = { a: String(choice == null ? "" : choice), ok };
+    run.i++; renderQ(); return;
   }
   const item = run.items[run.i];
   if (!ok && !run.mock && !item.tried) {
@@ -2511,7 +2724,8 @@ function answer(btn, choice) {
   (run.log = run.log || []).push({ tab: q.tab, t: q.t, ok: earned });
   reviewMark(q, earned);
   if (ordered) { document.querySelectorAll("#options .tile, #orderCheck, #orderClear").forEach(b => b.disabled = true); $("orderPicked").classList.add(ok ? "right" : "wrong"); }
-  if (typed) { const inp = $("typedAnswer"); inp.disabled = true; $("checkTyped").disabled = true; inp.classList.add(ok ? "right" : "wrong"); document.querySelectorAll(".fracin input").forEach(i => { i.disabled = true; i.classList.add(ok ? "right" : "wrong"); }); }
+  if (typed) { const inp = $("typedAnswer"); inp.disabled = true; $("checkTyped").disabled = true; inp.classList.add(ok ? "right" : "wrong"); document.querySelectorAll(".fracin input").forEach(i => { i.disabled = true; i.classList.add(ok ? "right" : "wrong"); });
+    document.querySelectorAll(".mpart input").forEach((i, k) => { i.disabled = true; i.classList.remove("wrong"); i.classList.add(q.parts && norm(i.value) === norm(q.parts[k].a) ? "right" : "wrong"); }); }
   run.answered++; run.totalMarks += (q.m || 1); if (earned || (ok && !run.mock)) run.marks += (q.m || 1);
   if (!q.gen) { const seen = new Set(store.get("seen") || []); seen.add(q.id); store.set("seen", [...seen]); }
   if (run.mock) { (run.given = run.given || {})[q.id] = { a: String(choice == null ? "" : choice), ok: earned }; if (earned) run.score++; else run.missed.push(q); run.i++; renderQ(); return; }
@@ -2526,13 +2740,10 @@ function answer(btn, choice) {
     if (btn && btn.classList) btn.classList.add("wrong"); run.missed.push(q);
     fb.className = "feedback bad";
     fb.innerHTML = `<strong></strong><div class="sol"></div>`;
-    fb.querySelector("strong").innerHTML = fracHTML("Not quite. The answer is " + q.a.split(" · ").join(/order/i.test(q.q) ? ", " : " and ") + ".");
+    fb.querySelector("strong").innerHTML = fracHTML("Not quite. " + (q.parts ? "The answers are " + q.parts.map((p, k) => "abcdef"[k] + ") " + p.a).join(", ") : "The answer is " + q.a.split(" · ").join(/order/i.test(q.q) ? ", " : " and ")) + ".");
     fb.querySelector(".sol").innerHTML = workDetails(q, false);
-    const hc = helpFor(q);
-    if (hc) {
-      fb.insertAdjacentHTML("beforeend", '<div class="helpline"><button type="button" class="ghost">Help card</button></div>');
-      fb.querySelector(".helpline button").onclick = e => { e.target.parentNode.outerHTML = `<div class="helpbox">${helpBack(hc)}</div>`; };
-    }
+    const hc = helpFor(q);   /* after two wrong answers: how to do it, without the whole help card */
+    if (hc) fb.insertAdjacentHTML("beforeend", `<div class="helpbox">${helpSteps(hc, q)}</div>`);
   }
   if (levelMsg) fb.insertAdjacentHTML("beforeend", `<span class="levelmsg">${levelMsg}</span>`);
   $("qscore").textContent = `${run.marks} ${run.marks === 1 ? "mark" : "marks"}`;
@@ -2546,7 +2757,22 @@ function answer(btn, choice) {
   setTimeout(() => $("next").focus({ preventScroll: true }), 0);
 }
 
+const paperNav = () => !!(run && run.mock && run.paperName && !run.checkup);
+function tallyPaper() {   /* mark a paper from the answers that were kept */
+  if (!paperNav() || run.tallied) return;
+  run.tallied = true; run.score = 0; run.marks = 0; run.answered = 0; run.totalMarks = 0; run.missed = []; run.log = [];
+  const seen = new Set(store.get("seen") || []);
+  run.items.forEach(({ q }) => {
+    const g = run.given && run.given[q.id]; if (!g) return;
+    run.answered++; run.totalMarks += (q.m || 1);
+    if (g.ok) { run.marks += (q.m || 1); run.score++; } else run.missed.push(q);
+    run.log.push({ tab: q.tab, t: q.t, ok: g.ok }); qStat(q.id, g.ok); reviewMark(q, g.ok); if (!q.gen) seen.add(q.id);
+  });
+  store.set("seen", [...seen]);
+}
 function finish() {
+  $("endCheck").hidden = true; tallyPaper();
+  if (isPaper()) clearPaused(run.paperName);
   const answered = run.answered;
   if (run.mock && run.paperName) run.totalMarks = run.items.reduce((a, x) => a + (x.q.m || 1), 0);   /* a paper is marked out of all its marks, not just the ones answered */
   const pctNow = run.totalMarks ? Math.round(run.marks / run.totalMarks * 100) : 0;
@@ -2555,6 +2781,10 @@ function finish() {
     if (best == null || pctNow > best) store.set("bestPct:" + topic + (YEAR === 4 ? "" : ":Y" + YEAR), pctNow);
   }
   if (run.answered) logHistory();
+  { const kind = run.paperName ? (run.retake ? "retake" : "paper") : run.mock || run.assignedAt ? "test" : run.fromMistakes ? "mistakes" : run.today ? "today" : "practice", g = run.given || {};
+    if (run.mock) run.items.forEach(x => { if (String(x.q.id).startsWith("gen")) return; const r = g[x.q.id]; Log.add("attempts", { question_id: String(x.q.id).slice(0, 60), part: logPart(x.q), mode: kind, paper: run.paperName ? String(run.paperName).slice(0, 60) : null, answer: r ? String(r.a).slice(0, 200) : "", correct: !!(r && r.ok), try_no: 1 }); });
+    if (run.answered || run.mock) Log.add("sessions", { kind, name: String(run.paperName || run.label || topic || "").slice(0, 80), marks: run.marks, total: run.totalMarks, answered: run.answered, secs: Math.min(20000, Math.round(run.times.reduce((a, b) => a + b, 0))) });
+  }
   if (run.today && run.answered) store.set("todayDone", dayKey(Date.now()));
   if (run.fixFor && run.answered >= Math.ceil(run.items.length * 0.8)) { const f = fixedPapers(); if (!f.includes(run.fixFor)) store.set("fixedPapers", [...f, run.fixFor]); }
   $("doneTitle").textContent = run.fixFor ? run.fixFor.replace("Practice test", "Paper") + ": fix my mistakes" : run.today ? "Today's practice" : run.paperName ? run.paperName : run.assignedAt ? "Your set test" : run.mock ? "Mock test" : run.fromMistakes ? topic + ": mistakes practice" : topic;
@@ -2617,7 +2847,7 @@ function readCount() {
 const savedCount = store.get("count"); if (savedCount) $("count").value = savedCount;
 $("start").onclick = () => { FROM_SETUP = true; try { start(); } finally { FROM_SETUP = false; } };
 $("count").onkeydown = e => { if (e.key === "Enter") $("start").onclick(); };
-$("skip").onclick = () => { if (run.i >= run.items.length - 1) return; const it = run.items.splice(run.i, 1)[0]; it.skipped = (it.skipped || 0) + 1; run.items.push(it); renderQ(); };
+$("skip").onclick = () => { if (paperNav()) { run.i++; renderQ(); return; } if (run.i >= run.items.length - 1) return; const it = run.items.splice(run.i, 1)[0]; it.skipped = (it.skipped || 0) + 1; run.items.push(it); renderQ(); };
 $("next").onclick = () => { if (Date.now() - (run.answeredAt || 0) < 400) return; run.i++; renderQ(); };
 $("prev").onclick = () => { if (run.i > 0) { run.i--; renderQ(); } };
 $("quit").onclick = finish;
@@ -2626,7 +2856,11 @@ const againDefault = () => (run && run.checkup ? show("home") : run && run.mock 
 $("again").onclick = againDefault;
 $("home2").onclick = () => show("home");
 $("backDone").onclick = () => show("home");
-$("backQuiz").onclick = () => (run && run.answered > 0 ? askLeave() : leaveSet());
+$("backQuiz").onclick = () => (isPaper() ? pausePaper() : run && run.answered > 0 ? askLeave() : leaveSet());
+$("pause").onclick = pausePaper;
+$("endFinish").onclick = finish;
+$("endBack").onclick = () => { const k = run.items.findIndex(x => !(run.given && run.given[x.q.id])); run.i = k < 0 ? 0 : k; renderQ(); };
+$("qline").onclick = e => { const sp = e.target.closest("span[data-k]"); if (sp && paperNav()) { run.i = +sp.dataset.k; renderQ(); } };
 $("leaveYes").onclick = leaveSet;
 $("leaveNo").onclick = () => { $("leave").hidden = true; };
 window.addEventListener("popstate", () => {
@@ -2636,6 +2870,29 @@ window.addEventListener("popstate", () => {
 });
 /* ---------- saved progress, edits and parent tools ---------- */
 if (window.CEM_Q) { const rp = new Set(window.CEM_REPLACE || []); for (let i = QUESTIONS.length - 1; i >= 0; i--) if (rp.has(QUESTIONS[i].paper)) QUESTIONS.splice(i, 1); QUESTIONS.push(...window.CEM_Q); }
+/* 29 Nov: Number topic. Writing in figures or words, largest and smallest numbers from digits and divisibility go to Number properties; largest take away smallest goes to Add and subtract */
+function sortNumberParts(QS, NAME) {
+  const FROM = new Set(["as", "md", "fact", "prime", "asn", "round", "pow", "puz1"]);
+  const big = /\b(largest|greatest|biggest)\b/i, small = /\b(smallest|least)\b/i;
+  const partOf = q => {
+    const t = String(q.q), sk = q.skill;
+    if (/digit/i.test(t) && big.test(t) && small.test(t) && /difference|take away|subtract|minus|−/i.test(t)) return "as";
+    if (/[×□]/.test(t) && sk === "puz1") return sk;
+    if (/digit/i.test(t) && (big.test(t) || small.test(t)) && /number/i.test(t) && !/prime|square|cube|multipl(y|ied|ication)|remainder|left over|difference|code|how many/i.test(t)) return "asn";
+    if (sk === "puz1") return sk;
+    if (/\bin (figures|words)\b/i.test(t)) return "asn";
+    if (/divisible|divided exactly|divide[sd]? exactly|digits add up|sum of (its|the) digits/i.test(t) || (/digit/i.test(t) && /multiple of/i.test(t) && /missing|□/.test(t))) return "asn";
+    return sk;
+  };
+  const sets = new Map();
+  QS.forEach(q => { if ((q.yr || 4) !== 5 || q.paper || !FROM.has(q.skill)) return; const k = q.set || q.id; if (!sets.has(k)) sets.set(k, []); sets.get(k).push(q); });
+  sets.forEach(g => {
+    const tied = g.some(q => /your answer to|your (two|three|both) answers|your answers? (from|for)|answer to (part )?\(?[a-e]\)?\b|from part|that number/i.test(q.q));   /* parts that need each other stay together */
+    const first = tied ? partOf(g.slice().sort((a, b) => String(a.id).localeCompare(String(b.id)))[0]) : null;
+    g.forEach(q => { const n = first || partOf(q); if (n !== q.skill && NAME[n]) { q.skill = n; q.k = q.t = q.tab = NAME[n]; } });
+  });
+}
+sortNumberParts(QUESTIONS, SKILL_NAME);
 const BASE = QUESTIONS.map(q => ({ ...q }));
 const EDITS = new Map();
 const TAB_NAMES = ["Number", "Add & Subtract", "Multiply & Divide", "Fractions", "Decimals", "Money & Time"];
@@ -2767,7 +3024,7 @@ function showPrint() { renderCurTest(); $("pPickN").textContent = getPicks().len
 function showPanel(id) {
   setView(id);
   ["home", "quiz", "done", "parents", "printView", "pastView", "raceView", "helpView", "starterView", "profileView"].forEach(s => $(s).hidden = s !== id);
-  $("homebar").hidden = id !== "home"; $("todayBtn").hidden = id !== "home"; $("starterBtn").hidden = id !== "home"; if (id !== "home") { $("planLine").hidden = true; $("plan2Btn").hidden = true; } renderAssigned(); if (id === "home") { renderSuggest(); renderToday(); applySettings(); }
+  $("homebar").hidden = id !== "home"; $("todayBtn").hidden = id !== "home"; homeMistakes(id === "home"); $("starterBtn").hidden = id !== "home"; if (id !== "home") { $("planLine").hidden = true; $("plan2Btn").hidden = true; } renderAssigned(); if (id === "home") { renderSuggest(); renderToday(); applySettings(); }
   window.scrollTo(0, 0);
   try { history.pushState(null, "", "#" + id); } catch (e) {}
 }
@@ -2781,15 +3038,39 @@ function checkPin() {
   const v = $("pin").value.trim(), pin = store.get("parentPin");
   if (!/^\d{4}$/.test(v)) { $("pinMsg").textContent = "The PIN is 4 digits."; return; }
   if (!pin) store.set("parentPin", v); else if (v !== pin) { $("pinMsg").textContent = "That PIN isn't right."; $("pin").value = ""; return; }
-  $("pinBox").hidden = true; $("parentArea").hidden = false; parentTab(window.__ptab || "kids"); window.__ptab = null;
+  $("pinBox").hidden = true; $("parentArea").hidden = false; parentTab(window.__ptab || pDefaultTab()); window.__ptab = null;
 }
+/* 30 Nov: Parents = Account, one progress tab per child (the same page the child sees), Settings, then the tools */
+function pTabsHTML(t) {
+  const nm = k => { const n = (k.name || "").trim(); return n ? n + (/s$/i.test(n) ? "'" : "'s") + " progress" : "Progress"; };
+  const tabs = [["plan", "Account"], ...children().map(k => ["kid:" + k.id, nm(k)]), ["settings", "Settings"], ["setTest", "Tests"], ["edit", "Questions"], ["reports", "Reported problems"]];
+  return tabs.map(([id, label]) => `<button type="button" class="chip" data-tab="${stEsc(id)}" aria-pressed="${id === t}">${stEsc(label)}</button>`).join("");
+}
+function pDefaultTab() { let out = false; try { out = Cloud.on && !Cloud.signedIn; } catch (e) {} return out ? "plan" : "kid:" + meKid().id; }
 function parentTab(t) {
-  [...$("ptabs").children].forEach(b => b.setAttribute("aria-pressed", b.dataset.tab === t));
-  $("pKids").hidden = t !== "kids"; $("pProgress").hidden = t !== "progress"; $("pEdit").hidden = t !== "edit"; $("pSet").hidden = t !== "setTest"; $("pSettings").hidden = t !== "settings"; $("pReports").hidden = t !== "reports"; $("pPlan").hidden = t !== "plan";
-  if (t === "kids") renderKids(); else if (t === "progress") renderProgress(); else if (t === "edit") renderEditor(); else if (t === "settings") renderSettings(); else if (t === "reports") renderReports(); else if (t === "plan") renderPlan(); else renderSetTest();
+  if (t === "kids") t = "settings"; if (t === "progress") t = "kid:" + meKid().id;
+  $("ptabs").innerHTML = pTabsHTML(t);
+  const kid = t.startsWith("kid:") ? t.slice(4) : null;
+  $("pKids").hidden = kid === null; $("pProgress").hidden = true; $("pEdit").hidden = t !== "edit"; $("pSet").hidden = t !== "setTest"; $("pSettings").hidden = t !== "settings"; $("pReports").hidden = t !== "reports"; $("pPlan").hidden = t !== "plan";
+  if (kid !== null) renderKidProgress(kid); else if (t === "edit") renderEditor(); else if (t === "settings") renderSettings(); else if (t === "reports") renderReports(); else if (t === "plan") renderPlan(); else renderSetTest();
 }
-function renderProgress() {
-  const h = getHistory().filter(x => x.answered > 0), box = $("pProgress");
+function renderKidProgress(id) {
+  const box = $("pKids"), k = children().find(c => c.id === id) || { id, name: "" };
+  asChild(id, () => {
+    renderProfile(box, { id });
+    box.firstElementChild.insertAdjacentHTML("beforeend", `<details class="weekly"><summary><b>This week</b> (a short note you can share)</summary><pre class="wnote">${stEsc(weeklyNote(k))}</pre>
+      <div class="row"><button class="ghost" type="button" id="kShare">Share or copy</button><a class="ghost linkbtn" href="mailto:?subject=${encodeURIComponent("This week in Mind the Gap 11+")}&body=${encodeURIComponent(weeklyNote(k))}">Email it</a></div></details>
+      <details><summary><b>Practice log</b></summary><div id="pLog"></div></details>`);
+    renderProgress(box.querySelector("#pLog"));
+  });
+  const sh = box.querySelector("#kShare"), text = asChild(id, () => weeklyNote(k));
+  sh.onclick = async () => {
+    try { if (navigator.share) { await navigator.share({ title: "This week in Mind the Gap 11+", text }); return; } } catch (e) { return; }
+    try { await navigator.clipboard.writeText(text); sh.textContent = "Copied"; } catch (e) { sh.textContent = "Select the note and copy it"; }
+  };
+}
+function renderProgress(into) {
+  const h = getHistory().filter(x => x.answered > 0), box = into || $("pProgress");
   if (!h.length) { box.innerHTML = '<p class="muted">No practice yet. Results show here after the first set.</p>'; return; }
   const week = h.filter(x => x.at > Date.now() - 7 * 864e5);
   const pct = xs => { const m = xs.reduce((a, x) => a + x.marks, 0), t = xs.reduce((a, x) => a + x.total, 0); return t ? Math.round(m / t * 100) : 0; };
@@ -2875,7 +3156,7 @@ $("parentsBtn").onclick = openParents;
 $("backParents").onclick = () => { showPanel("home"); renderTopics(); };
 $("pinGo").onclick = checkPin;
 $("pin").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); checkPin(); } };
-[...$("ptabs").children].forEach(b => b.onclick = () => parentTab(b.dataset.tab));
+$("ptabs").onclick = e => { const b = e.target.closest("[data-tab]"); if (b) parentTab(b.dataset.tab); };
 ["eTab", "eLevel"].forEach(id => $(id).onchange = () => { $("eForm").hidden = true; renderEditList(); });
 $("eSearch").oninput = renderEditList;
 $("eAdd").onclick = () => openForm(null);
@@ -2943,7 +3224,7 @@ function renderPast() {
   box.innerHTML = `<table class="ptable"><tr><th>Date</th><th>Paper</th><th class="n">Score</th><th class="n">%</th><th class="n">Time</th></tr>${h.map(x => `<tr><td>${d(x.at)}</td><td>${escH(x.topic)}</td><td class="n">${x.marks}/${x.total}</td><td class="n">${Math.round(x.marks / x.total * 100)}%</td><td class="n">${x.secs ? Math.round(x.secs / 60) + " min" : ""}</td></tr>`).join("")}</table>`;
 }
 const PRACTICE_TESTS = Array.from({ length: 60 }, (_, i) => ["PT" + (i + 1), "Practice test " + (i + 1)]);
-/* papers open one after another: the next opens after 55% or more on the FIRST try of this one,
+/* two papers are open from the start; one more opens after 55% or more on the FIRST try of a paper,
    or after the child has done "Fix my mistakes" for it (new questions of the same kinds, so nothing can be copied).
    Retakes use a twin paper (same order, new questions) and never count as the score. */
 const firstTry = name => getHistory().find(h => h.topic === name && h.total && !h.retake);
@@ -2956,7 +3237,10 @@ function similarSets(sk) {   /* practice sets of one part, each as a list of que
     Object.values(g).forEach(v => { v.sort((a, b) => String(a.id).localeCompare(String(b.id))); (SETS_BY_SKILL[v[0].skill] = SETS_BY_SKILL[v[0].skill] || []).push(v); }); }
   return SETS_BY_SKILL[sk] || [];
 }
-function twinPaper(code) {   /* same questions in the same order, each swapped for a fresh one of the same part */
+function twinPaper(code) {   /* a retake: the same questions in the same order with different numbers */
+  { const T = window.CEM_TWIN && window.CEM_TWIN[code], orig = QUESTIONS.filter(q => q.paper === code);
+    if (T && T.length === orig.length) { const by = {}; orig.forEach(q => { by[q.id] = q; }); const out = T.map(t => t.same ? by[t.same] && { ...by[t.same] } : { ...t }); if (out.every(Boolean)) return out; } }
+  /* no retake paper to hand: each question swapped for a fresh one of the same part */
   const seen = new Set(store.get("seen") || []), used = new Set(), groups = {};
   QUESTIONS.filter(q => q.paper === code).sort((a, b) => String(a.id).localeCompare(String(b.id), undefined, { numeric: true }))
     .forEach(q => { const n = String(q.id).replace(/[a-z]$/, ""); (groups[n] = groups[n] || []).push(q); });
@@ -2984,7 +3268,7 @@ function startFix(name, missed) {   /* new questions of the same kinds as the on
 }
 function papersOpenTo() {   /* highest paper number that is open; remembered so it never closes again */
   const list = PRACTICE_TESTS.filter(([c]) => QUESTIONS.some(q => q.paper === c));
-  let n = 1; while (n < list.length && paperPassed(list[n - 1][1])) n++;
+  let n = Math.min(list.length, 2 + list.filter(([, name]) => paperPassed(name)).length);   /* two to start with, one more for each paper passed */
   n = Math.max(n, store.get("ptOpen") || 1); store.set("ptOpen", n);
   return hasFull() ? n : Math.min(n, FREE.papers);
 }
@@ -2997,10 +3281,13 @@ function renderPracticeTests() {
     i++; const locked = i > openTo, prev = "Paper " + (i - 1);
     const b = document.createElement("button"); b.type = "button"; b.className = "ptile" + (locked ? " locked" : "");
     const f = firstTry(name), tot = items.reduce((a, q) => a + (q.m || 1), 0);
-    const lockMsg = !hasFull() && i > FREE.papers ? "Full access" : `Opens after 55% on ${prev}, or after fixing its mistakes`;
-    b.innerHTML = `<b>${name.replace("Practice test", "Paper")}</b><span class="muted small">${locked ? lockMsg : f ? `First try ${f.marks} / ${tot} · retake has new questions` : tot + " marks · 60 min"}</span>`;
+    const lockMsg = !hasFull() && i > FREE.papers ? "Full access" : `Opens after 55% on ${i - openTo === 1 ? "one more paper" : (i - openTo) + " more papers"}, or after fixing mistakes`;
+    b.innerHTML = `<b>${name.replace("Practice test", "Paper")}</b><span class="muted small">${locked ? lockMsg : f ? `First try ${f.marks} / ${tot} · retake has new numbers` : tot + " marks · 60 min"}</span>`;
     if (f) b.classList.add("done");
+    const pz = !locked && pausedPaper(name);
+    if (pz) { b.classList.add("paused"); b.querySelector("span").textContent = `Paused at question ${Math.min(pz.run.i + 1, pz.run.items.length)} of ${pz.run.items.length}` + (pz.left ? ` · ${Math.ceil(pz.left / 60000)} min left` : "") + " · tap to carry on"; }
     if (locked) { b.disabled = true; b.setAttribute("aria-disabled", "true"); }
+    else if (pz) b.onclick = () => resumePaper(pz);
     else b.onclick = () => { const retake = !!f; startMock({ items: retake ? twinPaper(code) : items, minutes: 60 }); run.paperName = name; run.retake = retake; renderQ(); };
     box.appendChild(b);
   });
@@ -3044,6 +3331,9 @@ function pvGrid(n) {
   const d = String(n).padStart(4, " ").slice(-4).split(""), heads = ["Th", "H", "T", "O"];
   return `<table class="pvgrid" aria-label="Place value grid"><tr>${heads.map(h => `<th>${h}</th>`).join("")}</tr><tr>${d.map(x => `<td>${x.trim()}</td>`).join("")}</tr></table>`;
 }
+/* 30 Nov: when no other hint fits, a short reminder of the method for the question's part (no answer) */
+const PART_HINT = {"as": "Write the numbers in columns, ones under ones, and start with the ones. Check your answer by doing the opposite sum.", "md": "Work it out on paper one digit at a time. Check it with the opposite: × checks ÷, and ÷ checks ×.", "round": "Find the digit you are rounding to, then look at the digit just to its right: 5 or more rounds up, 4 or less rounds down.", "fact": "Factors divide into a number exactly. Multiples are in its times table. List a few and look for the one that fits.", "prime": "A prime number has exactly two factors: 1 and itself. 1 is not prime, and 2 is the only even prime.", "pow": "A small 2 means multiply the number by itself: 6² = 6 × 6. A small 3 means three of them: 2³ = 2 × 2 × 2.", "asn": "Read each word carefully: even, odd, multiple, digit. Try a few small numbers to test your idea.", "frac": "Make the bottom numbers the same first. Then add or take away the top numbers, and simplify at the end.", "famt": "To find a fraction of an amount, divide by the bottom number, then multiply by the top number.", "fmd": "To multiply fractions, multiply the tops and multiply the bottoms. To divide by a fraction, turn it upside down and multiply.", "order": "Change them all to decimals, or to fractions with the same bottom number. Then compare.", "dec": "Line up the decimal points. Fill gaps with zeros so every number has the same number of decimal places.", "place": "× 10, 100 or 1000 moves every digit 1, 2 or 3 places to the left. ÷ moves them to the right.", "pct": "Per cent means out of 100. Find 10% first by dividing by 10, then build up the percentage you need.", "money": "Work out what the whole amount is first. Then find the fraction or percentage of it.", "ratio": "Add the numbers in the ratio to find how many parts there are. Then find what one part is worth.", "unitc": "Find the cost of one, or of the same amount, for each choice. Then compare.", "rates": "Find the amount for one first: one person, 1 cm or 1 hour. Then multiply.", "cash": "Write pounds with two decimal places, or change everything to pence, before you add or take away.", "time": "Count on in steps: to the next hour first, then the minutes. 60 minutes = 1 hour.", "units": "Change both amounts to the same unit first: 1000 g = 1 kg, 1000 ml = 1 litre, 100 cm = 1 m.", "eq": "Do the same to both sides. Undo + with −, and undo × with ÷.", "seq": "Find the jump from each number to the next. Does the jump stay the same, or does it change?", "mach": "Do each step in order. To go backwards, undo the steps in reverse order.", "ang": "Angles on a straight line add up to 180°, round a point to 360°, and inside a triangle to 180°.", "rect": "Perimeter: add all the sides. Area of a rectangle: length × width. Find any missing sides first.", "shape": "Count in order so you miss none: faces are the flat surfaces, edges are the lines, vertices are the corners.", "coord": "Go across first (x), then up (y). A point and its reflection are the same distance from the mirror line.", "chart": "Read the title, the labels and the scale first. Check what each square or symbol stands for.", "mean": "Mean = total ÷ how many numbers. If you know the mean, the total = mean × how many numbers.", "count": "List the choices in order, so none is missed and none is counted twice.", "wp": "Read it twice. Write down what you know and what you need to find. A bar model can help.", "puz1": "Try a number and see what happens. Then change it up or down until it fits.", "puz2": "Write down what each clue tells you. Start with the clue that tells you the most."};
+const TOPIC_HINT = {"Times table facts": "Use a fact you know. If 6 × 8 = 48, then 8 × 6 = 48, 48 ÷ 8 = 6 and 48 ÷ 6 = 8.", "× and ÷ by 10 and 100": "× 10 moves every digit one place to the left and × 100 two places. ÷ moves the digits to the right.", "× and ÷ by 10, 100, 1000, 0 and 1": "× 10, 100, 1000 moves the digits 1, 2, 3 places left; ÷ moves them right. Anything × 0 is 0 and anything × 1 stays the same.", "Dividing by 10, 100, 1000": "÷ 10 moves every digit one place to the right, ÷ 100 two places and ÷ 1000 three places.", "Tenths and hundredths as decimals": "The first digit after the point is tenths and the second is hundredths: 3/10 = 0.3 and 7/100 = 0.07.", "Improper to mixed numbers": "Divide the top by the bottom. The answer is the whole number and the remainder goes on top of the same bottom number.", "Fractions as decimals (multiple choice)": "Make the bottom 10 or 100 if you can: 1/4 = 25/100 = 0.25 and 3/5 = 6/10 = 0.6.", "Remainder word problems": "Divide, then think about the remainder: do you need one more box or bus, or is it left over?", "Division with remainders": "Find the biggest times-table fact that fits, then what is left over is the remainder.", "Rounding": "Look at the digit to the right of the place you are rounding to. 5 or more rounds up; 4 or less rounds down.", "Distance rounding": "Look at the digit to the right of the place you are rounding to. 5 or more rounds up; 4 or less rounds down.", "Rounding decimals": "Look at the next digit after the place you need. 5 or more rounds up; 4 or less rounds down.", "Rounding money": "To the nearest pound, look at the pence: 50p or more rounds up.", "Three numbers, one missing": "Use the opposite: if 4 × □ = 28, then □ = 28 ÷ 4.", "Digit value": "Name the place of the digit: ones, tens, hundreds, thousands. The 4 in 4271 is worth 4000.", "1000 more or less": "Only the thousands digit changes, unless it goes past 9 or below 0.", "One more or less": "Only the ones digit changes, unless it goes past 9 or below 0.", "More or less than": "Find which place changes: 10 more changes the tens, 100 more the hundreds.", "Sequences": "Find the difference between numbers next to each other, then keep the pattern going.", "Totals": "Add in columns, ones under ones. Carry when a column makes 10 or more.", "Column addition": "Ones under ones. Start with the ones and carry when a column makes 10 or more.", "Column subtraction": "Ones under ones. Start with the ones and exchange from the next column if the top digit is smaller.", "Missing digits": "Work column by column from the ones, and remember any carry or exchange.", "Ages": "Everyone gets older by the same number of years, so the difference between two ages never changes.", "Dividing by 6, 7, 9, 11, 12": "Think: which number times the divisor makes this number? Use the times table.", "Pence and pounds, change, how many": "£1 = 100p. Work in pence, then change back to pounds if you need to.", "Shopping and change": "Add up what is bought, then take it away from the money given. Count on to find the change.", "Multiplication word problems": "Find the amount for one, then multiply by how many there are.", "Digit cards": "For the largest number put the biggest digit first. For the smallest put the smallest digit first, but not 0.", "Word problems": "Write the calculation first. Line up the decimal points before you add or subtract.", "Ordering numbers": "Compare digits from the left: thousands first, then hundreds, then tens.", "Comparing numbers": "Compare digits from the left. The first place where they differ decides.", "Ordering decimals": "Line up the decimal points and compare from the left. Fill gaps with 0: 0.5 = 0.50.", "Comparing decimals": "Line up the decimal points and compare from the left. Fill gaps with 0: 0.5 = 0.50.", "Choose smallest or largest": "Line up the decimal points and compare from the left. Fill gaps with 0: 0.5 = 0.50.", "Difference": "The difference is the bigger number take away the smaller one. You can count on from the smaller one.", "Calendar and time facts": "60 seconds = 1 minute, 60 minutes = 1 hour, 24 hours = 1 day, 7 days = 1 week, 12 months = 1 year.", "Minutes and seconds": "60 seconds = 1 minute. Count in minutes first, then add the seconds.", "12-hour and 24-hour clock": "After 12 noon, add 12 to the hour for the 24-hour clock: 3:15 pm = 15:15.", "Number lines": "Find what one small step is worth: divide the gap between two labels by the number of steps.", "Decimal number lines (needs picture)": "Find what one small step is worth: divide the gap between two labels by the number of steps.", "Order of operations": "Brackets first, then × and ÷, then + and −.", "Fast and slow clocks": "A fast clock shows a later time than the real time, a slow clock an earlier one.", "Negative numbers": "Use a number line. Numbers to the left are smaller, so −8 is smaller than −3.", "Temperatures": "Use a number line. Count the steps up or down, and remember to cross 0.", "Ratio": "Add the parts of the ratio, find one part, then multiply.", "Simple ratio": "Add the parts of the ratio, find one part, then multiply.", "Odd and even": "Even + even = even, odd + odd = even, odd + even = odd.", "Multiplying by 0 and 1": "Anything × 0 is 0. Anything × 1 stays the same.", "Factors and multiples": "Factors divide into a number exactly. Multiples are in its times table.", "Roman numerals": "I = 1, V = 5, X = 10, L = 50, C = 100. A smaller letter before a bigger one means take it away.", "Column multiplication": "Multiply the ones first, then the tens. Carry into the next column.", "Two unknowns": "Try a value for one number and check if the other works. Adjust and try again.", "Shading diagrams (needs picture)": "Count the parts shaded and all the equal parts. Shaded over total is the fraction."}, TAB_HINT = {"Number": "Say the number aloud and name each place: thousands, hundreds, tens, ones.", "Add & Subtract": "Write the calculation in columns, ones under ones, then check with the opposite sum.", "Multiply & Divide": "Use a times-table fact you know, then check with the opposite calculation.", "Decimals": "Line up the decimal points. The first digit after the point is tenths, the second hundredths.", "Fractions": "Make the bottom numbers the same before you compare, add or take away.", "Money & Time": "£1 = 100p and 1 hour = 60 minutes. Change to the smaller unit, work it out, then change back."};
 function hintFor(q) {
   const text = q.q.split(SPLIT)[0], flat = text.replace(/\n/g, "   ");
   const nums = (flat.match(/−?\d+(?:\.\d+)?/g) || []).map(x => +x.replace("−", "-"));
@@ -3085,16 +3375,21 @@ function hintFor(q) {
   const fr = flat.match(/(\d+)\/(\d+)/);
   if (q.t === "Short division") return say("", "Start on the left. Divide one digit at a time, and carry anything left over to the next digit.");
   if (q.t === "Column multiplication" && !/□|___/.test(flat)) return say("", "Multiply the ones first, then the tens, then the hundreds. Carry when an answer is 10 or more.");
-  const mul = flat.match(/(\d+) × (\d+)/);
+  const mul = flat.match(/(?<![\d./])(\d+) × (\d+)(?![\d./])/);   /* whole numbers only: 1.6 × 0.8 is not a times-table fact */
   if (pure && mul && +mul[1] <= 12 && +mul[2] <= 12) { const a = +mul[1], b = +mul[2], from = Math.max(1, b - 3), rows = []; for (let k = from; k < b; k++) rows.push(`${k}=${a * k}`); rows.push(`${b}=?`); return say(drawPic(`times ${a} ${rows.join(" ")}`), `Count on in ${a}s from a fact you know.`); }
-  const dv = flat.match(/(\d+) ÷ (\d+)/);
+  const dv = flat.match(/(?<![\d./])(\d+) ÷ (\d+)(?![\d./])/);
   if (pure && dv && +dv[2] <= 12 && +dv[1] <= 144 && +dv[1] >= +dv[2]) return say("", `Think: which number times ${dv[2]} makes ${dv[1]}?`);
-  const add = flat.match(/(\d{2,4}) \+ (\d{2,4})(?: \+ (\d{2,4}))?/);
+  const add = flat.match(/(?<![\d./])(\d{2,4}) \+ (\d{2,4})(?: \+ (\d{2,4}))?(?![\d./])/);
   if (pure && add && !/□|___/.test(flat)) return say(drawPic(`column ${[add[1], add[2], add[3]].filter(Boolean).join("|")}|`), "Set it out in columns. Start with the ones and carry when a column makes 10 or more.");
   if (/[IVXLC]{2,}|Roman/.test(flat)) return say("", (/I = 1/.test(flat) ? "" : "I = 1, V = 5, X = 10, L = 50, C = 100, D = 500, M = 1000. ") + "Work from left to right. A smaller letter before a bigger one means take it away: IV = 4, XC = 90.");
   if (q.pic && /^clock/.test(q.pic)) return say("", "The short hand shows the hour. Each number is 5 minutes for the long hand.");
   const lines = text.split("\n");
   if (lines.length > 1 && /sequence|next|missing|counting|count|steps|___/i.test(text)) { const seq = lines[1].split(/\s{3,}/).map(x => x.replace("−", "-")); for (let i = 0; i + 1 < seq.length; i++) if (!isNaN(+seq[i]) && !isNaN(+seq[i + 1]) && seq[i] !== "" && seq[i + 1] !== "") { const d = +seq[i + 1] - +seq[i]; return say("", `Look at the jump from ${seq[i].replace("-", "−")} to ${seq[i + 1].replace("-", "−")}: it is ${d > 0 ? "+" : "−"}${Math.abs(d)}. Does it stay the same?`); } }
+  if (/\bmode\b/i.test(flat)) return say("", "The mode is the number that comes up most often. In a bar chart, it is the tallest bar.");
+  if (q.skill && PART_HINT[q.skill]) return say("", PART_HINT[q.skill]);
+  if (/Choose the sign/i.test(flat)) return say("", "< means smaller than and > means bigger than. The open side faces the bigger number.");
+  if (TOPIC_HINT[q.t]) return say("", TOPIC_HINT[q.t]);   /* topic hint when there is no hint made for this question */
+  if (!q.paper && TAB_HINT[q.tab]) return say("", TAB_HINT[q.tab]);
   return "";
 }
 
@@ -3102,7 +3397,37 @@ function hintFor(q) {
 function subOf(q) { for (const tp of Object.keys(TREE)) for (const sub of Object.keys(TREE[tp])) if (TREE[tp][sub].some(x => x.tab === q.tab && (x.wp ? !!q.wp : x.types.includes(q.t)))) return tp + "|" + sub; return null; }
 const HELP5 = HELP.__y5 || {};
 function helpFor(q) { if (q.skill && HELP5[q.skill]) return HELP5[q.skill]; const k = subOf(q); return (k && HELP[k]) || null; }
+/* a sum set out the way it is written on paper: column addition and subtraction, short multiplication, short division */
+function colLayout([kind, a, b]) {
+  const row = (sign, cells, cls) => `<span class="cmrow ${cls || ""}"><b>${sign}</b>${cells.map(c => `<span>${c}</span>`).join("")}</span>`, pad = (arr, n) => Array(Math.max(0, n - arr.length)).fill("").concat(arr);
+  if (kind === "add" || kind === "sub") { const c = columnMethod(`${a} ${kind === "add" ? "+" : "−"} ${b} =`, String(kind === "add" ? a + b : a - b)); return c && c.html ? c.html.replace(/<div/g, "<span").replace(/<\/div>/g, "</span>") : ""; }
+  if (kind === "eqn") return `<span class="eqn" aria-label="The equation, with what is done to both sides after each line">${a.map(([e, op]) => { const [l, r] = e.split(" = "); return `<span class="el">${stEsc(l)}</span><span>=</span><span class="er">${stEsc(r)}</span><span class="eo">${op ? "| " + stEsc(op) : ""}</span>`; }).join("")}</span>`;   /* 8n + 4 = 92 | − 4 */
+  if (kind === "lines") { const rows = [a, b, arguments[0][3]].map(String), w = Math.max(...rows.map(r => r.length)), cell = r => `<span class="cmpre">${r.padStart(w, " ")}</span>`; return `<span class="colmeth" aria-label="Column method">${cell(rows[0])}${cell(rows[1])}<span class="cmline"></span><span class="cmrow ans" style="display:block">${cell(rows[2])}</span></span>`; }   /* decimals: three ready-made lines with the points in a column */
+  if (kind === "mul") {
+    const ds = String(a).split("").map(Number), ans = String(a * b).split(""), n = ans.length, carry = Array(n).fill(""); let c = 0;
+    for (let i = ds.length - 1; i >= 0; i--) { const p = ds[i] * b + c; c = Math.floor(p / 10); const col = n - (ds.length - i) - 1; if (c && i > 0) carry[col] = c; }
+    return `<span class="colmeth" aria-label="Short multiplication">${row("", pad(ds, n))}${row("×", pad([b], n))}<span class="cmline"></span>${row("", ans, "ans")}${row("", carry, "carry")}</span>`;
+  }
+  const ds = String(a).split("").map(Number), q = []; let r = 0;
+  const cells = ds.map(d => { const cur = r * 10 + d, cell = (r ? `<sup>${r}</sup>` : "") + d; q.push(Math.floor(cur / b)); r = cur % b; return cell; });
+  const lead = q.findIndex(x => x > 0);
+  return `<span class="colmeth busstop" aria-label="Short division">${row("", q.map((x, i) => (i < lead ? "" : x)), "ans")}<span class="cmline"></span>${row(b + " )", cells)}</span>`;
+}
+function helpSteps(h, q) {   /* only the "How to do it" steps of a help card; for a mode question only the mode step, otherwise no mode step */
+  if (!h.steps) return `<span class="hintro">${fracHTML(h.intro)}</span>`;
+  const two = t => { const [a, ...all] = String(t).split("\n"), b = all.filter(x => x[0] !== "@"), pics = all.filter(x => x[0] === "@"); return fracHTML(a) + b.map(x => `<span class="hshow">${fracHTML(x)}</span>`).join("") + pics.map(x => `<span class="hpic">${drawPic(x.slice(1))}</span>`).join(""); };
+  const isMode = !!q && /\bmode\b/i.test(q.q), pick = h.steps.filter(x => isMode === /\bmode\b/i.test(x)), steps = pick.length ? pick : h.steps;
+  return `<span class="hlabel">How to do it</span><span class="hsteps">${steps.map(t => `<span><span>${two(t)}</span></span>`).join("")}</span>`;
+}
 function helpBack(h) {
+  if (h.steps) {
+    const two = t => { const [a, ...all] = String(t).split("\n"), b = all.filter(x => x[0] !== "@"), pics = all.filter(x => x[0] === "@"); return fracHTML(a) + b.map(x => `<span class="hshow">${fracHTML(x)}</span>`).join("") + pics.map(x => `<span class="hpic">${drawPic(x.slice(1))}</span>`).join(""); };   /* the rule, then what it looks like on its own line */
+    const ex = (e, n) => `<span class="hlabel">Example${n ? " " + n : ""}</span><span class="hq">${fracHTML(e.q)}</span>${e.pic ? `<span class="hpic">${drawPic(e.pic)}</span>` : ""}${e.col ? `<span class="hcol">${colLayout(e.col)}</span>` : ""}
+      <span class="hwork">${e.lines.map(t => t[0] === "@" ? `<span class="hpic">${drawPic(t.slice(1))}</span>` : `<span>${fracHTML(t)}</span>`).join("")}</span><span class="hans"><b>Answer</b> ${fracHTML(e.a)}</span>`;
+    const all = [h.ex, ...(h.more || [])];
+    return `<span class="hlabel">How to do it</span><span class="hsteps">${h.steps.map(t => `<span><span>${two(t)}</span></span>`).join("")}</span>
+      ${all.map((e, i) => ex(e, all.length > 1 ? i + 1 : 0)).join("")}<span class="hwatch"><b>Note</b> ${fracHTML(h.watch)}</span>`;
+  }
   return `<span class="hintro">${fracHTML(h.intro)}</span>${h.pic ? `<span class="hpic">${drawPic(h.pic)}</span>` : ""}<span class="hex">${h.examples.slice(0, 1).map(([q, a, p]) => `<span class="hq">${fracHTML(q)}</span><span class="ha">${fracHTML(a)}</span>${p ? `<span class="hpic">${drawPic(p)}</span>` : ""}`).join("")}</span>`;
 }
 function openHelp(tp, sub, back) {
@@ -3112,7 +3437,7 @@ function openHelp(tp, sub, back) {
     const box = $("helpCards"); box.innerHTML = "";
     sks.filter(k => HELP5[k]).forEach(k => {
       const h = HELP5[k], tp5 = Object.keys(MAIN).find(t => MAIN[t].includes(k)) || "", b = document.createElement("button"); b.type = "button"; b.className = "card-flip";
-      b.innerHTML = `<span class="sub">${escH(tp5)}</span><span class="front">${escH(SKILL_NAME[k] || k)}</span><span class="peek">Tap to see how it works</span><span class="back">${helpBack(h)}</span>`;
+      b.innerHTML = `<span class="sub">${escH(tp5)}</span><span class="front">${escH(SKILL_NAME[k] || k)}</span><span class="back">${helpBack(h)}</span>`;
       b.onclick = () => b.classList.toggle("open"); box.appendChild(b);
     });
     if (box.children.length === 1) box.firstChild.classList.add("open");
@@ -3124,7 +3449,7 @@ function openHelp(tp, sub, back) {
   const box = $("helpCards"); box.innerHTML = "";
   keys.forEach(k => {
     const h = HELP[k], b = document.createElement("button"); b.type = "button"; b.className = "card-flip";
-    b.innerHTML = `<span class="sub">${escH(k.split("|")[0])}</span><span class="front">${escH(k.split("|")[1])}</span><span class="peek">Tap to see how it works</span><span class="back">${helpBack(h)}</span>`;
+    b.innerHTML = `<span class="sub">${escH(k.split("|")[0])}</span><span class="front">${escH(k.split("|")[1])}</span><span class="back">${helpBack(h)}</span>`;
     b.onclick = () => b.classList.toggle("open");
     box.appendChild(b);
   });
@@ -3139,7 +3464,7 @@ const DAY = 864e5, GAPS = [1, 3, 7];
 const reviewKey = q => q.id && q.id !== "Generated" ? q.id : "g:" + q.q;
 function reviewMark(q, earned) {
   const R = store.get("review") || {}, k = reviewKey(q);
-  if (!earned) { const c = {}; ["id", "q", "a", "s", "t", "tab", "m", "lv", "pic", "wrong", "fixed", "gen", "k", "wp"].forEach(f => { if (q[f] != null) c[f] = q[f]; }); R[k] = { q: c, due: Date.now() + DAY, box: 0 }; }
+  if (!earned) { const c = {}; ["id", "q", "a", "s", "t", "tab", "m", "lv", "pic", "wrong", "fixed", "gen", "k", "wp", "skill", "hint"].forEach(f => { if (q[f] != null) c[f] = q[f]; }); R[k] = { q: c, due: Date.now() + DAY, box: 0 }; }
   else if (R[k] && R[k].due <= Date.now() + 36e5) { R[k].box++; if (R[k].box >= 2) delete R[k]; else R[k].due = Date.now() + GAPS[R[k].box] * DAY; }
   const keys = Object.keys(R); if (keys.length > 200) keys.sort((a, b) => R[a].due - R[b].due).slice(0, keys.length - 200).forEach(x => delete R[x]);
   store.set("review", R);
@@ -3149,10 +3474,18 @@ const dueReviews = () => Object.values(store.get("review") || {}).filter(r => r.
 /* today's practice */
 const TODAY_N = 12;
 function withTopic(tp, ty, f) { const kt = topic, ky = type; topic = tp; type = ty; try { return f(); } finally { topic = kt; type = ky; } }
+/* 30 Nov: questions answered wrong come back after a few days; this button on Home shows how many are due */
+function homeMistakes(onHome) {
+  const b = $("mistakesBtn"); if (!b) return;
+  const due = dueReviews().length; b.hidden = !onHome || !due;
+  $("mistakesT2").textContent = `${due} question${due === 1 ? "" : "s"} to try again · about ${Math.max(5, Math.min(15, due * 2))} minutes`;
+}
+$("mistakesBtn").onclick = () => startMistakes(dueReviews().map(r => ({ ...r.q })));
 function renderToday() {
   const done = store.get("todayDone") === dayKey(Date.now()), due = dueReviews().length;
   $("todayT1").textContent = done ? "Today's practice ✓ Done" : "Today's practice";
-  $("todayT2").textContent = (done ? "Done for today. Do another if you like · " : "About 10 minutes · mixed topics") + (due ? ` · ${due} to look at again` : "");
+  $("todayT2").textContent = done ? "Done for today. Do another if you like." : "About 10 minutes · mixed topics";
+  homeMistakes(!$("todayBtn").hidden);
   if (typeof renderPlanHome === "function") renderPlanHome();
 }
 /* starting check-up: harder, test-style questions across every topic; one try, no hints */
@@ -3319,13 +3652,12 @@ function saveSettings(st) {
 }
 function renderSettings() {
   const st = S(), box = $("pSettings");
-  box.innerHTML = `<h3>Practice each week</h3>
+  box.innerHTML = `<h3>Children</h3><div id="sKids"></div>
+    <h3>Practice each week</h3>
     <p class="muted small">Short, regular practice works best: about 10–15 minutes, 3 to 5 times a week.</p>
     <div class="row print-opts"><label>Sessions a week <select id="sWeek">${[0, 2, 3, 4, 5, 6, 7].map(v => `<option value="${v}"${v === st.week ? " selected" : ""}>${v ? v : "No target"}</option>`).join("")}</select></label></div>
     <h3>Show on the home screen</h3>
     <div class="settings-list">${FEATURES.map(([id, name]) => `<label><input type="checkbox" data-id="${id}"${st.hide[id] ? "" : " checked"}> ${name}</label>`).join("")}</div>
-    <h3>Colour theme (${stEsc(childName() || "this child")})</h3>
-    <div id="sTheme">${themeHTML()}</div>
     <h3>Help</h3>
     <div class="settings-list"><label><input type="checkbox" id="sHints"${st.hints === false ? "" : " checked"}> Show a picture hint before the second try</label></div>
     <h3>Checking questions</h3>
@@ -3336,7 +3668,7 @@ function renderSettings() {
     Contains material developed by the Department for Education (reference DfE-00100-2020) and by the Standards and Testing Agency for 2024 national curriculum assessments, licensed under the Open Government Licence v3.0.</p>`;
   const save = () => { const n = S(); n.week = +$("sWeek").value; n.hints = $("sHints").checked; n.check = $("sCheck").checked; n.hide = {}; box.querySelectorAll("[data-id]").forEach(c => { if (!c.checked) n.hide[c.dataset.id] = true; }); saveSettings(n); $("sMsg").textContent = "Saved."; };
   box.querySelectorAll("select, input").forEach(el => el.onchange = save);
-  const rt = () => { $("sTheme").innerHTML = themeHTML(); wireTheme($("sTheme"), rt); }; wireTheme($("sTheme"), rt);
+  renderKids();
 }
 (async () => {
   for (let i = 0; i < 40 && !DB; i++) await new Promise(r => setTimeout(r, 250));
@@ -3534,6 +3866,7 @@ function stFinish() {
   if (rec && rec.form === P.form && !rec.done.includes(P.sit)) store.set(pk, rec.done.length + 1 >= 2 ? null : { form: rec.form, done: [...rec.done, P.sit] }); else store.set(pk, { form: P.form, done: [P.sit] });
   const hist = getHistory(), types = {}; Object.entries(sc.skills).forEach(([k, v]) => { const s = stSkills(P.level).find(x => x.id === k); types["Initial assessment · " + (s ? s.name : k)] = v; });
   hist.push({ at: att.at, topic: "Initial assessment " + P.sit, level: "All", mock: true, marks: sc.marks, total: sc.total, right: sc.marks, answered: sc.answered, secs: ST.secs, types }); store.set("history", hist.slice(-300));
+  Log.add("sessions", { kind: "assessment", name: "Initial assessment " + P.sit, marks: sc.marks, total: sc.total, answered: sc.answered, secs: Math.min(20000, ST.secs | 0), details: sc.skills });
   stSaveCheckup(P.level); saveProgress(); renderStreak(); stResult(att);
 }
 /* feed the map into Today's practice, which already weights topics by a check-up result */
@@ -3600,7 +3933,7 @@ function nextPaper() {   /* the first open paper not yet tried; if all open ones
   const done = new Set(getHistory().map(h => h.topic)), open = PRACTICE_TESTS.filter(([c]) => QUESTIONS.some(q => q.paper === c)).slice(0, papersOpenTo());
   return open.find(([c, n]) => !done.has(n)) || open[open.length - 1];
 }
-function startPaper() { const p = nextPaper(); if (!p) return openPapers("pt"); const retake = !!firstTry(p[1]); startMock({ items: retake ? twinPaper(p[0]) : QUESTIONS.filter(q => q.paper === p[0]), minutes: 60 }); run.paperName = p[1]; run.retake = retake; renderQ(); }
+function startPaper() { const pz = pausedPaper(); if (pz) return resumePaper(pz); const p = nextPaper(); if (!p) return openPapers("pt"); const retake = !!firstTry(p[1]); startMock({ items: retake ? twinPaper(p[0]) : QUESTIONS.filter(q => q.paper === p[0]), minutes: 60 }); run.paperName = p[1]; run.retake = retake; renderQ(); }
 function startTopicTest(tp) {
   const keep = YEAR, items = [];   /* the Year 5 bank is thin in places: top up from Year 6, then Year 4 */
   try { [YEAR, YEAR + 1, YEAR - 1].forEach(y => { if (items.length >= 15) return; YEAR = y; items.push(...withTopic(tp, "All", () => withLevel("All", () => pickSet(15 - items.length, new Set(items.map(q => q.id)))))); }); } finally { YEAR = keep; }
@@ -3766,80 +4099,55 @@ function weeklyNote(k) {
     return lines.join("\n");
   });
 }
-function renderKids() {
-  const box = $("pKids"), kids = children();
-  box.innerHTML = `<p class="muted small">Each child's estimated score, this week's practice and scores for every topic. Tap a child to open their full progress and plan.</p>` + kids.map(k => asChild(k.id, () => {
-    const res = profResults(), hist = getHistory(), week = hist.filter(h => h.at > Date.now() - 7 * 864e5), mins = Math.round(week.reduce((a, h) => a + (h.secs || 0), 0) / 60);
-    const weak = weakSkills(3).map(c => c.name), g = planGroup();
-    return `<div class="kidcard"><h3>${avatarHTML(k, "kidav")}${stEsc(k.name || "Child 1")}</h3>${profPredict(res) || '<p class="muted">No results yet. Start with the Initial assessment.</p>'}
-      <p>${mins} minutes this week · ${(n => n + " day" + (n === 1 ? "" : "s"))(new Set(hist.map(h => dayKey(h.at))).size)} practised${g ? " · plan: " + PLANS[g][0] : ""}</p>
-      ${heatHTML(heatData(), true)}
-      <details class="weekly"><summary><b>This week</b> (a short note you can share)</summary><pre class="wnote">${stEsc(weeklyNote(k))}</pre>
-        <div class="row"><button class="ghost" type="button" data-share="${stEsc(k.id)}">Share or copy</button><a class="ghost linkbtn" href="mailto:?subject=${encodeURIComponent("This week in Mind the Gap 11+")}&body=${encodeURIComponent(weeklyNote(k))}">Email it</a></div></details>
-      <div class="row"><button class="ghost" type="button" data-open="${stEsc(k.id)}">Open full progress and plan</button><button class="ghost" type="button" data-kedit="${stEsc(k.id)}">Change name or picture</button></div></div>`;
-  })).join("") + `<button class="ghost" id="kidAdd" type="button">Add another child</button>`;
-  box.querySelectorAll("[data-open]").forEach(b => b.onclick = () => switchChild(b.dataset.open));
-  box.querySelectorAll("[data-share]").forEach(b => b.onclick = async () => {
-    const k = children().find(c => c.id === b.dataset.share) || { id: b.dataset.share }, text = weeklyNote(k);
-    try { if (navigator.share) { await navigator.share({ title: "This week in Mind the Gap 11+", text }); return; } } catch (e) { return; }
-    try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; } catch (e) { b.textContent = "Select the note and copy it"; }
-  });
+function renderKids() {   /* Parents -> Settings: each child's test date, plan and minutes; name and picture */
+  const box = $("sKids"); if (!box) return;
+  box.innerHTML = children().map(k => asChild(k.id, () => { const plan = store.get("plan") || {};
+    return `<div class="kidcard" data-k="${stEsc(k.id)}"><h3>${avatarHTML(k, "kidav")}${stEsc(k.name || "Child 1")}</h3><div style="display:grid;gap:10px">
+      <label>Test date <input type="date" data-f="date" value="${plan.testDate || ""}"></label>
+      <label>Plan <select data-f="plan"><option value="">Automatic, from results${planAuto() ? " (" + PLANS[planAuto()][0] + ")" : ""}</option>${Object.entries(PLANS).map(([key, v]) => `<option value="${key}" ${plan.group === key ? "selected" : ""}>${v[0]}</option>`).join("")}</select></label>
+      <label>Minutes a day <select data-f="mins">${[10, 15, 20, 30].map(m => `<option ${(plan.mins || 20) === m ? "selected" : ""}>${m}</option>`).join("")}</select></label>
+      <div class="row"><button class="ghost" type="button" data-kedit="${stEsc(k.id)}">Change name or picture</button><span class="muted small" data-kmsg></span></div></div></div>`; })).join("") + `<button class="ghost" id="kidAdd" type="button">Add another child</button>`;
+  box.querySelectorAll("[data-k]").forEach(card => card.querySelectorAll("[data-f]").forEach(el => el.onchange = () => asChild(card.dataset.k, () => {
+    const plan = store.get("plan") || {}, f = n => card.querySelector(`[data-f="${n}"]`).value;
+    store.set("plan", { ...plan, testDate: f("date") || null, mins: +f("mins"), group: f("plan") || null });
+    card.querySelector("[data-kmsg]").textContent = "Saved.";
+  })));
   $("kidAdd").onclick = () => welcome("form", { mode: "add", from: "parents" });
   box.querySelectorAll("[data-kedit]").forEach(b => b.onclick = () => welcome("form", { mode: "edit", id: b.dataset.kedit, from: "parents" }));
 }
-function renderProfile() {
-  const box = $("profBox"), kids = children(), me = kids.find(c => c.id === CHILD) || kids[0], plan = store.get("plan") || {};
+function renderProfile(into, parent) {   /* parent = { id }: shown inside Parents for that child */
+  const box = into || $("profBox"), kids = children(), me = kids.find(c => c.id === CHILD) || kids[0], plan = store.get("plan") || {};
   const lv = stDefaultLevel(), map = stMap(lv), res = profResults(), hist = getHistory(), { n } = streakDays();
   const week = hist.filter(h => h.at > Date.now() - 7 * 864e5), mins = Math.round(week.reduce((a, h) => a + (h.secs || 0), 0) / 60);
   const days = new Set(hist.map(h => dayKey(h.at))).size, due = dueReviews().length, missed = Object.keys(store.get("review") || {}).length;
   const ready = res.filter(r => r.total).slice(0, 3), readiness = ready.length ? Math.round(ready.reduce((a, r) => a + r.marks / r.total, 0) / ready.length * 100) : null;
   const tr = profSkillTrend(lv), d = t => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   box.innerHTML = `<div class="prof" style="display:grid;gap:12px">
-    ${kids.length > 1 ? `<div class="kids" role="group" aria-label="Choose a child">${kids.map(c => `<button type="button" class="ghost" data-kid="${stEsc(c.id)}" aria-pressed="${c.id === CHILD}">${avatarHTML(c, "kidav")}${stEsc(c.name || "Child 1")}</button>`).join("")}</div>` : ""}
-    <h2>My progress</h2>
-    <p class="muted">Year ${YEAR}${plan.testDate ? " · test on " + new Date(plan.testDate).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) + " (" + Math.max(0, Math.ceil((new Date(plan.testDate) - Date.now()) / (7 * 864e5))) + " weeks to go)" : ""}</p>
-    ${profPredict(res)}
+    ${kids.length > 1 && !parent ? `<div class="kids" role="group" aria-label="Choose a child">${kids.map(c => `<button type="button" class="ghost" data-kid="${stEsc(c.id)}" aria-pressed="${c.id === CHILD}">${avatarHTML(c, "kidav")}${stEsc(c.name || "Child 1")}</button>`).join("")}</div>` : ""}
+    ${parent ? "" : `<h2>${stEsc(progName())}</h2>`}
+    ${!parent && (() => { try { return Cloud.on && !Cloud.signedIn; } catch (e) { return false; } })() ? '<p class="muted small">Progress is kept on this device only. A parent can keep it safe in Parents → Account.</p>' : ""}
+    <p class="muted">${plan.testDate ? "Test on " + new Date(plan.testDate).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) + " (" + Math.max(0, Math.ceil((new Date(plan.testDate) - Date.now()) / (7 * 864e5))) + " weeks to go)" : ""}</p>
+    ${profPredict(res) || '<div class="pred"><span class="muted">Estimated CSSE score</span><span>Shows after the Initial assessment or a practice paper.</span></div>'}
     <div class="stats"><div class="stat"><b>${n}</b>day${n === 1 ? "" : "s"} in a row</div><div class="stat"><b>${mins}</b>minutes this week</div><div class="stat"><b>${days}</b>days practised</div><div class="stat"><b>${missed}</b>mistakes to review</div></div>
-    ${due ? `<button class="primary" id="profMistakes" type="button">Review my mistakes (${due} due)</button>` : ""}
+    ${due && !parent ? `<button class="primary" id="profMistakes" type="button">Review my mistakes (${due} due)</button>` : ""}
     <h3>Topic scores</h3>
     <p class="muted small">Every topic and part, from the Initial assessment and practice. Tap a square to practise it.</p>
     ${heatHTML(heatData())}${HEAT_LEGEND}
     <h3>This week's plan</h3>
     ${weekPlanHTML(weekPlan())}
     ${map ? `<details><summary><strong>Initial assessment results</strong></summary>` : ""}
-    ${map ? stMapHTML(map).replace(/<strong>([^<]+)<\/strong>/g, (m, nm) => { const sk = stSkills(lv).find(s => s.name === nm.replace(/&amp;/g, "&")); return m + (sk ? tr(sk.id) : ""); }) : `<p class="muted">No results yet. Do the Initial assessment to see your strong and weak skills.</p><button class="primary" id="profStart" type="button">Start the Initial assessment</button>`}
+    ${map ? stMapHTML(map).replace(/<strong>([^<]+)<\/strong>/g, (m, nm) => { const sk = stSkills(lv).find(s => s.name === nm.replace(/&amp;/g, "&")); return m + (sk ? tr(sk.id) : ""); }) : `<p class="muted">No results yet. Do the Initial assessment to see your strong and weak skills.</p>${parent ? "" : '<button class="primary" id="profStart" type="button">Start the Initial assessment</button>'}`}
     ${map ? "</details>" : ""}
     <h3>Results</h3>
     ${profTrendSVG(res)}
     ${res.length ? `<table><thead><tr><th>Date</th><th>Test</th><th>Score</th><th>Time</th><th></th></tr></thead><tbody>${res.slice(0, 30).map((r, i) => `<tr><td>${d(r.at)}</td><td>${stEsc(r.name)}</td><td>${r.marks} / ${r.total}${r.total ? " (" + Math.round(r.marks / r.total * 100) + "%)" : ""}</td><td>${r.secs ? fmtTime(r.secs) : ""}</td><td>${r.att ? `<button class="ghost" type="button" data-rev="${i}">Answers</button>` : ""}</td></tr>`).join("")}</tbody></table>` : `<p class="muted">No tests yet. Results from the Initial assessment, practice tests and mock tests appear here.</p>`}
-    <details><summary><strong>Settings for this child</strong> (username, picture, test date, plan, colours, text size)</summary>
-      <div style="display:grid;gap:10px;margin-top:10px">
-        <label>Username <input id="pfName" type="text" value="${stEsc(me.name || "")}" maxlength="20"></label><button class="ghost" id="pfLook" type="button">Picture, colours and text size</button>
-        <label>Test date <input id="pfDate" type="date" value="${plan.testDate || ""}"></label>
-        <label>Plan <select id="pfPlan"><option value="">Automatic, from results${planAuto() ? " (" + PLANS[planAuto()][0] + ")" : ""}</option>${Object.entries(PLANS).map(([k, v]) => `<option value="${k}" ${plan.group === k ? "selected" : ""}>${v[0]}</option>`).join("")}</select></label>
-        <label>Minutes a day <select id="pfMins">${[10, 15, 20, 30].map(m => `<option ${(plan.mins || 20) === m ? "selected" : ""}>${m}</option>`).join("")}</select></label>
-        <div class="row"><button class="primary" id="pfSave" type="button">Save</button><button class="ghost" id="pfAdd" type="button">Add another child</button></div>
-        <div id="pfTheme">${themeHTML()}</div>
-      </div></details></div>`;
+    </div>`;
   box.querySelectorAll("[data-kid]").forEach(b => b.onclick = () => switchChild(b.dataset.kid));
   box.querySelectorAll("[data-rev]").forEach(b => b.onclick = () => { const r = res[+b.dataset.rev]; ST.level = r.att.level; show("starterView"); stResult(r.att); });
   if (map) stWireMap(box);
-  box.querySelectorAll(".hcell[data-topic]").forEach(b => b.onclick = () => { topic = b.dataset.topic; type = b.dataset.type; level = AUTO; start(); });
-  const rtp = () => { $("pfTheme").innerHTML = themeHTML(); wireTheme($("pfTheme"), rtp); }; wireTheme($("pfTheme"), rtp);
-  const ps = $("profStart"); if (ps) ps.onclick = stOpen;
-  const pm = $("profMistakes"); if (pm) pm.onclick = () => startMistakes(dueReviews().map(r => ({ ...r.q })));
-  $("pfSave").onclick = () => {
-    const ks = children().slice(); let k = ks.find(c => c.id === CHILD); if (!k) { k = { id: CHILD, name: "" }; ks.unshift(k); }
-    k.name = $("pfName").value.trim(); store.set("children", ks);
-    store.set("plan", { ...plan, testDate: $("pfDate").value || null, mins: +$("pfMins").value, group: $("pfPlan").value || null });
-    renderProfile(); renderProfileBtn();
-  };
-  $("pfLook").onclick = openMe;
-  $("pfAdd").onclick = () => {
-    const nm = prompt("Child's name"); if (!nm || !nm.trim()) return;
-    const ks = children().slice(); if (!ks.some(c => c.id === CHILD)) ks.unshift({ id: CHILD, name: me.name || "" });
-    const id = "k" + Date.now().toString(36); ks.push({ id, name: nm.trim().slice(0, 30) }); store.set("children", ks); switchChild(id);
-  };
+  box.querySelectorAll(".hcell[data-topic]").forEach(b => b.onclick = parent && parent.id !== CHILD ? () => switchChild(parent.id) : () => { topic = b.dataset.topic; type = b.dataset.type; level = AUTO; start(); });
+  const ps = box.querySelector("#profStart"); if (ps) ps.onclick = stOpen;
+  const pm = box.querySelector("#profMistakes"); if (pm) pm.onclick = () => startMistakes(dueReviews().map(r => ({ ...r.q })));
 }
 
 
@@ -3849,7 +4157,7 @@ const Cloud = (() => {
   const U = (CFG.supabaseUrl || "").replace(/\/$/, ""), K = CFG.supabaseKey || "", on = !!(U && K);
   let ses = null; try { ses = JSON.parse(localStorage.getItem("mtg:session")); } catch (e) {}
   const keep = x => { ses = x; try { x ? localStorage.setItem("mtg:session", JSON.stringify(x)) : localStorage.removeItem("mtg:session"); } catch (e) {} };
-  const H = auth => ({ apikey: K, "Content-Type": "application/json", Authorization: "Bearer " + (auth && ses ? ses.access_token : K) });
+  const H = auth => ({ apikey: K, "Content-Type": "application/json", ...(auth && ses ? { Authorization: "Bearer " + ses.access_token } : {}) });   /* the new sb_publishable keys go in apikey only, never as a Bearer token */
   async function refresh() {
     if (!ses || !ses.refresh_token) return false;
     const r = await fetch(U + "/auth/v1/token?grant_type=refresh_token", { method: "POST", headers: H(false), body: JSON.stringify({ refresh_token: ses.refresh_token }) });
@@ -3919,8 +4227,38 @@ const Cloud = (() => {
   }
   function signOut() { keep(null); try { localStorage.removeItem("y4maths:cloudAccess"); } catch (e) {} }
   async function wipe() { const me = await who(); if (me) await api(`/rest/v1/family?user_id=eq.${me.uid}`, { method: "DELETE" }); signOut(); }
-  return { on, wipe, fromLink, who, sendLink, pull, push, bump, signOut, get email() { return ses && ses.email; }, get signedIn() { return !!ses; }, get uid() { return ses && ses.uid; } };
+  return { on, api, wipe, fromLink, who, sendLink, pull, push, bump, signOut, get email() { return ses && ses.email; }, get signedIn() { return !!ses; }, get uid() { return ses && ses.uid; } };
 })();
+/* ----- 30 Nov: every answer, every finished set and every report go to the database (tables attempts, sessions, feedback).
+   They wait on the device until they are sent, so nothing is lost when offline. Children are known only by the app's short id. ----- */
+const Log = (() => {
+  const QK = "mtg:outbox", empty = () => ({ attempts: [], sessions: [], feedback: [] });
+  const dev = (() => { let d = null; try { d = localStorage.getItem("mtg:device"); if (!d) { d = "d" + Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-4); localStorage.setItem("mtg:device", d); } } catch (e) { d = d || "d-nostorage"; } return d; })();
+  const load = () => { try { return { ...empty(), ...(JSON.parse(localStorage.getItem(QK)) || {}) }; } catch (e) { return empty(); } };
+  const save = o => { try { localStorage.setItem(QK, JSON.stringify(o)); } catch (e) {} };
+  let timer = null, busy = false;
+  function add(table, row) {
+    if (!Cloud.on || window.__CHECK) return;
+    const COLS = { attempts: ["question_id", "part", "mode", "paper", "answer", "correct", "try_no", "secs"], sessions: ["kind", "name", "marks", "total", "answered", "secs", "details"], feedback: ["kind", "question_id", "message", "screen"] };
+    const full = { device_id: dev, child_id: String(CHILD || "").slice(0, 40) }; COLS[table].forEach(c => { full[c] = row[c] === undefined ? null : row[c]; });   /* every row has the same keys, as the database needs for a batch */
+    const o = load(); o[table] = o[table].concat(full).slice(-3000); save(o);
+    clearTimeout(timer); timer = setTimeout(send, table === "feedback" ? 500 : 15000);
+  }
+  async function send() {
+    if (!Cloud.on || busy || navigator.onLine === false) return; busy = true;
+    try {
+      for (const t of ["attempts", "sessions", "feedback"]) {
+        const rows = load()[t].slice(0, 200); if (!rows.length) continue;
+        const r = await Cloud.api("/rest/v1/" + t, { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(rows) });
+        if (r.ok || r.status === 400 || r.status === 409) { const now = load(); now[t] = now[t].slice(rows.length); save(now); }   /* 400: a row the database refuses; drop it rather than retry for ever */
+        if (!r.ok) break;
+      }
+    } catch (e) {} finally { busy = false; }
+  }
+  addEventListener("online", () => send()); addEventListener("pagehide", () => send()); setTimeout(send, 5000);
+  return { add, send, device: dev };
+})();
+const logPart = q => String((q.skill && SKILL_NAME[q.skill]) || q.t || "").slice(0, 60);
 /* phone keyboard: when it covers the screen, switch to the compact layout above */
 (() => {
   const vv = window.visualViewport; if (!vv) return;
@@ -3947,11 +4285,11 @@ function welcome(step, o = {}) {
   const box = $("wcBox"), kids = namedKids();
   show("welcomeView", true);
   if (step === "intro") {
-    box.innerHTML = `<div class="wc"><h1>Mind the Gap 11+</h1><p class="lead">Maths practice for the CSSE 11+ test in Essex, for Year 5.</p>
+    box.innerHTML = `<div class="wc"><h1>Mind the Gap 11+</h1><p class="lead">Maths practice for the CSSE 11+ test in Essex.</p>
       <ul class="wcsteps sell">
         <li><b>It starts with a check.</b> Two short tests show what your child knows and what to work on.</li>
-        <li><b>Practice by topic.</b> Over 6000 questions in 8 topics. Every question shows how to work it out.</li>
-        <li><b>60 practice papers.</b> They follow the CSSE topics and question order, open one at a time and get harder.</li>
+        <li><b>Practice by topic.</b> Over 5000 questions in 8 topics. Every question shows how to work it out.</li>
+        <li><b>60+ practice papers.</b> They follow the CSSE topics and question order and get harder. Two are open from the start, and each paper passed opens one more.</li>
         <li><b>Mistakes get fixed.</b> After a paper, your child gets new questions like the ones they got wrong.</li>
         <li><b>Calm and clear.</b> No adverts and no prizes. Works on phones, tablets and computers.</li>
         <li><b>For the whole family.</b> A profile for each child, and a parents' area with progress and printing.</li>
@@ -4044,47 +4382,50 @@ const cloudAccess = () => { try { const a = JSON.parse(localStorage.getItem("y4m
 const hasFull = () => !PAYWALL || !!access() || !!cloudAccess();
 function sessionsToday() { const d = dayKey(Date.now()); return getHistory().filter(h => dayKey(h.at) === d && !h.mock).length; }
 async function sha256(t) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
-function renderPlan() {
+function renderPlan() {   /* 30 Nov: one short reason to sign in, then the plan; prices only once payments are on */
   const a = access(), box = $("pPlan"), d = t => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-  const card = (k, title, price, lines) => `<div class="kidcard"><h3>${title}</h3><p style="font-size:1.4rem;margin:0"><b>${price}</b></p><ul>${lines.map(l => `<li>${l}</li>`).join("")}</ul>
-    ${k ? `<button class="primary" type="button" data-buy="${k}">Choose</button>` : ""}</div>`;
-  box.innerHTML = `<div style="display:grid;gap:12px">
-    <p>${cloudAccess() ? `<b>Full access</b> until ${d(cloudAccess().until)} (${stEsc(cloudAccess().plan || "paid")}).` : a ? `<b>Full access</b> on this device since ${d(a.at)}${a.kind === "code" ? " (access code)" : ""}.` : PAYWALL ? "<b>Free plan</b> on this device." : "<b>Everything is free</b> while the app is being tested."}</p>
-    ${card("", "Free", "£0", ["Initial assessment A and B, with results for every topic", `Practice papers 1 and ${FREE.papers}`, `${FREE.sessionsPerDay} topic practice sessions a day`])}
-    ${card("monthly", "Monthly", "£6 a month", ["Everything in the app for one child", "All 60 practice papers and every topic", "Cancel any time"])}
-    ${card("oneoff", "Until the test", "£39 once", ["Everything in the app for one child", "Lasts until the end of September of the test year", "No subscription"])}
-    <p class="muted small">Brothers and sisters: each extra child is half price.</p>
-    <h3>Your account</h3><div id="acctBox"></div>
-    <p class="muted small"><a href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a> · we keep as little about children as we can, and never sell or share it.</p>
+  const inp = 'style="max-width:260px;font:inherit;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)"';
+  const status = cloudAccess() ? `Full access until ${d(cloudAccess().until)}.` : a ? `Full access on this device${a.kind === "code" ? " (access code)" : ""}.` : PAYWALL ? "Free plan." : "Everything is free while the app is being tested.";
+  const card = (k, title, price, line) => `<div class="kidcard"><h3>${title} · ${price}</h3><p class="muted small">${line}</p><button class="primary" type="button" data-buy="${k}">Choose</button></div>`;
+  box.innerHTML = `<div style="display:grid;gap:14px">
+    <h3>Save your child's progress</h3><div id="acctBox"></div>
+    <h3>Your plan</h3><p>${status}</p>
+    ${PAYWALL && !cloudAccess() && !a ? `<p class="muted small">Free: the starting check, Papers 1 and ${FREE.papers}, and ${FREE.sessionsPerDay} topic sessions a day.</p>
+      ${card("monthly", "Monthly", "£6 a month", "Everything for one child. Cancel any time.")}
+      ${card("oneoff", "One year", "£39", "Everything for one child for 12 months. One payment.")}
+      <p class="muted small">Each extra child is half price.</p>` : ""}
     <p class="muted" id="planMsg"></p>
-    <h3>Have an access code?</h3>
-    <div class="row"><input id="codeIn" type="text" autocomplete="off" autocapitalize="characters" placeholder="Access code" style="max-width:220px;font:inherit;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)"><button class="ghost" id="codeGo" type="button">Use code</button></div></div>`;
+    <details><summary>Have an access code?</summary><div class="row" style="margin-top:8px"><input id="codeIn" type="text" autocomplete="off" autocapitalize="characters" placeholder="Access code" ${inp}><button class="ghost" id="codeGo" type="button">Use code</button></div></details>
+    ${Cloud.on ? `<details><summary>Send us feedback</summary><div style="display:grid;gap:8px;margin-top:8px"><textarea id="fbText" rows="3" maxlength="1000" placeholder="What works well, what is confusing, what you would like added"></textarea><div class="row"><button class="ghost" id="fbSend" type="button">Send</button><span class="muted small" id="fbMsg"></span></div></div></details>` : ""}
+    <p class="muted small"><a href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a></p></div>`;
   box.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => {
     const url = PAY_LINKS[b.dataset.buy];
-    if (!url) { $("planMsg").textContent = PAYWALL ? "Payments are not set up yet." : "Payments are not switched on yet: everything is free for now."; return; }
-    if (Cloud.on && !Cloud.uid) { $("planMsg").textContent = "Sign in below first, so the payment is linked to your account on every device."; return; }
+    if (!url) { $("planMsg").textContent = "Payments are not set up yet."; return; }
+    if (Cloud.on && !Cloud.uid) { $("planMsg").textContent = "Please sign in above first, so the payment is linked to your account."; return; }
     location.href = url + (url.includes("?") ? "&" : "?") + "client_reference_id=" + encodeURIComponent(Cloud.uid || "") + (Cloud.email ? "&prefilled_email=" + encodeURIComponent(Cloud.email) : "");
   });
   const acc = $("acctBox");
-  if (acc) {
-    if (!Cloud.on) acc.innerHTML = '<p class="muted small">Parent accounts are not switched on yet, so progress is kept on this device only.</p>';
-    else if (Cloud.signedIn) {
-      acc.innerHTML = `<p>Signed in as <b>${stEsc(Cloud.email || "")}</b>. Progress for all your children is saved to your account and appears on any device where you sign in.</p><div class="row"><button class="ghost" id="acSync" type="button">Sync now</button><button class="ghost" id="acOut" type="button">Sign out</button><button class="ghost" id="acDel" type="button">Delete my saved data</button></div>`;
-      $("acDel").onclick = async () => { if (!confirm("Delete everything saved in your account? Progress on this device stays.")) return; await Cloud.wipe(); renderPlan(); };
-      $("acSync").onclick = async () => { $("acSync").textContent = "Syncing…"; await Cloud.pull(); $("acSync").textContent = "Synced"; };
-      $("acOut").onclick = () => { Cloud.signOut(); renderPlan(); };
-    } else {
-      acc.innerHTML = `<p class="muted small">Sign in to save progress to your account and use the app on more than one device. We email you a sign-in link: no password.</p>
-        <div class="row"><input id="acMail" type="email" autocomplete="email" placeholder="Parent's email" style="max-width:260px;font:inherit;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)"><button class="primary" id="acGo" type="button">Email me a link</button></div><p class="muted small" id="acMsg"></p>`;
-      $("acGo").onclick = async () => { const e = $("acMail").value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { $("acMsg").textContent = "Please enter an email address."; return; }
-        $("acMsg").textContent = (await Cloud.sendLink(e)) ? "Check your email and tap the link on this device." : "That didn't work. Please try again in a minute."; };
-    }
+  if (!Cloud.on) acc.innerHTML = '<p class="muted small">Progress is saved on this device only.</p>';
+  else if (Cloud.signedIn) {
+    acc.innerHTML = `<p>Signed in as <b>${stEsc(Cloud.email || "")}</b>. Progress is saved and shows on any device where you sign in.</p>
+      <div class="row"><button class="ghost" id="acSync" type="button">Sync now</button><button class="ghost" id="acOut" type="button">Sign out</button></div>
+      <details><summary class="muted small">Delete saved data</summary><button class="ghost danger" id="acDel" type="button" style="margin-top:8px">Delete everything saved in my account</button></details>`;
+    $("acDel").onclick = async () => { if (!confirm("Delete everything saved in your account? Progress on this device stays.")) return; await Cloud.wipe(); renderPlan(); };
+    $("acSync").onclick = async () => { $("acSync").textContent = "Syncing…"; await Cloud.pull(); $("acSync").textContent = "Synced"; };
+    $("acOut").onclick = () => { Cloud.signOut(); renderPlan(); };
+  } else {
+    acc.innerHTML = `<p>Right now progress is kept only in this browser. It is lost if the browser is cleared, and it does not show on another phone, tablet or computer.</p>
+      <p>Sign in to keep it safe and use the app on any device. There is no password: we email you a link.</p>
+      <div class="row"><input id="acMail" type="email" autocomplete="email" placeholder="Your email" ${inp}><button class="primary" id="acGo" type="button">Email me a link</button></div><p class="muted small" id="acMsg"></p>`;
+    $("acGo").onclick = async () => { const e = $("acMail").value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { $("acMsg").textContent = "Please enter an email address."; return; }
+      $("acMsg").textContent = (await Cloud.sendLink(e)) ? "Check your email and tap the link on this device." : "That did not work. Please try again in a minute."; };
   }
+  { const fs = $("fbSend"); if (fs) fs.onclick = () => { const t = $("fbText").value.trim(); if (!t) { $("fbText").focus(); return; } Log.add("feedback", { kind: "app", message: t.slice(0, 1000), screen: (innerWidth + "x" + innerHeight).slice(0, 40) }); $("fbText").value = ""; $("fbMsg").textContent = "Sent. Thank you."; }; }
   $("codeGo").onclick = async () => {
     const c = $("codeIn").value.trim().toUpperCase(); if (!c) return;
     let ok = false; try { ok = CODE_HASHES.includes(await sha256(c)); } catch (e) {}
     if (ok) { try { localStorage.setItem("y4maths:access", JSON.stringify({ kind: "code", at: Date.now() })); } catch (e) {} renderPlan(); }
-    else $("planMsg").textContent = "That code didn't work. Check the spelling and try again.";
+    else $("planMsg").textContent = "That code did not work. Check the spelling and try again.";
   };
 }
 /* ----- profile pictures: drawn characters (no emojis) or the child's own photo ----- */
@@ -4156,7 +4497,7 @@ function renderMeBtn() {   /* "My profile", with the child's picture once one is
 function openMe() {
   const k = meKid(), kids = children(), box = $("meBox");
   box.innerHTML = `<div style="display:grid;gap:14px">
-    <div class="mehead">${avatarHTML(k, "avatar big")}<div><h2 id="meTitle" style="margin:0">${k.name ? stEsc(k.name) : "My profile"}</h2><span class="muted small">Your name, picture and colours</span></div></div>
+    <div class="mehead">${avatarHTML(k, "avatar big")}<div><h2 id="meTitle" style="margin:0">${k.name ? stEsc(k.name) : "My profile"}</h2><span class="muted small">Your name, picture and colours</span></div><button class="ghost xclose" id="meClose" type="button" aria-label="Close" style="margin-left:auto;align-self:flex-start">✕</button></div>
     ${kids.length > 1 ? `<div><b>Not you? Switch to</b><div class="row" style="margin-top:8px">${kids.filter(c => c.id !== CHILD).map(c => `<button type="button" class="ghost" data-kid="${stEsc(c.id)}">${avatarHTML(c, "kidav")}${stEsc(c.name || "Child")}</button>`).join("")}</div></div>` : ""}
     <label>Name <input id="meName" type="text" maxlength="20" value="${stEsc(k.name || "")}" placeholder="e.g. MathsFox"></label>
     <div><b>Picture</b> <span class="muted small">swipe to see all 20</span>${avRowHTML(k.avatar)}</div>
@@ -4167,16 +4508,17 @@ function openMe() {
   $("meName").onchange = () => saveKid({ name: $("meName").value.trim().slice(0, 20) });
   const rt = () => { $("meTheme").innerHTML = themeHTML(); wireTheme($("meTheme"), rt); }; wireTheme($("meTheme"), rt);
   box.querySelectorAll("[data-kid]").forEach(b => b.onclick = () => startAs(b.dataset.kid));
-  $("meDone").onclick = () => { saveKid({ name: $("meName").value.trim().slice(0, 20) }); $("meDlg").close(); };
+  $("meDone").onclick = $("meClose").onclick = () => { saveKid({ name: $("meName").value.trim().slice(0, 20) }); $("meDlg").close(); };
   if (!$("meDlg").open) $("meDlg").showModal();
 }
 $("meBtn").onclick = openMe;
 renderMeBtn();
 function switchChild(id) { try { localStorage.setItem("y4maths:activeChild", JSON.stringify(id)); } catch (e) {} location.hash = "#profile"; location.reload(); }
-function renderProfileBtn() { $("profileBtn").textContent = "My progress"; }
+function progName() { const n = (meKid().name || "").trim(); return n ? n + (/s$/i.test(n) ? "'" : "'s") + " progress" : "My progress"; }   /* "Sam's progress" */
+function renderProfileBtn() { $("profileBtn").textContent = progName(); const t = document.querySelector("#progBtn2 span"); if (t) t.textContent = progName(); }
 $("profileBtn").onclick = () => { renderProfile(); show("profileView"); };
 $("progBtn2").onclick = () => $("profileBtn").click();
-$("profBack").onclick = () => show("home");
+$("profBack").onclick = () => show("home"); $("profClose").onclick = () => show("home");
 renderProfileBtn();
 if (location.hash === "#profile") setTimeout(() => { renderProfile(); show("profileView", true); }, 0);
 $("starterBtn").onclick = stOpen;
@@ -4195,6 +4537,15 @@ renderTopics(); renderSetup(); renderSuggest(); renderToday(); applySettings();
   if (location.hash === "#plans") return;
   if (!namedKids().length) welcome("intro");   /* otherwise the app opens as the child who used it last */
 })();
+</script>
+<script>/* check mode: open the question named in ?check=ID on its own */
+if (window.__CHECK) addEventListener("load", () => setTimeout(() => {
+  const id = new URLSearchParams(location.search).get("check"); if (!id || id === "none") return;
+  let q = QUESTIONS.find(x => x.id === id);
+  if (!q && /-R$/.test(id)) { const code = id.split("-")[0]; try { q = twinPaper(code).find(x => x.id === id); } catch (e) {} }
+  if (!q) { document.body.innerHTML = "<p style='padding:20px;font-family:sans-serif'>Question " + id + " not found.</p>"; return; }
+  newRun(false); run.mock = !!q.paper; addItems([q]); show("quiz"); renderQ();
+}, 50));
 </script>
 </body>
 </html>

@@ -1,0 +1,65 @@
+"""30 Nov 2026: fixes from the full question check (see the project doc "Question and paper check (30 Nov)").
+fix(list_of_questions, skill_names) changes the list in place and returns a count of what it did. Safe to run twice."""
+import re, collections
+
+DELETE = {  # regular-polygon angles are not in the CSSE course
+    "SK-ang-02c", "SK-ang-03c", "SK-ang-04c", "SK-ang-14c", "SK-ang-15c",
+    "SK-ang-B003b", "SK-ang-B004b", "SK-ang-B005b", "SK-ang-B013b",
+    "SK-ang-B006b", "SK-ang-B011c", "SK-ang-B012b", "SK-ang-B018c"}
+AN = re.compile(r"\ba (equilateral|octagonal|octagon|isosceles|hexagonal|obtuse|acute|right-angled isosceles)\b")
+
+def part_move(q):
+    """the right topic part for a question that sits in the wrong one, else None"""
+    t, sk = q.get("q", ""), q.get("skill")
+    if sk == "round" and re.search(r"[×÷]\s*(10|100|1000)\b", t) and not re.search(r"round|nearest", t, re.I): return "place"
+    if sk == "famt" and not re.search(r"\d/\d|fraction|half|quarter|third|tenths|fifths", t, re.I):
+        return "place" if re.search(r"\b(by|[×÷])\s*(10|100|1000)\b|___ = 0\.0|(10|100|1000) ?=", t) and not re.search(r"\d\.\d+ [×÷] \d\b", t) else "dec"
+    if sk == "dec" and re.fullmatch(r"(Divide|Multiply) [\d.]+ by (10|100|1000)\.?", t.strip()): return "place"
+    if sk == "count" and re.search(r"what fraction", t, re.I): return "famt"
+    if sk == "asn" and re.search(r"pentagon|triangle|rectangle|square is|is a square|right angles?|quadrilateral|hexagon|parallel", t, re.I) and not re.search(r"square number", t, re.I): return "shape"
+    if sk == "prime" and re.search(r"ring together|leave the bus station|repeats every", t): return "fact"
+    if sk == "unitc" and not re.search(r"£|\dp\b|cost|price|value|cheaper|better|per", t, re.I):
+        return "rates" if re.search(r"recipe|how long would|petrol|travel|last \d+|working at the same speed", t, re.I) else "ratio"
+    if sk == "ratio" and re.search(r"\brecipe\b|fruit salad", t, re.I): return "rates"
+    return None
+
+def fix(Q, NAME):
+    n = collections.Counter()
+    keep = [q for q in Q if q.get("id") not in DELETE]; n["deleted (regular-polygon angles)"] = len(Q) - len(keep); Q[:] = keep
+    for q in Q:
+        i, t = q.get("id", ""), q.get("q", "")
+        if q.get("paper"): pass
+        elif (q.get("yr") or 4) == 5 and q.get("skill"):
+            new = part_move(q)
+            if new and new != q["skill"] and new in NAME:
+                q["skill"] = new; q["k"] = q["t"] = q["tab"] = NAME[new]; n["moved to " + NAME[new]] += 1
+        # reflection answers that were also listed as wrong options
+        if q.get("wrong") and q.get("a") in q["wrong"]:
+            q["wrong"] = [w for w in q["wrong"] if w != q["a"]]; n["answer removed from wrong options"] += 1
+        # ages that add up to 156 gave a mum of 108
+        if i.startswith("SK-puz2-Y23"):
+            q["q"] = q["q"].replace("add up to 156", "add up to 52")
+            q.update({"SK-puz2-Y23a": dict(a="4", s="If Zoe is 1 part, Leo is 3 parts and Mum is 9 parts: 13 parts = 52, so 1 part = 4."),
+                      "SK-puz2-Y23b": dict(a="36", s="9 × 4 = 36."),
+                      "SK-puz2-Y23c": dict(a="67", s="Each person is 5 years older: 52 + 15 = 67.")}.get(i, {})); n["ages made realistic"] += 1
+        # a plan of a park does not measure kilometres
+        if re.search(r"On a plan of a park, 1 cm stands for \d+ km", t):
+            q["q"] = t.replace("On a plan of a park,", "On a map,").replace("apart on the plan", "apart on the map").replace("on the plan?", "on the map?"); n["plan of a park -> map"] += 1
+        # recipes: no eggs in risotto, and fruit salads instead of carrots, bananas and eggs together
+        if re.search(r"risotto[^.]*\band (\d+) eggs", t):
+            m = re.search(r"\band (\d+) eggs", t); k = max(1, int(m.group(1)) // 3)
+            q["q"] = t.replace(m.group(0), f"and {k} onion{'s' if k > 1 else ''}"); n["risotto without eggs"] += 1
+        if re.match(r"A recipe for \d+ people uses \d+ (carrots|bananas|eggs|oranges|mangoes|apples)", t):
+            sub = lambda x: re.sub(r"\bcarrots\b", "kiwis", re.sub(r"\beggs\b", "strawberries", x))
+            q["q"] = sub(t).replace("A recipe for", "A fruit salad for", 1); q["s"] = sub(q.get("s", "")).replace("the recipe is", "the fruit salad is")
+            if q.get("hint"): q["hint"] = sub(q["hint"])
+            n["fruit salad instead of odd recipe"] += 1
+        # small wording fixes
+        for f in ("q", "s", "hint"):
+            v = q.get(f)
+            if not v: continue
+            w = AN.sub(lambda m: "an " + m.group(1), v)
+            if i != "SK-puz2-U015a": w = re.sub(r"\bcookies\b", "biscuits", re.sub(r"\bcookie\b", "biscuit", w))
+            if w != v: q[f] = w; n["wording (a/an, cookie)"] += 1
+        if i == "SK-fact-U003a": q["hint"] = "Start at the largest two-digit number and work down until you reach a multiple."; n["hint no longer gives the answer"] += 1
+    return n

@@ -1,0 +1,119 @@
+"""Rebuild the 60 CSSE-style papers and their retakes (30 Nov 2026).
+Every paper keeps the CSSE question order (Q1 written arithmetic, Q2 fractions ... Q20 number puzzles). Each slot rotates
+between question families and stories, no part appears twice in any paper or retake, difficulty climbs from Paper 1 to
+Paper 60, marks are 52-57 (Paper 1: about 50) and every paper has at least 8 questions with a picture.
+Material: the current paper questions with their retake twins (whole questions, or mixed part by part where the parts stand
+on their own) and new questions from gen.py, which also makes each retake (same question types, new numbers)."""
+import random, statistics as S, copy
+from load import *
+import gen
+def gen_diff(p):
+    qt, a, w, pic = p; return diff(dict(q=qt, s=w, m=1))
+R = random.Random(30)
+B = paper_blocks()
+STEM_RE = {2: re.compile(r"^Work out the following\. Give each answer in its simplest form\.\n"), 5: re.compile(r"^Work out the following\. Give your answers as decimals\.\n"),
+           18: re.compile(r"^Is (it|each statement) always, sometimes or never true\?\n")}
+STEMS = {2: "Work out the following. Give each answer in its simplest form.", 5: "Work out the following. Give your answers as decimals.", 18: "Is it always, sometimes or never true?"}
+MIX = {2: (4, 4), 5: (2, 3), 6: (3, 3), 7: (2, 3), 16: (2, 3), 18: (3, 4), 20: (3, 3), 8: (2, 2), 10: (2, 3)}
+PICSLOTS = {9, 10, 11, 12, 13, 14, 15, 16, 17, 19}
+def visual(qtext, pic): return bool(pic) or " | " in qtext
+def body(text, s):
+    if s in STEM_RE: text = STEM_RE[s].sub("", text)
+    return re.sub(r"^[a-e]\) ", "", text)
+def ptsig(q):
+    t = q["q"]; m = re.match(r"^(.*)\n[a-e]\) (.*)$", t, re.S)
+    stem, part = (m.group(1), m.group(2)) if m else ("", re.sub(r"^[a-e]\) ", "", t))
+    keep = stem and not stem.startswith(("Work out the following", "Is it always", "Is each statement", "Look at this number machine")) and not re.match(r"^\d⁵ means", stem)
+    return re.sub(r"\s+", " ", part) + "|" + str(q.get("pic") or "") + "|" + str(q["a"]) + ("|" + stem if keep else "")
+# ----- existing material -----
+blocks = collections.defaultdict(list); parts = collections.defaultdict(list)
+for b in B:
+    s = b["slot"]
+    blocks[s].append(dict(parts=b["parts"], twins=b["twins"], same=b["same"], fam="old:" + family(b["parts"])[:120], d=S.mean(diff(p) for p in b["parts"]), rank=b["paper"] + S.mean(diff(p) for p in b["parts"]) / 10))
+    if s in MIX:
+        if all(re.match(r"^[a-e]\) ", STEM_RE[s].sub("", p["q"]) if s in STEM_RE else p["q"]) for p in b["parts"]):
+            for p, t, sm in zip(b["parts"], b["twins"], b["same"]):
+                if not DEP.search(p["q"]) and not sm: parts[s].append(dict(p=p, t=t, fam=" ".join(norm(body(p["q"], s)).split()[:5]), d=diff(p), rank=b["paper"] + diff(p) / 10))
+for s in blocks: blocks[s].sort(key=lambda u: u["rank"])   # the old papers already climb: use their place in the ladder
+for s in parts: parts[s].sort(key=lambda u: u["rank"])
+DT = {s: sorted(u["d"] for u in blocks[s]) for s in blocks}
+def dtarget(s, q): xs = DT[s]; return xs[min(len(xs) - 1, int(q * (len(xs) - 1)))]
+SPREAD = {s: max(.2, DT[s][int(.9 * (len(DT[s]) - 1))] - DT[s][int(.1 * (len(DT[s]) - 1))]) for s in DT}
+AVG = {s: S.mean(len(u["parts"]) for u in blocks[s]) for s in blocks}
+MK = [0]
+used = {}          # part -> last paper that used it; the same short part may come back only after 20 papers
+GAP = [20]; CUR = [0]; VIS = [0]
+def ok(sigs): return len(set(sigs)) == len(sigs) and all(CUR[0] - used.get(x, -999) >= GAP[0] for x in sigs)
+def mark(sigs):
+    for x in sigs: used[x] = CUR[0]
+# ----- choose -----
+recent = collections.defaultdict(list); count = collections.defaultdict(collections.Counter); precent = collections.defaultdict(list)
+papers = {}
+for n in range(1, 61):
+    t = (n - 1) / 59; qn = .04 + .9 * t; chosen = {}; CUR[0] = n; VIS[0] = 0; MK[0] = 0; TARGET = 51 if n == 1 else 54
+    for s in range(1, 21):
+        for gap in (30, 15, 5):
+            GAP[0] = gap
+            opts = []
+            L = len(blocks[s])
+            for i, u in enumerate(blocks[s]):
+                if u.get("taken"): continue
+                sg = [ptsig(p) for p in u["parts"]] + [ptsig(x) for x, sm in zip(u["twins"], u["same"]) if not sm]
+                if not ok(sg): continue
+                rep = len(u["parts"]) > 1 and len({" ".join(norm(re.sub(r"^(?:.*\n)?[a-e]\) ", "", p["q"], flags=re.S)).split()[:5]) for p in u["parts"]}) < len(u["parts"])
+                sc = -abs(i / max(1, L - 1) - qn) * 4 - (3 if rep else 0) - count[s][u["fam"]] * 1.5 - (3 if u["fam"] in recent[s][-5:] else 0) - (1.5 if any(u["same"]) else 0)
+                if s in PICSLOTS and any(visual(p["q"], p.get("pic")) for p in u["parts"]): sc += 6
+                opts.append((sc + R.random() * .5, "block", u, sg, any(visual(p["q"], p.get("pic")) for p in u["parts"])))
+            if s in MIX and parts[s]:
+                lo, hi = MIX[s]; k = R.randint(lo, hi); pp = parts[s]; Lp = len(pp)
+                cand = [x for x in pp if not x.get("taken") and x["fam"] not in precent[s][-10:] and ok([ptsig(x["p"]), ptsig(x["t"])])]
+                cand.sort(key=lambda x: abs(pp.index(x) / max(1, Lp - 1) - qn) + count[s][x["fam"]] * .2 + R.random() * .3)
+                pick, fams, sg = [], set(), []
+                for x in cand:
+                    if x["fam"] in fams: continue
+                    g2 = [ptsig(x["p"]), ptsig(x["t"])]
+                    if ok(sg + g2): pick.append(x); fams.add(x["fam"]); sg += g2
+                    if len(pick) == k: break
+                if len(pick) >= lo:
+                    pick.sort(key=lambda x: x["d"]); sc = .8 - sum(count[s][x["fam"]] for x in pick) * .25
+                    if s in PICSLOTS and any(visual(x["p"]["q"], x["p"].get("pic")) for x in pick): sc += 6
+                    opts.append((sc + R.random() * .5, "mix", pick, sg, any(visual(x["p"]["q"], x["p"].get("pic")) for x in pick)))
+            if s in gen.GEN_SLOTS:
+                best = None; bestv = None
+                for tries in range(30 if s == 18 else 8):
+                    fam, mk = gen.plan(s, R, t)
+                    for seed in range(80 if s == 18 else 20):
+                        st1, p1 = mk(random.Random(n * 1000 + s * 37 + seed + tries * 101)); st2, p2 = mk(random.Random(n * 1000 + s * 37 + seed + tries * 101 + 500))
+                        sg = [re.sub(r"\s+", " ", q) + f"|{p or ''}|{a}" + (f"|{st1}" if st1 and not st1.startswith(("Work out the following", "Is it always", "Look at this number machine")) and s not in (3,) else "") for q, a, w, p in p1] + [re.sub(r"\s+", " ", q) + f"|{p or ''}|{a}" + (f"|{st2}" if st2 and not st2.startswith(("Work out the following", "Is it always", "Look at this number machine")) and s not in (3,) else "") for q, a, w, p in p2]
+                        if ok(sg) and [st1] + [q + a for q, a, *_ in p1] != [st2] + [q + a for q, a, *_ in p2]: break
+                    else: continue
+                    dg = S.mean(gen_diff(x) for x in p1); sc = 1.0 - 3 * abs(dg - dtarget(s, qn)) / SPREAD[s] - count[s][fam] * .8 - (3 if fam in recent[s][-4:] else 0) + (6 if s in PICSLOTS and (any(p for *_, p in p1) or " | " in (st1 or "")) else 0)
+                    if best is None or sc > best[0]: best = (sc, fam, st1, p1, st2, p2, sg)
+                    isv = bool(any(p for *_, p in p1) or ' | ' in (st1 or ''))
+                    if isv and (bestv is None or sc > bestv[0]): bestv = (sc, fam, st1, p1, st2, p2, sg)
+                if best: opts.append((best[0] + R.random() * .5, "gen", best[1:6], best[6], bool(any(p for *_, p in best[3]) or " | " in (best[2] or ""))))
+                if bestv and bestv is not best: opts.append((bestv[0] + R.random() * .5, 'gen', bestv[1:6], bestv[6], True))
+            if opts: break
+        GAP[0] = 30
+        if not opts: print("EMPTY", n, s); continue
+        if s in PICSLOTS:   # every paper needs at least 8 questions with a picture or a table
+            left = len([x for x in PICSLOTS if x >= s])
+            if VIS[0] + left <= 8:
+                vo = [o for o in opts if o[4]]
+                if vo: opts = vo
+        need = TARGET - MK[0] - sum(AVG[x] for x in range(s + 1, 21))
+        def npart(o): return len(o[2]["parts"]) if o[1] == "block" else len(o[2]) if o[1] == "mix" else len(o[2][2])
+        opts = [(o[0] + .6 * need * npart(o) / 3,) + o[1:] for o in opts]
+        _, kind, u, sg, isvis = max(opts, key=lambda o: o[0]); mark(sg); VIS[0] += isvis
+        if kind == "block":
+            u["taken"] = True; recent[s].append(u["fam"]); count[s][u["fam"]] += 1
+            chosen[s] = dict(kind=kind, parts=u["parts"], twins=u["twins"], same=u["same"], fam=u["fam"]); MK[0] += sum(p.get("m", 1) for p in u["parts"])
+        elif kind == "mix":
+            for x in u: x["taken"] = True; count[s][x["fam"]] += 1; precent[s].append(x["fam"])
+            recent[s].append("mix"); chosen[s] = dict(kind=kind, parts=[x["p"] for x in u], twins=[x["t"] for x in u], same=[False] * len(u), fam="mix"); MK[0] += sum(x["p"].get("m", 1) for x in u)
+        else:
+            fam = u[0]; recent[s].append(fam); count[s][fam] += 1
+            chosen[s] = dict(kind=kind, gen=u, fam=fam); MK[0] += len(u[2])
+    papers[n] = chosen
+import pickle; pickle.dump(papers, open("papers2.pkl", "wb"))
+print("built", len(papers), collections.Counter(c["kind"] for ch in papers.values() for c in ch.values()))

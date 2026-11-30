@@ -133,7 +133,7 @@ function picMore(kind, rest) {
         T(lx, ly + 5, l, { f: 13, a: Math.cos(m) > .25 ? "start" : Math.cos(m) < -.25 ? "end" : "middle" }) + T(dx, dy + 5, isNaN(+d) ? "?" : d + "°", { f: 14, b: 1 });
       ang = a2;
     });
-    return `<svg viewBox="0 0 300 240" width="300" role="img" aria-label="Pie chart">${s}</svg>`;
+    return `<svg viewBox="-50 0 400 240" width="340" style="max-width:100%" role="img" aria-label="Pie chart">${s}</svg>`;   /* room for long labels on both sides */
   }
   if (kind === "angline") {
     /* angles on a straight line: each angle is a coloured sector with its label in the same colour (bigger and clearer, owner review 25 Nov) */

@@ -1,0 +1,11 @@
+import json, sys
+sys.path.insert(0, "/home/claude/fix"); from apply_fixes import grab_span
+PK = "/home/claude/pkg"
+NEWQ = json.load(open("new_papers.json")); NEWT = json.load(open("new_twins.json"))
+def edit(path, marker, fn):
+    t = open(path, encoding="utf-8").read(); i, j = grab_span(t, marker); obj = json.loads(t[i:j]); obj = fn(obj)
+    s = json.dumps(obj, ensure_ascii=False); s = __import__("re").sub(r"£(\d+)\.(\d)(?![\d])", r"£\1.\g<2>0", s); assert "</script" not in s.lower(); open(path, "w", encoding="utf-8").write(t[:i] + s + t[j:])
+def cem(Q):
+    keep = [q for q in Q if not q.get("paper")]; print("CEM_Q: kept", len(keep), "topic questions; old paper parts", len(Q) - len(keep), "-> new", len(NEWQ)); return keep + NEWQ
+edit(f"{PK}/app/source/questions-cem.js", "window.CEM_Q = ", cem)
+edit(f"{PK}/app/source/papers-retake.js", "window.CEM_TWIN = ", lambda T: NEWT)

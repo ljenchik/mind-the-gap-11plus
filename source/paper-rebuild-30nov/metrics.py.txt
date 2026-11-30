@@ -1,0 +1,29 @@
+import json, re, collections, itertools, statistics as S, sys
+Q = json.load(open(sys.argv[1])); T = json.load(open(sys.argv[2])) if len(sys.argv) > 2 else {}
+P = collections.defaultdict(list)
+for q in Q: P[int(q['paper'][2:])].append(q)
+def tpl(t):
+    last = t.split('\n')[-1]; t = last if re.match(r'^[a-e]\)', last) else t
+    t = re.sub(r'\d+(?:[.,/:]\d+)*', '#', t); t = re.sub(r'(?<!^)(?<![.?!] )\b[A-Z][a-z]+\b', 'N', t)
+    return re.sub(r'\s+', ' ', t).strip().lower()[:90]
+TP = {n: collections.Counter(tpl(q['q']) for q in v) for n, v in P.items()}
+def sim(a, b): return sum((TP[a] & TP[b]).values()) / max(1, sum(TP[a].values()))
+cons = [sim(n, n + 1) for n in range(1, 60)]
+print('next-paper frame overlap: mean %.2f, max %.2f' % (S.mean(cons), max(cons)))
+allp = [sim(a, b) for a, b in itertools.combinations(range(1, 61), 2)]
+print('any two papers: mean %.2f; pairs over 50%%: %d' % (S.mean(allp), sum(x > .5 for x in allp)))
+sig = collections.defaultdict(list)
+for q in Q: sig[(re.sub(r'\s+', ' ', q['q']), q.get('pic', ''), q['a'])].append(q['id'])
+for k, v in T.items():
+    for q in v:
+        if 'q' in q: sig[(re.sub(r'\s+', ' ', q['q']), q.get('pic', ''), q['a'])].append(q['id'])
+print('identical parts across all papers and retakes:', sum(len(v) - 1 for v in sig.values() if len(v) > 1))
+fam = collections.defaultdict(collections.Counter)
+for n, v in P.items():
+    g = collections.defaultdict(list)
+    for q in v: g[int(re.match(r'\d+', q['pq']).group(0))].append(q)
+    for s, ps in g.items(): fam[s][' ## '.join(tpl(x['q']) for x in sorted(ps, key=lambda x: x['pq']))[:200]] += 1
+print('most-used family per slot (out of 60):', {s: fam[s].most_common(1)[0][1] for s in sorted(fam)})
+print('distinct families per slot:', {s: len(fam[s]) for s in sorted(fam)})
+marks = [sum(q['m'] for q in P[n]) for n in range(1, 61)]; print('marks', min(marks), max(marks), marks[:10])
+same = sum(1 for v in T.values() for q in v if 'same' in q); print('retake parts reusing the original:', same)
