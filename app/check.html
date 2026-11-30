@@ -158,7 +158,7 @@ function frames() {
 function show() {
   counts(); const q = LIST[at];
   if (!q) { $("info").innerHTML = "<p>Nothing to show with these filters.</p>"; frames(); return; }
-  let opts = []; try { opts = [q.a, ...W.wrongAnswersFor(q)]; } catch (e) {}
+  let opts = []; try { const b = W.buildQuestion(q); opts = b.options && b.options.length ? [q.a, ...b.options.filter(o => W.norm(o) !== W.norm(q.a))] : [q.a, "(typed answer)"]; } catch (e) {}
   let hint = "", steps = "", work = ""; try { hint = W.hintFor(q); } catch (e) {} try { const hc = W.helpFor(q); if (hc) steps = W.helpSteps(hc, q); } catch (e) {} try { work = W.workDetails(q, false); } catch (e) { work = esc(q.s || ""); }
   const st = status(q), r = REV[q.id], w = warnOf(q);
   $("info").innerHTML = `
