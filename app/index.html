@@ -733,7 +733,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
       <div class="row"><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Parent PIN"><button class="primary" id="pinGo" type="button">Open</button></div>
     </div>
     <div id="parentArea" hidden>
-      <div class="chips" id="ptabs"><button type="button" class="chip" data-tab="kids" aria-pressed="true">Children</button><button type="button" class="chip" data-tab="plan" aria-pressed="false">Plan and access</button><button type="button" class="chip" data-tab="progress" aria-pressed="false">Practice log</button><button type="button" class="chip" data-tab="edit" aria-pressed="false">Questions</button><button type="button" class="chip" data-tab="setTest" aria-pressed="false">Tests</button><button type="button" class="chip" data-tab="reports" aria-pressed="false">Reported problems</button><button type="button" class="chip" data-tab="settings" aria-pressed="false">Settings</button></div>
+      <div class="chips" id="ptabs"><button type="button" class="chip" data-tab="kids" aria-pressed="true">Children</button><button type="button" class="chip" data-tab="plan" aria-pressed="false">Account</button><button type="button" class="chip" data-tab="progress" aria-pressed="false">Practice log</button><button type="button" class="chip" data-tab="edit" aria-pressed="false">Questions</button><button type="button" class="chip" data-tab="setTest" aria-pressed="false">Tests</button><button type="button" class="chip" data-tab="reports" aria-pressed="false">Reported problems</button><button type="button" class="chip" data-tab="settings" aria-pressed="false">Settings</button></div>
       <div id="pSettings" hidden></div>
       <div id="pPlan" hidden></div>
       <div id="pReports" hidden></div>
@@ -2417,7 +2417,7 @@ function linked(list) {
   return [...by.values()].flatMap(g => g.some(q => /your answer to|your (two|three|both) answers|your answers? (from|for)|answer to (part )?\(?[a-e]\)?\b|from part/i.test(q.q)) ? [g] : g.map(q => [q]));
 }
 /* the kind of a question: its part and its wording with the numbers and names taken out */
-const kindOf = q => { const ls = String(q.q).split(SPLIT)[0].split("\n").map(l => l.replace(/^[a-e]\) /, "").replace(/\d+(?:[.,:]\d+)?/g, "#").replace(/\b[A-Z][a-z]+\b/g, "N").replace(/\s+/g, " ").toLowerCase().slice(0, 36));
+const kindOf = q => { const ls = String(q.q).split(SPLIT)[0].split("\n").map(l => l.replace(/^[a-e]\) /, "").replace(/\d+(?:[.,:]\d+)?/g, "#").replace(/\b[A-Z][a-z]+\b/g, "N").replace(/\s+/g, " ").toLowerCase().replace(/\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|(?:thir|four|fif|six|seven|eigh|nine)teen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million)\b/g, "#").replace(/#(?:[\s-]*(?:and |a )?#)+/g, "#").slice(0, 36));   /* numbers in words count as numbers, so word-number questions are one kind */
   return (q.skill || q.t || "") + "|" + ls[0] + (ls.length > 1 ? "|" + ls[ls.length - 1] : ""); };
 const unletter = q => (/(^|\n)[a-e]\) /.test(q.q) ? { ...q, q: q.q.replace(/(^|\n)[a-e]\) /, "$1") } : q);
 const solo = groups => groups.map(g => (g.length > 1 ? g : g.map(unletter)));   /* a question shown on its own needs no "a)" */
@@ -2444,7 +2444,7 @@ function withLevel(lv, f) { const keep = level; level = lv; try { return f(); } 
 let FROM_SETUP = false;
 function start() {
   if (FROM_SETUP && YEAR === 5 && !PICKS.size) { $("setupNote").textContent = "Tap one or more topics above first."; return; }
-  if (!hasFull() && sessionsToday() >= FREE.sessionsPerDay) { $("setupNote").textContent = `That's ${FREE.sessionsPerDay} sessions today on the free plan. A parent can open everything in Parents → Plan and access.`; return; }
+  if (!hasFull() && sessionsToday() >= FREE.sessionsPerDay) { $("setupNote").textContent = `That's ${FREE.sessionsPerDay} sessions today on the free plan. A parent can open everything in Parents → Account.`; return; }
   TARGET = readCount();
   newRun(false);
   if (FROM_SETUP && YEAR === 5) { run.sks = pickedSkills(); if (PICKS.size > 1 || PARTS.size > 1) run.label = PARTS.size > 1 ? picksLabel(PARTS) : picksLabel(PICKS, Object.keys(MAIN).length); }
@@ -2714,11 +2714,8 @@ function answer(btn, choice) {
     fb.innerHTML = `<strong></strong><div class="sol"></div>`;
     fb.querySelector("strong").innerHTML = fracHTML("Not quite. " + (q.parts ? "The answers are " + q.parts.map((p, k) => "abcdef"[k] + ") " + p.a).join(", ") : "The answer is " + q.a.split(" · ").join(/order/i.test(q.q) ? ", " : " and ")) + ".");
     fb.querySelector(".sol").innerHTML = workDetails(q, false);
-    const hc = helpFor(q);
-    if (hc) {
-      fb.insertAdjacentHTML("beforeend", '<div class="helpline"><button type="button" class="ghost">Help card</button></div>');
-      fb.querySelector(".helpline button").onclick = e => { e.target.parentNode.outerHTML = `<div class="helpbox">${helpBack(hc)}</div>`; };
-    }
+    const hc = helpFor(q);   /* after two wrong answers: how to do it, without the whole help card */
+    if (hc) fb.insertAdjacentHTML("beforeend", `<div class="helpbox">${helpSteps(hc)}</div>`);
   }
   if (levelMsg) fb.insertAdjacentHTML("beforeend", `<span class="levelmsg">${levelMsg}</span>`);
   $("qscore").textContent = `${run.marks} ${run.marks === 1 ? "mark" : "marks"}`;
@@ -2841,6 +2838,29 @@ window.addEventListener("popstate", () => {
 });
 /* ---------- saved progress, edits and parent tools ---------- */
 if (window.CEM_Q) { const rp = new Set(window.CEM_REPLACE || []); for (let i = QUESTIONS.length - 1; i >= 0; i--) if (rp.has(QUESTIONS[i].paper)) QUESTIONS.splice(i, 1); QUESTIONS.push(...window.CEM_Q); }
+/* 29 Nov: Number topic. Writing in figures or words, largest and smallest numbers from digits and divisibility go to Number properties; largest take away smallest goes to Add and subtract */
+function sortNumberParts(QS, NAME) {
+  const FROM = new Set(["as", "md", "fact", "prime", "asn", "round", "pow", "puz1"]);
+  const big = /\b(largest|greatest|biggest)\b/i, small = /\b(smallest|least)\b/i;
+  const partOf = q => {
+    const t = String(q.q), sk = q.skill;
+    if (/digit/i.test(t) && big.test(t) && small.test(t) && /difference|take away|subtract|minus|−/i.test(t)) return "as";
+    if (/[×□]/.test(t) && sk === "puz1") return sk;
+    if (/digit/i.test(t) && (big.test(t) || small.test(t)) && /number/i.test(t) && !/prime|square|cube|multipl(y|ied|ication)|remainder|left over|difference|code|how many/i.test(t)) return "asn";
+    if (sk === "puz1") return sk;
+    if (/\bin (figures|words)\b/i.test(t)) return "asn";
+    if (/divisible|divided exactly|divide[sd]? exactly|digits add up|sum of (its|the) digits/i.test(t) || (/digit/i.test(t) && /multiple of/i.test(t) && /missing|□/.test(t))) return "asn";
+    return sk;
+  };
+  const sets = new Map();
+  QS.forEach(q => { if ((q.yr || 4) !== 5 || q.paper || !FROM.has(q.skill)) return; const k = q.set || q.id; if (!sets.has(k)) sets.set(k, []); sets.get(k).push(q); });
+  sets.forEach(g => {
+    const tied = g.some(q => /your answer to|your (two|three|both) answers|your answers? (from|for)|answer to (part )?\(?[a-e]\)?\b|from part|that number/i.test(q.q));   /* parts that need each other stay together */
+    const first = tied ? partOf(g.slice().sort((a, b) => String(a.id).localeCompare(String(b.id)))[0]) : null;
+    g.forEach(q => { const n = first || partOf(q); if (n !== q.skill && NAME[n]) { q.skill = n; q.k = q.t = q.tab = NAME[n]; } });
+  });
+}
+sortNumberParts(QUESTIONS, SKILL_NAME);
 const BASE = QUESTIONS.map(q => ({ ...q }));
 const EDITS = new Map();
 const TAB_NAMES = ["Number", "Add & Subtract", "Multiply & Divide", "Fractions", "Decimals", "Money & Time"];
@@ -3329,6 +3349,11 @@ function colLayout([kind, a, b]) {
   const lead = q.findIndex(x => x > 0);
   return `<span class="colmeth busstop" aria-label="Short division">${row("", q.map((x, i) => (i < lead ? "" : x)), "ans")}<span class="cmline"></span>${row(b + " )", cells)}</span>`;
 }
+function helpSteps(h) {   /* only the "How to do it" steps of a help card */
+  if (!h.steps) return `<span class="hintro">${fracHTML(h.intro)}</span>`;
+  const two = t => { const [a, ...all] = String(t).split("\n"), b = all.filter(x => x[0] !== "@"), pics = all.filter(x => x[0] === "@"); return fracHTML(a) + b.map(x => `<span class="hshow">${fracHTML(x)}</span>`).join("") + pics.map(x => `<span class="hpic">${drawPic(x.slice(1))}</span>`).join(""); };
+  return `<span class="hlabel">How to do it</span><span class="hsteps">${h.steps.map(t => `<span><span>${two(t)}</span></span>`).join("")}</span>`;
+}
 function helpBack(h) {
   if (h.steps) {
     const two = t => { const [a, ...all] = String(t).split("\n"), b = all.filter(x => x[0] !== "@"), pics = all.filter(x => x[0] === "@"); return fracHTML(a) + b.map(x => `<span class="hshow">${fracHTML(x)}</span>`).join("") + pics.map(x => `<span class="hpic">${drawPic(x.slice(1))}</span>`).join(""); };   /* the rule, then what it looks like on its own line */
@@ -3336,7 +3361,7 @@ function helpBack(h) {
       <span class="hwork">${e.lines.map(t => t[0] === "@" ? `<span class="hpic">${drawPic(t.slice(1))}</span>` : `<span>${fracHTML(t)}</span>`).join("")}</span><span class="hans"><b>Answer</b> ${fracHTML(e.a)}</span>`;
     const all = [h.ex, ...(h.more || [])];
     return `<span class="hlabel">How to do it</span><span class="hsteps">${h.steps.map(t => `<span><span>${two(t)}</span></span>`).join("")}</span>
-      ${all.map((e, i) => ex(e, all.length > 1 ? i + 1 : 0)).join("")}<span class="hwatch"><b>Watch out</b> ${fracHTML(h.watch)}</span>`;
+      ${all.map((e, i) => ex(e, all.length > 1 ? i + 1 : 0)).join("")}<span class="hwatch"><b>Note</b> ${fracHTML(h.watch)}</span>`;
   }
   return `<span class="hintro">${fracHTML(h.intro)}</span>${h.pic ? `<span class="hpic">${drawPic(h.pic)}</span>` : ""}<span class="hex">${h.examples.slice(0, 1).map(([q, a, p]) => `<span class="hq">${fracHTML(q)}</span><span class="ha">${fracHTML(a)}</span>${p ? `<span class="hpic">${drawPic(p)}</span>` : ""}`).join("")}</span>`;
 }
@@ -4281,36 +4306,39 @@ function sessionsToday() { const d = dayKey(Date.now()); return getHistory().fil
 async function sha256(t) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 function renderPlan() {
   const a = access(), box = $("pPlan"), d = t => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-  const card = (k, title, price, lines) => `<div class="kidcard"><h3>${title}</h3><p style="font-size:1.4rem;margin:0"><b>${price}</b></p><ul>${lines.map(l => `<li>${l}</li>`).join("")}</ul>
-    ${k ? `<button class="primary" type="button" data-buy="${k}">Choose</button>` : ""}</div>`;
-  box.innerHTML = `<div style="display:grid;gap:12px">
-    <p>${cloudAccess() ? `<b>Full access</b> until ${d(cloudAccess().until)} (${stEsc(cloudAccess().plan || "paid")}).` : a ? `<b>Full access</b> on this device since ${d(a.at)}${a.kind === "code" ? " (access code)" : ""}.` : PAYWALL ? "<b>Free plan</b> on this device." : "<b>Everything is free</b> while the app is being tested."}</p>
-    ${card("", "Free", "£0", ["Initial assessment A and B, with results for every topic", `Practice papers 1 and ${FREE.papers}`, `${FREE.sessionsPerDay} topic practice sessions a day`])}
-    ${card("monthly", "Monthly", "£6 a month", ["Everything in the app for one child", "All 60+ practice papers and every topic", "Cancel any time"])}
-    ${card("oneoff", "One year", "£39 a year", ["Everything in the app for one child", "Lasts 12 months from the day you pay", "One payment, no subscription"])}
-    <p class="muted small">Brothers and sisters: each extra child is half price.</p>
-    <h3>Your account</h3><div id="acctBox"></div>
-    <p class="muted small"><a href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a> · we keep as little about children as we can, and never sell or share it.</p>
+  const inp = 'style="max-width:260px;font:inherit;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)"';   /* 30 Nov: one short reason to sign in, then the plan; prices only once payments are on */
+  const status = cloudAccess() ? `Full access until ${d(cloudAccess().until)}.` : a ? `Full access on this device${a.kind === "code" ? " (access code)" : ""}.` : PAYWALL ? "Free plan." : "Everything is free while the app is being tested.";
+  const card = (k, title, price, line) => `<div class="kidcard"><h3>${title} · ${price}</h3><p class="muted small">${line}</p><button class="primary" type="button" data-buy="${k}">Choose</button></div>`;
+  box.innerHTML = `<div style="display:grid;gap:14px">
+    <h3>Save your child's progress</h3><div id="acctBox"></div>
+    <h3>Your plan</h3><p>${status}</p>
+    ${PAYWALL && !cloudAccess() && !a ? `<p class="muted small">Free: the starting check, Papers 1 and ${FREE.papers}, and ${FREE.sessionsPerDay} topic sessions a day.</p>
+      ${card("monthly", "Monthly", "£6 a month", "Everything for one child. Cancel any time.")}
+      ${card("oneoff", "One year", "£39", "Everything for one child for 12 months. One payment.")}
+      <p class="muted small">Each extra child is half price.</p>` : ""}
     <p class="muted" id="planMsg"></p>
-    <h3>Have an access code?</h3>
-    <div class="row"><input id="codeIn" type="text" autocomplete="off" autocapitalize="characters" placeholder="Access code" style="max-width:220px;font:inherit;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)"><button class="ghost" id="codeGo" type="button">Use code</button></div></div>`;
+    <details><summary>Have an access code?</summary><div class="row" style="margin-top:8px"><input id="codeIn" type="text" autocomplete="off" autocapitalize="characters" placeholder="Access code" ${inp}><button class="ghost" id="codeGo" type="button">Use code</button></div></details>
+    <p class="muted small"><a href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a></p></div>`;
   box.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => {
     const url = PAY_LINKS[b.dataset.buy];
-    if (!url) { $("planMsg").textContent = PAYWALL ? "Payments are not set up yet." : "Payments are not switched on yet: everything is free for now."; return; }
-    if (Cloud.on && !Cloud.uid) { $("planMsg").textContent = "Sign in below first, so the payment is linked to your account on every device."; return; }
+    if (!url) { $("planMsg").textContent = "Payments are not set up yet."; return; }
+    if (Cloud.on && !Cloud.uid) { $("planMsg").textContent = "Please sign in above first, so the payment is linked to your account."; return; }
     location.href = url + (url.includes("?") ? "&" : "?") + "client_reference_id=" + encodeURIComponent(Cloud.uid || "") + (Cloud.email ? "&prefilled_email=" + encodeURIComponent(Cloud.email) : "");
   });
   const acc = $("acctBox");
   if (acc) {
-    if (!Cloud.on) acc.innerHTML = '<p class="muted small">Parent accounts are not switched on yet, so progress is kept on this device only.</p>';
+    if (!Cloud.on) acc.innerHTML = '<p class="muted small">Progress is saved on this device only.</p>';
     else if (Cloud.signedIn) {
-      acc.innerHTML = `<p>Signed in as <b>${stEsc(Cloud.email || "")}</b>. Progress for all your children is saved to your account and appears on any device where you sign in.</p><div class="row"><button class="ghost" id="acSync" type="button">Sync now</button><button class="ghost" id="acOut" type="button">Sign out</button><button class="ghost" id="acDel" type="button">Delete my saved data</button></div>`;
+      acc.innerHTML = `<p>Signed in as <b>${stEsc(Cloud.email || "")}</b>. Progress is saved and shows on any device where you sign in.</p>
+      <div class="row"><button class="ghost" id="acSync" type="button">Sync now</button><button class="ghost" id="acOut" type="button">Sign out</button></div>
+      <details><summary class="muted small">Delete saved data</summary><button class="ghost danger" id="acDel" type="button" style="margin-top:8px">Delete everything saved in my account</button></details>`;
       $("acDel").onclick = async () => { if (!confirm("Delete everything saved in your account? Progress on this device stays.")) return; await Cloud.wipe(); renderPlan(); };
       $("acSync").onclick = async () => { $("acSync").textContent = "Syncing…"; await Cloud.pull(); $("acSync").textContent = "Synced"; };
       $("acOut").onclick = () => { Cloud.signOut(); renderPlan(); };
     } else {
-      acc.innerHTML = `<p class="muted small">Sign in to save progress to your account and use the app on more than one device. We email you a sign-in link: no password.</p>
-        <div class="row"><input id="acMail" type="email" autocomplete="email" placeholder="Parent's email" style="max-width:260px;font:inherit;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)"><button class="primary" id="acGo" type="button">Email me a link</button></div><p class="muted small" id="acMsg"></p>`;
+      acc.innerHTML = `<p>Right now progress is kept only in this browser. It is lost if the browser is cleared, and it does not show on another phone, tablet or computer.</p>
+        <p>Sign in to keep it safe and use the app on any device. There is no password: we email you a link.</p>
+        <div class="row"><input id="acMail" type="email" autocomplete="email" placeholder="Your email" ${inp}><button class="primary" id="acGo" type="button">Email me a link</button></div><p class="muted small" id="acMsg"></p>`;
       $("acGo").onclick = async () => { const e = $("acMail").value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { $("acMsg").textContent = "Please enter an email address."; return; }
         $("acMsg").textContent = (await Cloud.sendLink(e)) ? "Check your email and tap the link on this device." : "That didn't work. Please try again in a minute."; };
     }
