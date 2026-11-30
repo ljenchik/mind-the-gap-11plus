@@ -273,7 +273,7 @@ header.top { display: flex; align-items: center; justify-content: space-between;
 .feedback .sol { color: var(--ink); display: block; }
 .work summary { cursor: pointer; color: var(--accent); font-weight: 700; margin-top: 6px; }
 .workbody { margin-top: 6px; }
-.steps { margin: 6px 0 0; padding-left: 1.4em; } .steps li { margin: 3px 0; } .steps.also { margin-top: 8px; }
+.steps { margin: 6px 0 0; padding-left: 0; list-style: none; }   /* no 1. 2. (owner, 30 Nov) */ .steps li { margin: 3px 0; } .steps.also { margin-top: 8px; }
 .colmeth { display: inline-grid; font: 600 1.25rem/1.35 ui-monospace, Menlo, Consolas, monospace; margin: 4px 0 4px 1.6em; }
 .cmrow { display: flex; justify-content: flex-end; } .cmrow span { width: 1ch; text-align: center; } .cmrow i { font-style: normal; width: .6ch; text-align: center; }
 .cmrow.carry { font-size: .7em; color: var(--accent); min-height: 1em; } .cmrow.ans { color: var(--good); }
@@ -2386,6 +2386,16 @@ function resumePaper(p) {
   mockTick(); show("quiz"); renderQ();
 }
 
+/* later parts of a question (b, c, ...) show the picture of part a when they have none of their own (owner, 30 Nov) */
+function sharedPic(q) {
+  if (q.pic) return q.pic;
+  if (!/\n/.test(q.q)) return "";
+  const stem = q.q.split("\n")[0], same = x => x && x !== q && x.pic && x.q && /\n/.test(x.q) && x.q.split("\n")[0] === stem && (x.paper || "") === (q.paper || "") && (x.set || "") === (q.set || "") && /-R$/.test(x.id || "") === /-R$/.test(q.id || "");
+  let hit = (run && run.items || []).map(x => x.q).find(same);
+  if (!hit) hit = QUESTIONS.find(same);
+  if (!hit && q.paper && /-R$/.test(q.id || "")) { try { hit = twinPaper(q.paper).find(same); } catch (e) {} }
+  return hit && !/^machine/.test(hit.pic) ? hit.pic : "";   /* a machine picture shows part a's own input, so it is not shared */
+}
 function addItems(list) { list.forEach(q => run.items.push({ q, built: buildQuestion(q) })); }
 
 function newRun(fromMistakes) {
@@ -2601,7 +2611,7 @@ function renderQ0() {
   { /* topic and part of this question, e.g. "Fractions, decimals and percentages · Fraction of a number" */
     const sk = q.skill, main = sk && MAIN_OF[sk], part = sk && SKILL_NAME[sk];
     $("qtopic").innerHTML = run.paperName || run.mock || run.checkup || !main ? "" : `${stEsc(main)} <span>· ${stEsc(part)}</span>`; }
-  $("qpic").innerHTML = drawPic(q.pic); $("qpic").hidden = !q.pic;
+  { const pic = sharedPic(q); $("qpic").innerHTML = drawPic(pic); $("qpic").hidden = !pic; }
   const paper = paperHint(q); $("qpaper").textContent = paper; $("qpaper").hidden = !paper;
   const it = run.items[run.i]; run.shownAt = it.shownAt || (it.shownAt = Date.now());
   const box = $("options"); box.innerHTML = "";

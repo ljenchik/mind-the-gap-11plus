@@ -1,0 +1,78 @@
+"""Owner's Paper 1 review (30 Nov 2026): new reasoning question 9, harder tilted square for 13,
+a different mean question 17b, varied always/sometimes/never statements 18, and the same for the retake."""
+import json, sys
+sys.path.insert(0, "/home/claude/fix"); from apply_fixes import grab_span
+SRC = "Original CSSE-style practice paper 1 (rebuilt 30 Nov 2026), written for this app"
+def rec(id_, pq, q, a, s, skill, tab, pic=None, paper=True):
+    d = dict(a=a, s=s, k=tab, t=tab, tab=tab, m=1, wp=False, bp=tab, skill=skill, id=id_, q=q, yr=6, lv="Challenge", src=SRC)
+    d.update(paper="PT1", pq=pq.lstrip("0"))   # retakes need paper and pq too
+    if pic: d["pic"] = pic
+    return d
+ASN = "Is it always, sometimes or never true?\n"
+OPT = "     Always     Sometimes     Never"
+def paper_parts(R):   # R("id", ...) builder for original (paper=True) or twin
+    pass
+NEW = {
+ "09": [("a", "Amir, Beth and Cara have some sweets. Beth has 4 more than Amir. Cara has twice as many as Amir. Altogether they have 28 sweets.\na) How many sweets does Amir have?", "6", "Amir + (Amir + 4) + 2 × Amir = 28, so 4 × Amir = 24 and Amir has 6."),
+        ("b", "Amir, Beth and Cara have some sweets. Beth has 4 more than Amir. Cara has twice as many as Amir. Altogether they have 28 sweets.\nb) How many sweets does Cara have?", "12", "2 × 6 = 12."),
+        ("c", "Amir, Beth and Cara have some sweets. Beth has 4 more than Amir. Cara has twice as many as Amir. Altogether they have 28 sweets.\nc) Cara gives some sweets to Beth so that they both have the same number. How many does she give?", "1", "Beth has 10 and Cara has 12. Together 22, so each needs 11. Cara gives 1.")],
+ "13": [("a", "A(1, 2), B(2, 4) and C(4, 3) are three corners of a square.\na) What are the coordinates of the fourth corner, D?", "(3, 1)", "From B to C is 2 right and 1 down. Go the same way from A: 2 right and 1 down gives D(3, 1)."),
+        ("b", "A(1, 2), B(2, 4) and C(4, 3) are three corners of a square.\nb) The square is moved 2 squares left and 3 squares down. What are the new coordinates of C?", "(2, 0)", "Across: 4 − 2 = 2. Up: 3 − 3 = 0."),
+        ("c", "A(1, 2), B(2, 4) and C(4, 3) are three corners of a square.\nc) After the move, which corner of the square lies on the y-axis?", "B", "B moves to (0, 1). A point on the y-axis has an x-coordinate of 0.")],
+ "17b": ("The bar chart shows five children's scores in a quiz.\nb) Another child, Leo, also takes the quiz. The mean of all six scores is now 11. What was Leo's score?", "16", "6 × 11 = 66 in total. 66 − 50 = 16."),
+ "18": [("a", ASN + "a) The digits of a multiple of 6 add up to a multiple of 6." + OPT, "Sometimes", "60: the digits add to 6, but 12: the digits add to 3."),
+        ("b", ASN + "b) The sum of two odd numbers is odd." + OPT, "Never", "Odd + odd is always even: 3 + 5 = 8."),
+        ("c", ASN + "c) A square number is bigger than the number it is the square of." + OPT, "Sometimes", "3² = 9 is bigger than 3, but 1² = 1 is not bigger than 1."),
+        ("d", ASN + "d) A triangle can have two right angles." + OPT, "Never", "Two right angles already make 180°, which leaves nothing for the third angle.")],
+}
+TWIN = {
+ "09": [("a", "Dev, Ella and Finn have some marbles. Ella has 5 more than Dev. Finn has three times as many as Dev. Altogether they have 30 marbles.\na) How many marbles does Dev have?", "5", "Dev + (Dev + 5) + 3 × Dev = 30, so 5 × Dev = 25 and Dev has 5."),
+        ("b", "Dev, Ella and Finn have some marbles. Ella has 5 more than Dev. Finn has three times as many as Dev. Altogether they have 30 marbles.\nb) How many marbles does Finn have?", "15", "3 × 5 = 15."),
+        ("c", "Dev, Ella and Finn have some marbles. Ella has 5 more than Dev. Finn has three times as many as Dev. Altogether they have 30 marbles.\nc) Finn gives some marbles to Dev so that they both have the same number. How many does he give?", "5", "Dev has 5 and Finn has 15. Together 20, so each needs 10. Finn gives 5.")],
+ "13": [("a", "A(2, 1), B(4, 2) and C(3, 4) are three corners of a square.\na) What are the coordinates of the fourth corner, D?", "(1, 3)", "From B to C is 1 left and 2 up. Go the same way from A: 1 left and 2 up gives D(1, 3)."),
+        ("b", "A(2, 1), B(4, 2) and C(3, 4) are three corners of a square.\nb) The square is moved 3 squares left and 2 squares down. What are the new coordinates of C?", "(0, 2)", "Across: 3 − 3 = 0. Up: 4 − 2 = 2."),
+        ("c", "A(2, 1), B(4, 2) and C(3, 4) are three corners of a square.\nc) After the move, which corner of the square lies on the x-axis?", "B", "B moves to (1, 0). A point on the x-axis has a y-coordinate of 0.")],
+ "17b": ("The bar chart shows five children's scores in a quiz.\nb) Another child, Leo, also takes the quiz. The mean of all six scores is now 9. What was Leo's score?", "14", "6 × 9 = 54 in total. 54 − 40 = 14."),
+ "18": [("a", ASN + "a) The digits of a multiple of 9 add up to a multiple of 9." + OPT, "Always", "18: 1 + 8 = 9. 99: 9 + 9 = 18. This is the test for 9."),
+        ("b", ASN + "b) The sum of two even numbers is odd." + OPT, "Never", "Even + even is always even: 4 + 6 = 10."),
+        ("c", ASN + "c) Half of an even number is even." + OPT, "Sometimes", "Half of 8 is 4, which is even, but half of 6 is 3, which is odd."),
+        ("d", ASN + "d) A rectangle has four lines of symmetry." + OPT, "Sometimes", "A square is a rectangle with four lines of symmetry. Other rectangles have two.")],
+}
+META = {"09": ("puz2", "Logic puzzles"), "13": ("coord", "Coordinates and reflections"), "17": ("mean", "Averages"), "18": ("asn", "Number properties")}
+PIC = {"13a": "cgrid A:1,2 B:2,4 C:4,3", "13a-R": "cgrid A:2,1 B:4,2 C:3,4"}
+def build(spec, twin):
+    out = {}
+    for slot, v in spec.items():
+        sk, tab = META[slot[:2]]
+        if slot == "17b":
+            q, a, s = v; out["17b"] = dict(q=q, a=a, s=s); continue
+        for L, q, a, s in v:
+            pq = slot + L; idx = "PT1-" + pq + ("-R" if twin else "")
+            out[pq] = rec(idx, pq, q, a, s, sk, tab, PIC.get(pq + ("-R" if twin else "")), paper=not twin)
+    return out
+# note: single-digit slots use pq "9a", ids "PT1-09a"
+p = "/home/claude/pkg/app/source/questions-cem.js"; t = open(p).read(); i, j = grab_span(t, "window.CEM_Q = "); Q = json.loads(t[i:j])
+N = build(NEW, False); keepasn = {q["pq"]: q for q in Q if q.get("paper") == "PT1" and q["pq"].startswith("18")}
+out = []
+for q in Q:
+    if q.get("paper") == "PT1" and q["pq"][:2] in ("09", "13", "18"):
+        if q["pq"] in N: out.append(N.pop(q["pq"]))
+        continue
+    if q.get("paper") == "PT1" and q["pq"] == "17b": q = dict(q, **N.pop("17b"))
+    out.append(q)
+for k in sorted(N): out.append(N[k])   # parts that did not exist before
+assert not [k for k in N if k == "17b"]
+s = json.dumps(out, ensure_ascii=False); open(p, "w").write(t[:i] + s + t[j:])
+r = "/home/claude/pkg/app/source/papers-retake.js"; t = open(r).read(); i, j = grab_span(t, "window.CEM_TWIN = "); T = json.loads(t[i:j])
+W = build(TWIN, True); L = []
+for x in T["PT1"]:
+    pq = x["id"][4:].replace("-R", "")
+    if pq[:2] in ("09", "13", "18"):
+        if pq in W: L.append(W.pop(pq))
+        continue
+    if pq == "17b": x = dict(x, **W.pop("17b"))
+    L.append(x)
+for k in sorted(W): L.append(W[k])
+T["PT1"] = L
+s = json.dumps(T, ensure_ascii=False); open(r, "w").write(t[:i] + s + t[j:])
+print("paper parts", len([q for q in out if q.get("paper") == "PT1"]), "twins", len(L))

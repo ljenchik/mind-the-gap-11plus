@@ -153,14 +153,26 @@ function picMore(kind, rest) {
     return `<svg viewBox="0 0 340 168" width="340" role="img" aria-label="Angles on a straight line: ${esc(labs.join(", "))}">${sec}<line x1="16" y1="${oy}" x2="324" y2="${oy}" stroke="currentColor" stroke-width="2.5"/>${rays}<circle cx="${ox}" cy="${oy}" r="4" fill="currentColor"/>${txt}</svg>`;
   }
   if (kind === "tri") {
-    const [a, b, c] = arg.split(","), P = [[30, 150], [270, 150], [130, 26]], cols = ["#e03131", "#1971c2", "#2f9e44"];
-    const arc = (i, r0) => { const [x, y] = P[i], [ux, uy] = P[(i + 1) % 3], [vx, vy] = P[(i + 2) % 3];
-      const n = (dx, dy) => { const L = Math.hypot(dx, dy); return [dx / L, dy / L]; }, [p1, q1] = n(ux - x, uy - y), [p2, q2] = n(vx - x, vy - y);
-      const sw = (p1 * q2 - q1 * p2) > 0 ? 1 : 0, [mx, my] = n(p1 + p2, q1 + q2);
-      return { d: `M${x},${y} L${x + r0 * p1},${y + r0 * q1} A${r0},${r0} 0 0 ${sw} ${x + r0 * p2},${y + r0 * q2} Z`, lx: x + (r0 + 22) * mx, ly: y + (r0 + 22) * my }; };
+    /* triangle drawn to scale from its angles (owner, 30 Nov: angles marked better); unknown angles share what is left of 180° */
+    const L3 = arg.split(","), cols = ["#e03131", "#1971c2", "#2f9e44"];
+    const kn = L3.map(l => /^\s*\d+(\.\d+)?°\s*$/.test(l) ? parseFloat(l) : null), left = 180 - kn.reduce((t, v) => t + (v || 0), 0), unk = kn.filter(v => v === null).length;
+    let ang = kn.map(v => v === null ? (unk ? left / unk : 60) : v);
+    if (ang.some(v => !(v > 0)) || Math.abs(ang.reduce((t, v) => t + v, 0) - 180) > 1) ang = [55, 60, 65];
+    const rad = d => d * Math.PI / 180, A0 = rad(ang[0]), A1 = rad(ang[1]), d0 = Math.sin(A1) / Math.sin(A0 + A1);
+    let V = [[0, 0], [1, 0], [d0 * Math.cos(A0), -d0 * Math.sin(A0)]];
+    const xs = V.map(p => p[0]), ys = V.map(p => p[1]), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys), k = Math.min(250 / w, 140 / h);
+    const ox = (300 - w * k) / 2 - Math.min(...xs) * k, oy = 160;
+    const P = V.map(([x, y]) => [ox + x * k, oy + y * k]);
+    const n = (dx, dy) => { const L = Math.hypot(dx, dy); return [dx / L, dy / L]; };
     let g = `<path d="M${P[0]} L${P[1]} L${P[2]} Z" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linejoin="round"/>`;
-    [a, b, c].forEach((l, i) => { const A = arc(i, 34); g += `<path d="${A.d}" fill="${cols[i]}" fill-opacity=".2" stroke="${cols[i]}" stroke-width="2.5"/>` + T(A.lx, A.ly + 7, l, { f: 18, b: 1, c: cols[i] }); });
-    return `<svg viewBox="0 0 300 172" width="300" role="img" aria-label="Triangle with angles ${esc(a)}, ${esc(b)} and ${esc(c)}">${g}</svg>`;
+    L3.forEach((l, i) => {
+      const [x, y] = P[i], [ux, uy] = P[(i + 1) % 3], [vx, vy] = P[(i + 2) % 3], [p1, q1] = n(ux - x, uy - y), [p2, q2] = n(vx - x, vy - y);
+      const sw = (p1 * q2 - q1 * p2) > 0 ? 1 : 0, [mx, my] = n(p1 + p2, q1 + q2), r0 = ang[i] < 40 ? 34 : 26, big = ang[i] > 180 ? 1 : 0;
+      const dist = Math.min(78, r0 + 10 + 13 / Math.sin(rad(ang[i]) / 2) * .9);
+      g += `<path d="M${x},${y} L${x + r0 * p1},${y + r0 * q1} A${r0},${r0} 0 ${big} ${sw} ${x + r0 * p2},${y + r0 * q2} Z" fill="${cols[i]}" fill-opacity=".22" stroke="${cols[i]}" stroke-width="2.5"/>`
+        + T(x + dist * mx, y + dist * my + 6, l.trim(), { f: 17, b: 1, c: cols[i] });
+    });
+    return `<svg viewBox="0 0 300 172" width="300" style="max-width:100%" role="img" aria-label="Triangle with angles ${esc(L3.join(", "))}">${g}</svg>`;
   }
   if (kind === "sqpat") {
     /* sqpat dots 1,2,3  or  sqpat tiles 2,3,4 : square patterns, pattern n is size × size */
