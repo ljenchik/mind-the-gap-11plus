@@ -1341,6 +1341,10 @@ function buildQuestion(q) {   /* every option once only (owner, 1 Dec) */
     r.options.forEach(o => { const k = String(o).replace(/\s+/g, " ").trim(); const n = norm(k); if (!seen.has(k) && !seen.has("n:" + n)) { seen.add(k); seen.add("n:" + n); out.push(o); } });
     for (let k = 0; k < 8 && out.length < r.options.length; k++) numberDistractors(q.a, 6).forEach(w => { if (out.length < r.options.length && !seen.has("n:" + norm(w))) { seen.add("n:" + norm(w)); out.splice(Math.floor(Math.random() * (out.length + 1)), 0, w); } });
     r.options = out;
+    if (!r.listed) {   /* four options whenever the child chooses (owner, 1 Dec) */
+      for (let k = 0; k < 10 && r.options.length < 4; k++) numberDistractors(q.a, 6).forEach(w => { if (r.options.length < 4 && !r.options.some(o => norm(o) === norm(w))) r.options.splice(Math.floor(Math.random() * (r.options.length + 1)), 0, w); });
+      if (r.options.length > 4) { const right = r.options.find(o => o === q.a), rest = r.options.filter(o => o !== q.a).slice(0, 3); r.options = right ? shuffle([right, ...rest]) : r.options.slice(0, 4); }
+    }
   }
   return r;
 }
@@ -1354,13 +1358,13 @@ function paperTyped(q) {
 }
 function buildQuestionBase(q) {
   const parts = q.q.split(SPLIT).map(s => s.trim()).filter(Boolean);
-  if (parts.length >= 3 && parts.slice(1).includes(q.a)) return { text: parts[0], options: shuffle(parts.slice(1)) };
+  if (parts.length >= 3 && parts.slice(1).includes(q.a)) return { text: parts[0], options: shuffle(parts.slice(1)), listed: true };
   if (q.a.includes(" · ") && /in order/i.test(q.q) && q.q.includes("\n")) {
     const shown = q.q.split("\n").slice(1).join("   ").split(/\s{3,}/).filter(Boolean);
     const items = q.a.split(" · ");
     if (shown.length === items.length && [...shown].sort().join("|") === [...items].sort().join("|")) return { text: q.q.split("\n")[0], order: true, items: shown };
   }
-  const typed = q.typed === true || (TYPEABLE.test(q.a) && (q.paper ? !(q.wrong && q.wrong.length >= 3) && paperTyped(q) : Math.random() < TYPE_SHARE));   /* papers: more typed answers as the papers go on, unless the owner gave the options */
+  const typed = q.typed === true || (TYPEABLE.test(q.a) && !(q.optOrder && q.optOrder.length >= 3) && Math.random() < TYPE_SHARE);   /* a mix of typing and choosing, as before (owner, 1 Dec); the owner's options always show */
   if (!typed && Array.isArray(q.optOrder) && q.optOrder.length >= 3) return { text: q.q, typed: false, options: q.optOrder.slice() };   /* the owner's options, in the owner's order */   /* papers: the child writes the answer, as in the real test (owner, 1 Dec) */
   const ord = o => o.replace(/^(\d+)(st|nd|rd|th)$/, (m, k) => k + (k % 100 >= 10 && k % 100 <= 20 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" })[k % 10] || "th"));   /* 42nd, not 42st */
   { /* coordinates: wrong options are the easy slips (x and y swapped), not random numbers */
