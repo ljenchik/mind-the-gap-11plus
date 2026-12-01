@@ -183,6 +183,7 @@ header.top { display: flex; align-items: center; justify-content: space-between;
 #qmarks { color: var(--ink); }
 .quizfoot .navbtn { white-space: nowrap; }
 .quizfoot .total { margin-left: auto; color: var(--muted); font-weight: 600; }
+.quizfoot #quit { margin-left: auto; } .quizfoot #quit ~ .total { margin-left: 12px; }
 .quizfoot .total strong { color: var(--accent); }
 .paper { margin: 0; font-weight: 700; color: var(--accent); }
 .levels { align-items: center; }
@@ -195,6 +196,7 @@ header.top { display: flex; align-items: center; justify-content: space-between;
 .tile.on { border-color: var(--accent); }
 .arrowsep { color: var(--muted); font-weight: 700; }
 .options.long { grid-template-columns: 1fr; }
+@media (min-width: 700px) { .options.onerow { grid-template-columns: repeat(var(--n), 1fr); } }
 .opt .nw { white-space: nowrap; }
 .options.long .opt { text-align: left; padding: 12px 16px; white-space: pre-wrap; }
 .typed { display: grid; gap: 8px; }
@@ -258,6 +260,9 @@ header.top { display: flex; align-items: center; justify-content: space-between;
 .qtopic span { color: var(--muted); font-weight: 600; }
 .qtopic:empty { display: none; }
 .qhead { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
+.qhead > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }   /* one line, so the page does not jump (owner, 1 Dec) */
+.qhead #qtime { flex: none; }
+.quizfoot #quit { order: 5; } .quizfoot #pause { order: 6; } .quizfoot .total { order: 7; }
 .question { font-size: 1.25rem; font-weight: 700; white-space: pre-line; }
 .qpart { display: block; margin-top: .55em; padding: 6px 12px; border-left: 4px solid var(--accent); background: var(--bg); border-radius: 8px; }
 .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
@@ -323,7 +328,11 @@ header.top { display: flex; align-items: center; justify-content: space-between;
 .today-btn { display: grid; gap: 2px; width: 100%; text-align: left; background: var(--accent); color: #fff; border: 0; border-radius: 16px; padding: 16px 18px; margin-bottom: 12px; cursor: pointer; }
 .today-btn .t1 { font-family: var(--display); font-size: 1.35rem; font-weight: 700; }
 .today-btn .t2 { opacity: .9; font-size: .95rem; }
-.checkup-btn { display: grid; gap: 2px; width: 100%; text-align: left; background: #fff; color: var(--ink, #1d3a4a); border: 2px solid var(--accent); border-radius: 16px; padding: 14px 18px; margin-bottom: 12px; cursor: pointer; }
+.checkup-btn { display: grid; gap: 2px; width: 100%; text-align: left; background: var(--surface); color: var(--ink); border: 2px solid var(--accent); border-radius: 16px; padding: 14px 18px; margin-bottom: 12px; cursor: pointer; }
+#mistakesBtn { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; padding: 9px 14px; border-width: 1.5px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }   /* smaller, and readable on any theme (owner, 1 Dec) */
+#mistakesBtn[hidden] { display: none; }
+#mistakesBtn .t1 { font-size: 1rem; color: var(--accent); }
+#mistakesBtn .t2 { font-size: .85rem; color: var(--muted); opacity: 1; }
 .checkup-btn .t1 { font-family: var(--display); font-size: 1.2rem; font-weight: 700; }
 .checkup-btn .t2 { font-size: .92rem; opacity: .85; }
 .cumap { display: grid; gap: 8px; margin: 12px 0; }
@@ -607,6 +616,8 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
   .quizfoot #prev { min-height: 52px; }
   .quizfoot .ghost { padding: 10px 8px; font-size: .9rem; min-height: 44px; }
   .quizfoot #skip[hidden] + #quit { grid-column: 1 / -1; }
+  .quizfoot #pause[hidden] + #quit { grid-column: 1 / -1; } .quizfoot #quit { margin-left: 0; }
+  .qhead { font-size: .8rem; }
   .quizfoot .total { margin: 0; grid-column: 1 / -1; text-align: center; font-size: .9rem; }
   .count-row .muted { display: none; }
   .count-row label { flex: 1; }
@@ -1230,7 +1241,25 @@ function sensibleFor(q) {
   if (/^\d+(\.\d+)?%$/.test(a) && av <= 100 && !/increase|more than|rise|grew|profit/i.test(text)) return w => !/%$/.test(w) || (num(w) >= 0 && num(w) <= 100);
   return null;
 }
+/* wrong options from the usual mistakes, for fraction sums, "fraction of" and squares (owner, 1 Dec) */
+function mistakeOptions(q) {
+  const t = q.q.split("\n").pop(), a = String(q.a).trim(), gcd = (x, y) => y ? gcd(y, x % y) : Math.abs(x);
+  const fr = (n, d) => { if (d < 0) { n = -n; d = -d; } const g = gcd(n, d) || 1; n /= g; d /= g; return d === 1 ? String(n) : n + "/" + d; };
+  const val = s => { const m = String(s).match(/^(\d+)\/(\d+)$/); return m ? m[1] / m[2] : parseFloat(s); };
+  let c = [];
+  let m = t.match(/(\d+)\/(\d+) ([+−]) (\d+)\/(\d+)/);
+  if (m && /^\d+\/\d+$|^\d+$/.test(a)) { const [A, B, op, C, D] = [+m[1], +m[2], m[3], +m[4], +m[5]], L = B * D / gcd(B, D);
+    c = [fr(op === "+" ? A + C : Math.abs(A - C), op === "+" ? B + D : Math.abs(B - D) || B), fr(op === "+" ? A + C : Math.abs(A - C), Math.max(B, D)),
+         fr(op === "+" ? Math.abs(A * D - C * B) : A * D + C * B, B * D), fr(Math.round(val(a) * L) + 1, L), fr(Math.max(1, Math.round(val(a) * L) - 1), L)]; }
+  m = !c.length && !/than|more|greater|less|left|remain|rest|and|altogether/i.test(t) && (t.match(/\d+\/\d+ of/g) || []).length === 1 && t.match(/(\d+)\/(\d+) of (£?)(\d+)\??\.?$/);
+  if (m && /^£?\d+(\.\d+)?$/.test(a)) { const [A, B, P, N] = [+m[1], +m[2], m[3], +m[4]], one = N / B;
+    c = [one, one * (B - A), N / A, one * (A + 1), N - one * A].filter(x => Number.isInteger(x) && x > 0).map(x => P + x); }
+  m = !c.length && t.match(/(?:Work out|What is) (\d+)([²³])\s*[.?]?$/);
+  if (m) { const n = +m[1]; c = m[2] === "²" ? [n * 2, n * (n + 1), n * (n - 1), n + 2] : [n * 3, n * n, n * n * (n + 1)]; c = c.map(String); }
+  const seen = new Set([norm(a)]); return c.map(String).filter(x => { const k = norm(x); if (seen.has(k) || !(val(x) > 0)) return false; seen.add(k); return true; });
+}
 function wrongAnswersFor(q) {
+  { const mo = mistakeOptions(q); if (mo.length >= 3) return mo.slice(0, 3); }
   let res = wrongAnswersRaw(q).filter(w => norm(w) !== norm(q.a));   /* never 08 next to 8 */
   if (res.length < 3) for (let k = 0; k < 8 && res.length < 3; k++) numberDistractors(q.a, 6).forEach(w => { if (res.length < 3 && norm(w) !== norm(q.a) && !res.includes(w)) res.push(w); });
   const ctx = sensibleFor(q), zero = /^[£]?[1-9][\d.]*\D*$/.test(q.a) && !/[−-]/.test(q.q);   /* a count or amount above 0 never gets 0 as an option */
@@ -1303,7 +1332,17 @@ function timeFill(ans, list) {
   for (const d of [-5, 10, 60, -60, 15, -10, 5]) { if (list.length >= 4) break; const o = fmt(t0 + d); if (!list.includes(o) && !timeOk(o, ans)) list.push(o); }
   return list;
 }
-function buildQuestion(q) {
+function buildQuestion(q) {   /* every option once only (owner, 1 Dec) */
+  const r = buildQuestionBase(q);
+  if (r && r.options && r.options.length > 1) {
+    const seen = new Set(), out = [];
+    r.options.forEach(o => { const k = String(o).replace(/\s+/g, " ").trim(); const n = norm(k); if (!seen.has(k) && !seen.has("n:" + n)) { seen.add(k); seen.add("n:" + n); out.push(o); } });
+    for (let k = 0; k < 8 && out.length < r.options.length; k++) numberDistractors(q.a, 6).forEach(w => { if (out.length < r.options.length && !seen.has("n:" + norm(w))) { seen.add("n:" + norm(w)); out.splice(Math.floor(Math.random() * (out.length + 1)), 0, w); } });
+    r.options = out;
+  }
+  return r;
+}
+function buildQuestionBase(q) {
   const parts = q.q.split(SPLIT).map(s => s.trim()).filter(Boolean);
   if (parts.length >= 3 && parts.slice(1).includes(q.a)) return { text: parts[0], options: shuffle(parts.slice(1)) };
   if (q.a.includes(" · ") && /in order/i.test(q.q) && q.q.includes("\n")) {
@@ -1311,7 +1350,7 @@ function buildQuestion(q) {
     const items = q.a.split(" · ");
     if (shown.length === items.length && [...shown].sort().join("|") === [...items].sort().join("|")) return { text: q.q.split("\n")[0], order: true, items: shown };
   }
-  const typed = TYPEABLE.test(q.a) && Math.random() < TYPE_SHARE;
+  const typed = TYPEABLE.test(q.a) && (q.paper ? true : Math.random() < TYPE_SHARE);   /* papers: the child writes the answer, as in the real test (owner, 1 Dec) */
   const ord = o => o.replace(/^(\d+)(st|nd|rd|th)$/, (m, k) => k + (k % 100 >= 10 && k % 100 <= 20 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" })[k % 10] || "th"));   /* 42nd, not 42st */
   { /* coordinates: wrong options are the easy slips (x and y swapped), not random numbers */
     const cm = String(q.a).match(/^\((−?-?\d+), ?(−?-?\d+)\)$/);
@@ -1551,13 +1590,17 @@ function picPattern(kind) {
 /* coordinate grid: "cgrid A:-3,-1 B:-5,-5 C:-1,-2 poly" – axes through 0 labelled x (right end) and y (top end) */
 function picCgrid(args) {
   const pts = args.filter(a => a.includes(":")).map(a => { const [l, xy] = a.split(":"); const [x, y] = xy.split(",").map(Number); return { l, x, y }; });
-  const poly = args.includes("poly"), N = 6, u = 26, o = N * u + 30, W = 2 * o, X = x => o + x * u, Y = y => o - y * u;
+  /* the grid grows to fit every point (owner, 1 Dec: B(8, 6) was off the grid); points within ±6 keep the usual −6 to 6 grid */
+  const poly = args.includes("poly"), big = Math.max(0, ...pts.map(p => Math.max(Math.abs(p.x), Math.abs(p.y))));
+  const pos = pts.every(p => p.x >= 0 && p.y >= 0);
+  const lo = big <= 6 ? -6 : pos ? 0 : -(big + 1), hi = big <= 6 ? 6 : big + 1, span = hi - lo, u = Math.min(26, 312 / span), pad = 30;
+  const W = span * u + 2 * pad + 20, X = x => pad + (x - lo) * u, Y = y => pad + 10 + (hi - y) * u, N = hi;
   let g = "";
-  for (let i = -N; i <= N; i++) g += `<line x1="${X(i)}" y1="${Y(-N)}" x2="${X(i)}" y2="${Y(N)}" class="grid"/><line x1="${X(-N)}" y1="${Y(i)}" x2="${X(N)}" y2="${Y(i)}" class="grid"/>`;
+  for (let i = lo; i <= hi; i++) g += `<line x1="${X(i)}" y1="${Y(lo)}" x2="${X(i)}" y2="${Y(hi)}" class="grid"/><line x1="${X(lo)}" y1="${Y(i)}" x2="${X(hi)}" y2="${Y(i)}" class="grid"/>`;
   g += `<defs><marker id="cga" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>`;
-  g += `<line x1="${X(-N) - 10}" y1="${Y(0)}" x2="${X(N) + 16}" y2="${Y(0)}" stroke="currentColor" stroke-width="2.5" marker-end="url(#cga)"/><line x1="${X(0)}" y1="${Y(-N) + 10}" x2="${X(0)}" y2="${Y(N) - 16}" stroke="currentColor" stroke-width="2.5" marker-end="url(#cga)"/>`;
+  g += `<line x1="${X(lo) - (lo < 0 ? 10 : 0)}" y1="${Y(0)}" x2="${X(N) + 16}" y2="${Y(0)}" stroke="currentColor" stroke-width="2.5" marker-end="url(#cga)"/><line x1="${X(0)}" y1="${Y(lo) + (lo < 0 ? 10 : 0)}" x2="${X(0)}" y2="${Y(N) - 16}" stroke="currentColor" stroke-width="2.5" marker-end="url(#cga)"/>`;
   g += `<text x="${X(N) + 22}" y="${Y(0) + 6}" font-size="18" font-style="italic" font-weight="700" fill="currentColor">x</text><text x="${X(0) + 12}" y="${Y(N) - 6}" font-size="18" font-style="italic" font-weight="700" fill="currentColor">y</text>`;
-  for (let i = -N; i <= N; i++) if (i) g += `<text x="${X(i)}" y="${Y(0) + 17}" text-anchor="middle" font-size="12" fill="currentColor">${F(i)}</text><text x="${X(0) - 6}" y="${Y(i) + 4}" text-anchor="end" font-size="12" fill="currentColor">${F(i)}</text>`;
+  for (let i = lo; i <= hi; i++) if (i) g += `<text x="${X(i)}" y="${Y(0) + 17}" text-anchor="middle" font-size="12" fill="currentColor">${F(i)}</text><text x="${X(0) - 6}" y="${Y(i) + 4}" text-anchor="end" font-size="12" fill="currentColor">${F(i)}</text>`;
   g += `<text x="${X(0) - 6}" y="${Y(0) + 17}" text-anchor="end" font-size="12" fill="currentColor">0</text>`;
   if (poly && pts.length > 2) g += `<polygon points="${pts.map(p => X(p.x) + "," + Y(p.y)).join(" ")}" fill="var(--accent)" fill-opacity=".12" stroke="currentColor" stroke-width="2.5"/>`;
   pts.forEach(p => { const dx = p.x >= 0 ? 9 : -9, anc = p.x >= 0 ? "start" : "end", dy = p.y >= 0 ? -9 : 21; g += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="5" fill="currentColor"/><text x="${X(p.x) + dx}" y="${Y(p.y) + dy}" text-anchor="${anc}" font-size="17" font-weight="700" fill="currentColor" paint-order="stroke" stroke="var(--surface)" stroke-width="4">${p.l}</text>`; });
@@ -2619,7 +2662,7 @@ function renderQ0() {
   if (q.parts) {   /* several short questions on one page, each with its own answer box and one Check button */
     box.className = "typed multi"; $("qtext").innerHTML = ""; $("qseq").hidden = true;
     const old = it.multiVals || [];
-    box.innerHTML = q.parts.map((p, k) => `<div class="mpart"><label for="mp${k}">${"abcdef"[k]}) ${fracHTML(p.q)}</label><input id="mp${k}" type="text" autocomplete="off" inputmode="decimal" value="${stEsc(old[k] || "")}"${old.length && norm(old[k] || "") !== norm(p.a) ? ' class="wrong"' : ""}></div>`).join("") + `<input id="typedAnswer" type="hidden"><div class="row"><button class="primary" id="checkTyped" type="button">Check</button></div>`;
+    box.innerHTML = q.parts.map((p, k) => `<div class="mpart"><label for="mp${k}">${"abcdef"[k]}) ${fracHTML(p.q)}</label><input id="mp${k}" type="text" autocomplete="off" inputmode="decimal" value="${stEsc(old[k] || "")}"${old.length && norm(old[k] || "") !== norm(p.a) ? ' class="wrong"' : ""}></div>`).join("") + `<input id="typedAnswer" type="hidden"><div class="row"><button class="primary" id="checkTyped" type="button">Submit</button></div>`;
     const ins = [...box.querySelectorAll(".mpart input")];
     const go = () => {
       const v = ins.map(i => i.value.trim()), gap = ins.find(i => !i.value.trim());
@@ -2661,7 +2704,7 @@ function renderQ0() {
     const mode = /[a-z:\/ ]/i.test(core) ? "text" : "decimal";
     const fm = core.trim().match(/^(?:(\d+) )?(\d+)\/(\d+)$/);
     if (fm) {
-      box.innerHTML = `<label class="muted">Type your answer: top number, then bottom number</label><div class="row typed-row fracin">${fm[1] ? '<input id="fW" type="text" inputmode="numeric" aria-label="Whole number" class="fw">' : ""}<span class="fracbox"><input id="fN" type="text" inputmode="numeric" aria-label="Top number"><span class="fline"></span><input id="fD" type="text" inputmode="numeric" aria-label="Bottom number"></span><input id="typedAnswer" type="hidden"><button class="primary" id="checkTyped" type="button">Check</button></div>`;
+      box.innerHTML = `<label class="muted">Type your answer: top number, then bottom number</label><div class="row typed-row fracin">${fm[1] ? '<input id="fW" type="text" inputmode="numeric" aria-label="Whole number" class="fw">' : ""}<span class="fracbox"><input id="fN" type="text" inputmode="numeric" aria-label="Top number"><span class="fline"></span><input id="fD" type="text" inputmode="numeric" aria-label="Bottom number"></span><input id="typedAnswer" type="hidden"><button class="primary" id="checkTyped" type="button">Submit</button></div>`;
       const ins = [...box.querySelectorAll(".fracin input:not([type=hidden])")];
       ins.forEach((el, i) => {
         el.addEventListener("input", () => { el.value = el.value.replace(/[^0-9]/g, ""); });
@@ -2676,7 +2719,7 @@ function renderQ0() {
       ins[0].focus({ preventScroll: true });
       return;
     }
-    box.innerHTML = `<label for="typedAnswer" class="muted">Type your answer</label><div class="row typed-row">${pre ? `<span class="unit">${pre}</span>` : ""}<input id="typedAnswer" type="text" autocomplete="off" inputmode="${mode}">${suf ? `<span class="unit">${suf}</span>` : ""}<button class="primary" id="checkTyped" type="button">Check</button></div>`;
+    box.innerHTML = `<label for="typedAnswer" class="muted">Type your answer</label><div class="row typed-row">${pre ? `<span class="unit">${pre}</span>` : ""}<input id="typedAnswer" type="text" autocomplete="off" inputmode="${mode}">${suf ? `<span class="unit">${suf}</span>` : ""}<button class="primary" id="checkTyped" type="button">Submit</button></div>`;
     const inp = $("typedAnswer");
     const allowed = /^[IVXLC]+$/i.test(core) ? /[^ivxlc]/gi
       : /[ap]m$/i.test(core) ? /[^0-9:. apm]/gi
@@ -2691,6 +2734,7 @@ function renderQ0() {
     return;
   }
   box.className = "options" + (q.optCol || built.options.some(o => o.length > 14 || /\ba\)/.test(o)) ? " long" : "");
+  if (!box.classList.contains("long") && built.options.length >= 3 && built.options.length <= 5 && built.options.every(o => String(o).length <= 10)) { box.classList.add("onerow"); box.style.setProperty("--n", built.options.length); }   /* one row on a laptop (owner, 1 Dec) */
   built.options.forEach(o => {
     const b = document.createElement("button");
     b.type = "button"; b.className = "opt"; b.innerHTML = fracHTML(o); b.dataset.value = o;
@@ -4319,7 +4363,8 @@ const logPart = q => String((q.skill && SKILL_NAME[q.skill]) || q.t || "").slice
   let was = false, panel = null;
   const fit = () => { const r = document.documentElement.style; r.setProperty("--vvt", vv.offsetTop + "px"); r.setProperty("--vvh", vv.height + "px"); };
   const check = () => {
-    const a = typing(), on = !!a && vv.height < full() * 0.72;
+    const a = typing(), on = false;   /* compact keyboard layout switched off: it made questions jump (owner, 1 Dec) */
+    if (a && vv.height < full() * 0.72) setTimeout(() => { const r = a.getBoundingClientRect(); if (r.bottom > vv.height - 8 || r.top < 0) a.scrollIntoView({ block: "center" }); }, 80);
     fit();
     const p = on ? a.closest(".panel") : null;
     if (panel !== p) { if (panel) panel.classList.remove("kbpanel"); if (p) p.classList.add("kbpanel"); panel = p; }
@@ -4329,7 +4374,7 @@ const logPart = q => String((q.skill && SKILL_NAME[q.skill]) || q.t || "").slice
   };
   vv.addEventListener("resize", check); vv.addEventListener("scroll", fit);
   addEventListener("focusin", () => setTimeout(check, 50)); addEventListener("focusout", () => setTimeout(check, 50));
-  addEventListener("kbcheck", () => { check(); setTimeout(check, 120); setTimeout(() => { check(); if (!document.body.classList.contains("kb")) window.scrollTo(0, 0); }, 450); });
+  addEventListener("kbcheck", () => { check(); setTimeout(() => { const t = document.getElementById("qtext"); if (t && t.getBoundingClientRect().top < 0) window.scrollTo(0, 0); }, 120); });
 })();
 /* ----- welcome: set up children (name, picture, colours), and "who's practising?" ----- */
 const namedKids = () => children().filter(k => k.name);
