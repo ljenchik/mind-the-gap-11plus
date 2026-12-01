@@ -1344,6 +1344,14 @@ function buildQuestion(q) {   /* every option once only (owner, 1 Dec) */
   }
   return r;
 }
+/* papers get harder by asking for more typed answers (owner, 1 Dec): Papers 1–5 a quarter, 6–15 half, 16–30 three quarters, 31–60 all.
+   The same question is always typed or always multiple choice (decided from its id), in the paper and its retake. */
+function paperTyped(q) {
+  const n = parseInt(String(q.paper).replace(/\D/g, ""), 10) || 60, share = n <= 5 ? .25 : n <= 15 ? .5 : n <= 30 ? .75 : 1;
+  let h = 2166136261; String(q.id).replace(/-R$/, "").split("").forEach(c => { h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; });
+  h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; h = (h ^ (h >>> 13)) >>> 0;
+  return h / 4294967296 < share;
+}
 function buildQuestionBase(q) {
   const parts = q.q.split(SPLIT).map(s => s.trim()).filter(Boolean);
   if (parts.length >= 3 && parts.slice(1).includes(q.a)) return { text: parts[0], options: shuffle(parts.slice(1)) };
@@ -1352,7 +1360,7 @@ function buildQuestionBase(q) {
     const items = q.a.split(" · ");
     if (shown.length === items.length && [...shown].sort().join("|") === [...items].sort().join("|")) return { text: q.q.split("\n")[0], order: true, items: shown };
   }
-  const typed = q.typed === true || (TYPEABLE.test(q.a) && (q.paper ? !(q.wrong && q.wrong.length >= 3) : Math.random() < TYPE_SHARE));   /* papers are typed unless the owner gave the options */
+  const typed = q.typed === true || (TYPEABLE.test(q.a) && (q.paper ? !(q.wrong && q.wrong.length >= 3) && paperTyped(q) : Math.random() < TYPE_SHARE));   /* papers: more typed answers as the papers go on, unless the owner gave the options */
   if (!typed && Array.isArray(q.optOrder) && q.optOrder.length >= 3) return { text: q.q, typed: false, options: q.optOrder.slice() };   /* the owner's options, in the owner's order */   /* papers: the child writes the answer, as in the real test (owner, 1 Dec) */
   const ord = o => o.replace(/^(\d+)(st|nd|rd|th)$/, (m, k) => k + (k % 100 >= 10 && k % 100 <= 20 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" })[k % 10] || "th"));   /* 42nd, not 42st */
   { /* coordinates: wrong options are the easy slips (x and y swapped), not random numbers */
@@ -2430,6 +2438,9 @@ function mockTick() {
 }
 function resumePaper(p) {
   run = p.run; run.startedAt = Date.now() - (p.elapsed || 0); run.deadline = p.left ? Date.now() + p.left : 0;
+  /* a paper paused before an update gets today's questions and options; answers already given are kept (owner, 1 Dec) */
+  const twins = {}, fresh = id => { if (!/-R$/.test(id)) return QUESTIONS.find(x => x.id === id); const c = id.split("-")[0]; try { return (twins[c] = twins[c] || twinPaper(c)).find(x => x.id === id); } catch (e) { return null; } };
+  (run.items || []).forEach(it => { const f = it.q && fresh(it.q.id); if (f) { it.q = f; it.built = buildQuestion(f); } });
   mockTick(); show("quiz"); renderQ();
 }
 
