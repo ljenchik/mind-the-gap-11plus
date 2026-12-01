@@ -1,0 +1,20 @@
+"""Owner's own answer options for the Paper 1 retake (1 Dec 2026). Each list includes the right answer.
+Questions 36 and 37 are typed. Questions not listed stay typed, as in the rest of the papers."""
+import json, sys
+sys.path.insert(0, "/home/claude/fix"); from apply_fixes import grab_span
+OPTS = {2: ["4453", "4543", "4435", "4456"], 4: ["2/8", "2/5", "2/3", "2/6"], 6: ["18", "16", "20", "15"], 7: ["49", "14", "28", "70"],
+        13: ["7", "8", "10", "6"], 18: ["6", "9", "10", "12"], 22: ["£3.80", "£3.70", "£4.10", "£3.90"], 23: ["£5.50", "£4.40", "£4.50", "£5.40"],
+        24: ["£1.70", "£1.20", "£0.80", "£2.60"], 27: ["8", "9", "10", "11"], 28: ["27", "21", "24", "28"], 29: ["8", "6", "7", "10"],
+        33: ["18", "22", "24", "20"], 38: ["180", "190", "200", "175"], 43: ["8", "6", "7", "12"], 50: ["24", "25", "26", "36"]}
+TYPED = [36, 37]
+p = "/home/claude/pkg/app/source/papers-retake.js"; t = open(p).read(); i, j = grab_span(t, "window.CEM_TWIN = "); T = json.loads(t[i:j])
+L = T["PT1"]
+for n, opts in OPTS.items():
+    q = L[n - 1]; a = q["a"]
+    norm = lambda s: str(s).replace("£", "").rstrip("0").rstrip(".") if "." in str(s) else str(s).replace("£", "")
+    hit = [o for o in opts if norm(o) == norm(a)]
+    assert len(hit) == 1, (n, q["id"], a, opts)
+    q["wrong"] = [o for o in opts if norm(o) != norm(a)]; q["optOrder"] = opts
+    print(n, q["id"], a, "->", q["wrong"])
+for n in TYPED: L[n - 1].pop("wrong", None); L[n - 1]["typed"] = True; print(n, L[n - 1]["id"], "typed")
+open(p, "w").write(t[:i] + json.dumps(T, ensure_ascii=False) + t[j:])

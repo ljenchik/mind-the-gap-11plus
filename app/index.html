@@ -183,7 +183,7 @@ header.top { display: flex; align-items: center; justify-content: space-between;
 #qmarks { color: var(--ink); }
 .quizfoot .navbtn { white-space: nowrap; }
 .quizfoot .total { margin-left: auto; color: var(--muted); font-weight: 600; }
-.quizfoot #quit { margin-left: auto; } .quizfoot #quit ~ .total { margin-left: 12px; }
+.quizfoot #pause { margin-left: auto; } .quizfoot #pause[hidden] + #quit { margin-left: auto; } .quizfoot .total { margin-left: 12px; }
 .quizfoot .total strong { color: var(--accent); }
 .paper { margin: 0; font-weight: 700; color: var(--accent); }
 .levels { align-items: center; }
@@ -232,7 +232,8 @@ header.top { display: flex; align-items: center; justify-content: space-between;
 .prof p.muted:empty { display: none; }
 .qline.nums span { cursor: pointer; }
 #options button.chosen { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
-.feedback.kept { background: transparent; border: 1.5px dashed var(--line); color: var(--ink); font-weight: 600; }
+.feedback.kept { background: transparent; border: 1.5px dashed var(--line); color: var(--ink); font-weight: 600; display: block; }   /* a fraction in "Your answer" sits in the line (owner, 1 Dec) */
+.feedback.kept .frac { vertical-align: middle; margin: 0 2px; }
 @media (min-width: 641px) { #typedAnswer { flex: 0 1 11em; } .typed-row { justify-content: flex-start; } }
 .hlabel { display: block; margin: 12px 0 4px; font-size: .78rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
 .hsteps, .hwork { display: grid; gap: 6px; counter-reset: hs; }
@@ -262,7 +263,7 @@ header.top { display: flex; align-items: center; justify-content: space-between;
 .qhead { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
 .qhead > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }   /* one line, so the page does not jump (owner, 1 Dec) */
 .qhead #qtime { flex: none; }
-.quizfoot #quit { order: 5; } .quizfoot #pause { order: 6; } .quizfoot .total { order: 7; }
+.quizfoot #pause { order: 5; } .quizfoot #quit { order: 6; }   /* Pause, then Finish (owner, 1 Dec) */ .quizfoot .total { order: 7; }
 .question { font-size: 1.25rem; font-weight: 700; white-space: pre-line; }
 .qpart { display: block; margin-top: .55em; padding: 6px 12px; border-left: 4px solid var(--accent); background: var(--bg); border-radius: 8px; }
 .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
@@ -616,7 +617,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
   .quizfoot #prev { min-height: 52px; }
   .quizfoot .ghost { padding: 10px 8px; font-size: .9rem; min-height: 44px; }
   .quizfoot #skip[hidden] + #quit { grid-column: 1 / -1; }
-  .quizfoot #pause[hidden] + #quit { grid-column: 1 / -1; } .quizfoot #quit { margin-left: 0; }
+  .quizfoot #pause[hidden] + #quit { grid-column: 1 / -1; } .quizfoot #quit, .quizfoot #pause, .quizfoot #pause[hidden] + #quit { margin-left: 0; }
   .qhead { font-size: .8rem; }
   .quizfoot .total { margin: 0; grid-column: 1 / -1; text-align: center; font-size: .9rem; }
   .count-row .muted { display: none; }
@@ -710,7 +711,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <p class="paper" id="qpaper" hidden></p>
     <div class="options" id="options"></div>
     <div id="feedback" class="feedback" hidden></div>
-    <div class="row quizfoot"><button class="ghost navbtn" id="prev" type="button" hidden aria-label="Previous question">‹ Previous</button><button class="primary" id="next" type="button" hidden>Next</button><button class="ghost" id="skip" type="button" hidden>Next question</button><button class="ghost" id="pause" type="button" hidden>Pause</button><button class="ghost" id="quit" type="button">Stop and see score</button><span class="total">Total: <strong id="qscore"></strong></span></div>
+    <div class="row quizfoot"><button class="ghost navbtn" id="prev" type="button" hidden aria-label="Previous question">‹ Previous</button><button class="primary" id="next" type="button" hidden>Next</button><button class="ghost" id="skip" type="button" hidden>Next question</button><button class="ghost" id="pause" type="button" hidden>Pause</button><button class="ghost" id="quit" type="button">Finish</button><span class="total">Total: <strong id="qscore"></strong></span></div>
   </section>
 
   <section id="done" class="panel" hidden>
@@ -1259,6 +1260,7 @@ function mistakeOptions(q) {
   const seen = new Set([norm(a)]); return c.map(String).filter(x => { const k = norm(x); if (seen.has(k) || !(val(x) > 0)) return false; seen.add(k); return true; });
 }
 function wrongAnswersFor(q) {
+  if (Array.isArray(q.wrong) && q.wrong.length >= 3) return q.wrong.slice(0, 3);   /* options written by hand always win */
   { const mo = mistakeOptions(q); if (mo.length >= 3) return mo.slice(0, 3); }
   let res = wrongAnswersRaw(q).filter(w => norm(w) !== norm(q.a));   /* never 08 next to 8 */
   if (res.length < 3) for (let k = 0; k < 8 && res.length < 3; k++) numberDistractors(q.a, 6).forEach(w => { if (res.length < 3 && norm(w) !== norm(q.a) && !res.includes(w)) res.push(w); });
@@ -1350,7 +1352,8 @@ function buildQuestionBase(q) {
     const items = q.a.split(" · ");
     if (shown.length === items.length && [...shown].sort().join("|") === [...items].sort().join("|")) return { text: q.q.split("\n")[0], order: true, items: shown };
   }
-  const typed = TYPEABLE.test(q.a) && (q.paper ? true : Math.random() < TYPE_SHARE);   /* papers: the child writes the answer, as in the real test (owner, 1 Dec) */
+  const typed = q.typed === true || (TYPEABLE.test(q.a) && (q.paper ? !(q.wrong && q.wrong.length >= 3) : Math.random() < TYPE_SHARE));   /* papers are typed unless the owner gave the options */
+  if (!typed && Array.isArray(q.optOrder) && q.optOrder.length >= 3) return { text: q.q, typed: false, options: q.optOrder.slice() };   /* the owner's options, in the owner's order */   /* papers: the child writes the answer, as in the real test (owner, 1 Dec) */
   const ord = o => o.replace(/^(\d+)(st|nd|rd|th)$/, (m, k) => k + (k % 100 >= 10 && k % 100 <= 20 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" })[k % 10] || "th"));   /* 42nd, not 42st */
   { /* coordinates: wrong options are the easy slips (x and y swapped), not random numbers */
     const cm = String(q.a).match(/^\((−?-?\d+), ?(−?-?\d+)\)$/);
