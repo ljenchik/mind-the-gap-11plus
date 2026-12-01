@@ -1226,6 +1226,7 @@ function sensibleFor(q) {
     return w => !/°/.test(w) || (num(w) > 0 && num(w) <= max);
   }
   if (/\b(age|aged|ages|years old|how old|older|younger|born)\b/i.test(text) && /^\d+( years)?$/.test(a) && av < 110) return w => !(/^\d+( years)?$/.test(w)) || (num(w) > 0 && num(w) <= 110);
+  if (/how many/i.test(text) && /^\d+$/.test(a) && av >= 1 && av <= 30) return w => !/^\d+$/.test(w) || (num(w) >= 1 && num(w) <= Math.max(3 * av, av + 10));   /* no 80 glasses from one jug */
   if (/^\d+(\.\d+)?%$/.test(a) && av <= 100 && !/increase|more than|rise|grew|profit/i.test(text)) return w => !/%$/.test(w) || (num(w) >= 0 && num(w) <= 100);
   return null;
 }
@@ -1672,7 +1673,7 @@ function drawPic(spec) {
       <path d="M78,112 Q130,152 182,112" fill="none" stroke="${col}" stroke-width="2.5" marker-end="url(#eqa)"/>
       <text x="130" y="164" text-anchor="middle" font-size="18" font-weight="700" fill="${col}">${sym}${k}</text></svg>`;
   }
-  if (["venn", "pie", "angline", "tri", "rectfig", "dicenet", "symgrid", "spinner", "shapeq", "sqpat", "tilepat", "lshape", "travel", "journeys", "machine", "bars", "pyramid", "flow", "trisides", "ruler", "border", "cubes", "net", "linegraph"].includes(kind)) return picMore(kind, rest);
+  if (["venn", "pie", "angline", "tri", "rectfig", "dicenet", "symgrid", "spinner", "shapeq", "sqpat", "tilepat", "lshape", "travel", "journeys", "machine", "bars", "pyramid", "flow", "trisides", "ruler", "border", "cubes", "net", "linegraph", "jug"].includes(kind)) return picMore(kind, rest);
   if (kind === "helpfig") return helpFig(rest);
   if (kind === "pattern") return picPattern(rest[0]);
   if (kind === "cgrid") return picCgrid(rest);

@@ -1,0 +1,149 @@
+"""Owner, 30 Nov 22:38: bring back the original Paper 1 (easier, with its own retake) and use the harder rebuilt
+Paper 1 as a later paper. The rebuilt papers had reused 34 original Paper 1 parts; those slots get fresh questions."""
+import json, sys, re, random, collections
+sys.path.insert(0, "/home/claude/fix"); sys.path.insert(0, "/home/claude/rb")
+from apply_fixes import grab_span
+import gen, build2_names as BN
+NAME = BN.NAME
+SLOT_SKILL = {1: "as", 2: "frac", 3: "pow", 4: "order", 5: "dec", 6: "units", 7: "pct", 8: "ratio", 9: "puz2", 10: "seq", 11: "mach", 12: "ang", 13: "coord", 14: "round", 15: "chart", 16: "time", 17: "mean", 18: "asn", 19: "rect", 20: "puz1"}
+QP, TP = "/home/claude/pkg/app/source/questions-cem.js", "/home/claude/pkg/app/source/papers-retake.js"
+tq = open(QP).read(); qi, qj = grab_span(tq, "window.CEM_Q = "); Q = json.loads(tq[qi:qj])
+tt = open(TP).read(); ti, tj = grab_span(tt, "window.CEM_TWIN = "); T = json.loads(tt[ti:tj])
+ob = open("/home/claude/rb/questions-cem.before.js").read(); a, b = grab_span(ob, "window.CEM_Q = "); OLD = json.loads(ob[a:b])
+ot = open("/home/claude/rb/papers-retake.before.js").read(); a, b = grab_span(ot, "window.CEM_TWIN = "); OT = json.loads(ot[a:b])
+slot = lambda q: int(re.match(r"\d+", q["pq"]).group())
+tslot = lambda x: slot(x) if "pq" in x else int(re.match(r"PT\d+-(\d+)", x["same"]).group(1))
+body = lambda q: re.sub(r"\s+", " ", q["q"]) + "=" + str(q["a"])
+old1 = [q for q in OLD if q.get("paper") == "PT1"]; old1t = OT["PT1"]
+O1 = {body(q) for q in old1} | {body(x) for x in old1t}
+
+# 1) which later paper the harder Paper 1 replaces: the one in 40-60 most like it (so nothing is lost twice)
+frame = lambda q: re.sub(r"[\d½¼¾⅓⅔]+([./]\d+)?", "#", re.sub(r"(^|\n)[a-e]\) ", r"\1", q["q"]))[:70]
+cur1 = [q for q in Q if q.get("paper") == "PT1"]; F1 = {frame(q) for q in cur1}
+score = {n: len(F1 & {frame(q) for q in Q if q.get("paper") == f"PT{n}"}) for n in range(40, 61)}
+K = int(sys.argv[1]) if len(sys.argv) > 1 else max(score, key=lambda n: (score[n], n))
+print("harder Paper 1 replaces Paper", K, "(shared question frames:", score[K], ")")
+
+def move(q, n, twin=False):
+    q = dict(q); s = slot(q); L = q["pq"][-1]
+    q.update(id=f"PT{n}-{s:02d}{L}" + ("-R" if twin else ""), paper=f"PT{n}", pq=f"{s}{L}",
+             src=f"Original CSSE-style practice paper {n} (rebuilt 30 Nov 2026), written for this app")
+    return q
+
+# 2) fresh questions for the slots that reused original Paper 1 parts
+USED = {body(q) for q in Q} | {body(x) for v in T.values() for x in v if "q" in x}
+
+from fractions import Fraction as Fr
+def fmt_dec(x): return ("%.3f" % x).rstrip("0").rstrip(".")
+def slot1(r):
+    a = r.randint(1200, 8900); b = r.randint(45, 98)
+    while (a % 100) + b < 100: a = r.randint(1200, 8900)
+    c = r.randint(3100, 9800); d = r.randint(140, 890)
+    while c % 10 >= d % 10: d = r.randint(140, 890)
+    dv = r.choice([6, 7, 9, 6, 7]); qt = r.randint(110, 999 // dv); e = qt * dv
+    return None, [(f"{a} + {b} =", str(a + b), f"{a} + {b} = {a + b}.", None), (f"{c} − {d} =", str(c - d), f"{c} − {d} = {c - d}. Check: {c - d} + {d} = {c}.", None), (f"{e} ÷ {dv} =", str(qt), f"{dv} × {qt} = {e}.", None)]
+def slot4(r):
+    fr = [Fr(1, 2), Fr(1, 4), Fr(3, 4), Fr(1, 5), Fr(2, 5), Fr(3, 5), Fr(4, 5), Fr(1, 8), Fr(3, 8), Fr(5, 8), Fr(7, 8), Fr(1, 10), Fr(3, 10), Fr(7, 10), Fr(9, 10), Fr(1, 20), Fr(3, 20)]
+    while True:
+        fs = r.sample(fr, 2); ds = sorted(r.sample(range(5, 96), 3)); vals = [(f"{f.numerator}/{f.denominator}", float(f)) for f in fs] + [(fmt_dec(d / 100), d / 100) for d in ds]
+        if len({round(v, 4) for _, v in vals}) == 5 and min(abs(x[1] - y[1]) for i, x in enumerate(vals) for y in vals[i + 1:]) > .02: break
+    r.shuffle(vals); target = r.choice([(Fr(1, 2), "1/2"), (Fr(3, 4), "3/4"), (Fr(1, 4), "1/4")])
+    dist = sorted(vals, key=lambda v: abs(v[1] - float(target[0])))
+    if abs(abs(dist[0][1] - float(target[0])) - abs(dist[1][1] - float(target[0]))) < .01: return slot4(r)
+    names = [v[0] for v in vals]; opts = "     " + "     ".join(names)
+    stem = "Look at these five numbers: " + ", ".join(names[:-1]) + " and " + names[-1] + "."
+    asdec = "As decimals: " + ", ".join(f"{n} = {fmt_dec(v)}" for n, v in sorted(vals, key=lambda v: v[1])) + "."
+    return stem, [("Which is the smallest?" + opts, min(vals, key=lambda v: v[1])[0], asdec, None), ("Which is the largest?" + opts, max(vals, key=lambda v: v[1])[0], asdec, None),
+                  (f"Which is closest to {target[1]}?" + opts, dist[0][0], asdec + f" {target[1]} = {fmt_dec(float(target[0]))}, and {dist[0][0]} is the nearest.", None)]
+def slot8(r):
+    names = r.sample(["Sam", "Zoe", "Ali", "Mia", "Ben", "Isla", "Raj", "Ella"], 2); p, q = r.choice([(3, 2), (2, 3), (4, 1), (3, 1), (5, 3), (2, 5), (3, 4)]); k = r.randint(3, 9); tot = (p + q) * k
+    thing = r.choice(["stickers", "marbles", "sweets", "stamps", "cards"])
+    ppl = r.choice([(4, 6), (4, 10), (6, 9), (2, 5), (8, 12)]); g = r.choice([100, 120, 150, 200, 240, 300]); g = g - g % ppl[0] if g % ppl[0] else g
+    ing = r.choice(["flour", "sugar", "butter", "oats"])
+    return None, [(f"{names[0]} and {names[1]} share {tot} {thing} in the ratio {p} : {q}. How many {thing} does {names[0]} get?", str(p * k), f"{p} + {q} = {p + q} parts. {tot} ÷ {p + q} = {k} a part. {names[0]} gets {p} × {k} = {p * k}.", None),
+                  (f"A recipe for {ppl[0]} people uses {g} g of {ing}. How much {ing} is needed for {ppl[1]} people?", f"{g * ppl[1] // ppl[0]} g", f"{g} ÷ {ppl[0]} = {g // ppl[0]} g for one person. {g // ppl[0]} × {ppl[1]} = {g * ppl[1] // ppl[0]} g.", None)]
+EXTRA = {1: slot1, 4: slot4, 8: slot8}
+def fresh(n, s, seed0):
+    t = (n - 1) / 59
+    for seed in range(seed0, seed0 + 400):
+        if s in EXTRA: make = EXTRA[s]
+        elif s not in gen.GEN_SLOTS: break
+        else: fam, make = gen.plan(s, random.Random(seed * 101 + s), t)
+        try: st1, p1 = make(random.Random(seed * 7 + 1)); st2, p2 = make(random.Random(seed * 7 + 2))
+        except Exception: continue
+        if len(p1) != len(p2): continue
+        k1 = [(st1 + "\n" if st1 else "") + p[0] + "=" + str(p[1]) for p in p1] + [(st2 + "\n" if st2 else "") + p[0] + "=" + str(p[1]) for p in p2]
+        if any(re.sub(r"\s+", " ", re.sub(r"(^|\n)", r"\1", x)) in USED for x in k1) or p1 == p2: continue
+        out, tw = [], []
+        for i, (pa, pb) in enumerate(zip(p1, p2)):
+            L = "abcde"[i]
+            for st, p, lst, tw_ in ((st1, pa, out, False), (st2, pb, tw, True)):
+                qt, an, w, pic = p; sk = SLOT_SKILL[s]
+                if s == 2 and re.search(r"[×÷]", qt): sk = "fmd"
+                if s == 7 and re.search(r"costs|price|VAT|sofa|ticket", qt): sk = "money"
+                r = dict(a=an, s=w, k=NAME[sk], t=NAME[sk], tab=NAME[sk], m=1, wp=False, bp=NAME[sk], skill=sk, q=(st + "\n" if st else "") + (qt if s == 1 else f"{L}) {qt}"),
+                         id=f"PT{n}-{s:02d}{L}" + ("-R" if tw_ else ""), paper=f"PT{n}", pq=f"{s}{L}", yr=6, lv="Challenge",
+                         src=f"Original CSSE-style practice paper {n} (rebuilt 30 Nov 2026), written for this app")
+                if pic: r["pic"] = pic
+                lst.append(r)
+        for r in out + tw: USED.add(body(r))
+        return out, tw
+    # slots without a generator (1, 4, 8): an unused original paper question of the same slot, with its retake
+    taken = {body(q) for q in Q} | {body(x) for v in T.values() for x in v if "q" in x}
+    for m in sorted(range(2, 61), key=lambda m: abs(m - n)):
+        blk = sorted([q for q in OLD if q.get("paper") == f"PT{m}" and slot(q) == s], key=lambda q: q["pq"])
+        twb = [x for x in OT.get(f"PT{m}", []) if "q" in x and slot(x) == s]
+        if not blk or len(twb) != len(blk) or any(body(q) in taken or body(q) in O1 for q in blk + twb): continue
+        out = [move(q, n) for q in blk]; tw = [move(x, n, True) for x in sorted(twb, key=lambda q: q["pq"])]
+        for r in out + tw: USED.add(body(r))
+        return out, tw
+    raise SystemExit(f"nothing left for paper {n} slot {s}")
+hits = collections.defaultdict(set)
+for q in Q:
+    if q.get("paper") and q["paper"] != "PT1" and body(q) in O1: hits[q["paper"]].add(slot(q))
+for k, v in T.items():
+    if k != "PT1":
+        for x in v:
+            if "q" in x and body(x) in O1 and not x.get("same"): hits[k].add(slot(x))
+hits.pop(f"PT{K}", None)
+print("slots to refresh:", {k: sorted(v) for k, v in hits.items()})
+repl = {}
+for k, ss in hits.items():
+    n = int(k[2:])
+    for s in ss: repl[(k, s)] = fresh(n, s, 1000 * n + 10 * s)
+
+# 3) put it together, keeping each paper in question order
+cur1t = T["PT1"]
+newQ, newT = [], {}
+for q in Q:
+    p = q.get("paper")
+    if not p: newQ.append(q); continue
+    if p == "PT1" or p == f"PT{K}": continue
+    if (p, slot(q)) in repl: continue
+    newQ.append(q)
+for (p, s), (out, tw) in repl.items(): newQ += out
+newQ += [move(q, K) for q in cur1]
+o1 = []
+for q in old1:
+    q = dict(q); q.update(paper="PT1"); o1.append(q)
+newQ += o1
+for k, v in T.items():
+    if k in ("PT1", f"PT{K}"): continue
+    keep = [x for x in v if (k, tslot(x)) not in repl]
+    newT[k] = keep + [x for (p, s), (out, tw) in repl.items() if p == k for x in tw]
+newT[f"PT{K}"] = [move(x, K, True) for x in cur1t]
+newT["PT1"] = [dict(x, paper="PT1", id=f"PT1-{slot(x):02d}{x['pq'][-1]}-R") for x in old1t]
+order = lambda q: (int(q["paper"][2:]) if q.get("paper") else 0, slot(q) if q.get("paper") else 0, q.get("pq", "")[-1:] if q.get("paper") else "")
+paper_q = sorted([q for q in newQ if q.get("paper")], key=order); topic_q = [q for q in newQ if not q.get("paper")]
+newQ = topic_q + paper_q
+for k in newT:
+    newT[k].sort(key=lambda x: (tslot(x), (x.get("pq") or x["same"])[-1]))
+for n in range(1, 61):
+    a, b = [q for q in newQ if q.get("paper") == f"PT{n}"], newT.get(f"PT{n}", [])
+    assert len(a) == len(b), (n, len(a), len(b))
+    ia = [q["id"] for q in a]; ib = [x.get("same") or x["id"][:-2] for x in b]
+    assert ia == ib, (n, ia[:5], ib[:5])
+money = lambda x: re.sub(r"£(\d+)\.(\d)(?![\d])", r"£\1.\g<2>0", x)
+open(QP, "w").write(tq[:qi] + money(json.dumps(newQ, ensure_ascii=False)) + tq[qj:])
+open(TP, "w").write(tt[:ti] + money(json.dumps(newT, ensure_ascii=False)) + tt[tj:])
+print("papers", len({q["paper"] for q in newQ if q.get("paper")}), "Paper 1 marks", sum(q.get("m", 1) for q in o1), f"Paper {K} marks", sum(q.get("m", 1) for q in cur1))
