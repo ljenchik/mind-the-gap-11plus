@@ -1,0 +1,25 @@
+"""Owner's second look at the Paper 2 retake (2 Dec 2026, 20:29)."""
+import json, sys, string
+sys.path.insert(0, "/home/claude/fix"); from apply_fixes import grab_span
+ABC = "Letters and their numbers: " + ", ".join(f"{c} = {i}" for i, c in enumerate(string.ascii_uppercase, 1)) + "."
+OWN = {29: ["7", "36", "39", "14"], 30: ["20", "22.5", "4", "16"], 49: ["60 cm²", "34 cm²", "48 cm²", "24 cm²"], 52: ["12", "18", "36", "20"]}
+def word_sol(x):
+    import re
+    w = re.search(r"value of the word ([A-Z]+)\?", x["q"]).group(1); vals = [ord(c) - 64 for c in w]
+    x["s"] = ABC + "\n" + w + " = " + " + ".join(f"{c} {v}" for c, v in zip(w, vals)).replace(" ", " ", 0) + f" = {sum(vals)}."
+    x["s"] = ABC + "\n" + w + " = " + " + ".join(str(v) for v in vals) + f" = {sum(vals)}."
+    assert str(sum(vals)) == x["a"], (w, x["a"])
+rp = "/home/claude/pkg/app/source/papers-retake.js"; t = open(rp).read(); i, j = grab_span(t, "window.CEM_TWIN = "); T = json.loads(t[i:j]); L = T["PT2"]
+for n, own in OWN.items():
+    x = L[n - 1]; assert x["a"] in own, (n, x["a"]); x["wrong"] = [o for o in own if o != x["a"]]; x["optOrder"] = own; x.pop("typed", None)
+L[31]["pic"] = "clock 12:20"
+assert "b) It must be ready at 21:00." in L[41]["q"]; L[41]["q"] = L[41]["q"].replace("b) It must be ready at 21:00.", "b) The 3.5 kg chicken in part a) must be ready at 21:00.")
+word_sol(L[52])
+open(rp, "w").write(t[:i] + json.dumps(T, ensure_ascii=False) + t[j:])
+qp = "/home/claude/pkg/app/source/questions-cem.js"; t = open(qp).read(); i, j = grab_span(t, "window.CEM_Q = "); Q = json.loads(t[i:j])
+for q in Q:
+    if q.get("paper") == "PT2" and q["pq"] == "16b": q["q"] = q["q"].replace("b) It must be ready at 21:00.", "b) The 4 kg chicken in part a) must be ready at 21:00.")
+    if q.get("paper") == "PT2" and q["pq"] == "20c": word_sol(q)
+    if q.get("paper") == "PT2" and q["pq"] == "12b" and not q.get("pic"): q["pic"] = "clock 12:35"
+open(qp, "w").write(t[:i] + json.dumps(Q, ensure_ascii=False) + t[j:])
+print(L[52]["s"][-60:], "|", [q["q"][-80:] for q in Q if q.get("paper") == "PT2" and q["pq"] in ("16b", "12b")])
