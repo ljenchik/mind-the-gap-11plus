@@ -1,0 +1,50 @@
+"""Owner's Today's practice review (2 Dec 2026, 22:19)."""
+import json, re, sys
+sys.path.insert(0, "/home/claude/fix"); from apply_fixes import grab_span
+def primes(n):
+    out, d = [], 2
+    while n > 1:
+        while n % d == 0: out.append(d); n //= d
+        d += 1
+    return out
+SQ = " A square number is a number times itself: 1, 4, 9, 16, 25, 36, 49, 64, 81."
+PR = " A prime number has exactly two factors, 1 and itself: 2, 3, 5, 7, 11, 13 and so on."
+stats = {"value": 0, "chart": 0, "noah": 0, "prime": 0, "sets": 0}
+def fix_list(L, data_only=False):
+    out = []
+    for q in L:
+        if not isinstance(q, dict) or "q" not in q: out.append(q); continue
+        if re.search(r"Give the value of the \d in [\d.]+\.?$", q["q"]) and not q.get("paper"): stats["value"] += 1; continue   # removed: did not make sense
+        if "brothers and sisters do the children have altogether" in q["q"] and (q.get("pic") or "").startswith("chart"):
+            bars = [(int(k), int(v)) for k, v in re.findall(r"(\d+)=(\d+)", q["pic"])]
+            cand = [sum(v for _, v in bars), sum(v for k, v in bars if k > 0), max(k * v for k, v in bars), len(bars) * max(k for k, _ in bars)]
+            w = []
+            for c in cand:
+                if str(c) != q["a"] and str(c) not in w: w.append(str(c))
+            q["wrong"] = w[:3]; stats["chart"] += 1
+        m = re.match(r"(.*thinks of a whole number X\. .*?\.) (Another whole number Y .*?\.)\n(.*)$", q["q"], re.S)
+        if m and "Y" not in m.group(3): q["q"] = m.group(1) + "\n" + m.group(3); stats["noah"] += 1   # part about X only: no Y
+        m = re.match(r"Write (\d+) as a product of prime numbers\. What do the prime factors add up to\? \(Count each one as many times as it appears\.\)$", q["q"].split("\n")[-1].replace(re.match(r"^([a-e]\) )?", q["q"].split("\n")[-1]).group(0), "", 1))
+        if m:
+            N = int(m.group(1)); ps = primes(N); S = sum(ps); lab = re.match(r"^([a-e]\) )?", q["q"].split("\n")[-1]).group(0)
+            head = q["q"].split("\n")[:-1]
+            q["q"] = "\n".join(head + [lab + f"Write {N} as a product of prime numbers, then add the prime numbers together. For example, 12 = 2 × 2 × 3 and 2 + 2 + 3 = 7."])
+            assert str(S) == q["a"], (q["id"], S, q["a"])
+            q["s"] = f"{N} = " + " × ".join(map(str, ps)) + ". " + " + ".join(map(str, ps)) + f" = {S}."
+            w = []
+            for c in (sum(set(ps)), S + 2, S - 2, S + 1):
+                if c != S and c > 0 and str(c) not in w: w.append(str(c))
+            q["wrong"] = w[:3]; stats["prime"] += 1
+        if (q.get("hint") or "").startswith("List the numbers in each set"):
+            q["hint"] = "List the numbers and look for the ones that fit." + (SQ if "square" in q["q"] else "") + (PR if "prime" in q["q"] else ""); stats["sets"] += 1
+        out.append(q)
+    return out
+p = "/home/claude/pkg/app/source/questions-cem.js"; t = open(p).read(); i, j = grab_span(t, "window.CEM_Q = "); Q = fix_list(json.loads(t[i:j])); open(p, "w").write(t[:i] + json.dumps(Q, ensure_ascii=False) + t[j:])
+p = "/home/claude/pkg/app/source/papers-retake.js"; t = open(p).read(); i, j = grab_span(t, "window.CEM_TWIN = "); T = json.loads(t[i:j])
+for k in T: T[k] = fix_list(T[k])
+open(p, "w").write(t[:i] + json.dumps(T, ensure_ascii=False) + t[j:])
+p = "/home/claude/pkg/app/index.html"; t = open(p).read(); i = t.index("const QUESTIONS = ") + 18; j = t.index(";\n", i); I = fix_list(json.loads(t[i:j])); open(p, "w").write(t[:i] + json.dumps(I, ensure_ascii=False) + t[j:])
+p = "/home/claude/pkg/source/questions.json"; J = fix_list(json.load(open(p))); json.dump(J, open(p, "w"), ensure_ascii=False)
+for n in range(1, 61):
+    assert len([q for q in Q if q.get("paper") == f"PT{n}"]) == len(T[f"PT{n}"]), n
+print(stats)

@@ -265,6 +265,7 @@ header.top { display: flex; align-items: center; justify-content: space-between;
 .qhead #qtime { flex: none; }
 .quizfoot #pause { order: 5; } .quizfoot #quit { order: 6; }   /* Pause, then Finish (owner, 1 Dec) */ .quizfoot .total { order: 7; }
 .question { font-size: 1.25rem; font-weight: 700; white-space: pre-line; }
+.hint-msg::before { content: "Hint: "; font-weight: 700; }   /* owner, 2 Dec */
 sup.pw { font-size: .7em; vertical-align: .6em; line-height: 0; }
 .qpart { display: block; margin-top: .55em; padding: 6px 12px; border-left: 4px solid var(--accent); background: var(--bg); border-radius: 8px; }
 .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
@@ -534,6 +535,9 @@ select.year { font: inherit; font-weight: 700; border: 0; border-radius: 999px; 
 .pkid[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
 .pkid span { display: grid; gap: 2px; } .pkid small { color: var(--muted); font-size: .8rem; font-weight: 400; } .pkid small.est { color: var(--ink); font-weight: 600; }
 .pkid.add { border-style: dashed; } .pkid .plus { width: 34px; height: 34px; margin-right: 8px; display: inline-grid; place-items: center; border-radius: 50%; background: var(--bg); font-size: 1.3rem; color: var(--accent); }
+.ptmore { grid-column: 1 / -1; justify-self: center; margin-top: 4px; }
+.weeklink { display: block; margin: -4px auto 12px; background: none; border: none; color: var(--accent); font-weight: 600; text-decoration: underline; cursor: pointer; font-size: .95rem; }
+.wplan .wdone { font-style: normal; font-weight: 700; color: var(--accent); margin-left: 4px; } .wplan .wmiss { font-style: normal; color: var(--muted); display: block; font-size: .85rem; } .wplan li.done span { color: var(--muted); }
 .kidset { margin: 0 0 14px; } .kiddlg { border: none; border-radius: 16px; padding: 18px; max-width: 420px; width: calc(100% - 32px); } .kiddlg::backdrop { background: rgba(0,0,0,.35); } .kidset > summary, .psec > summary { cursor: pointer; color: var(--accent); font-weight: 600; padding: 6px 0; }
 #pPlan { border-top: 2px solid var(--line); margin-top: 22px; padding-top: 14px; } #pSettings { margin-top: 14px; }
 
@@ -678,6 +682,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
   <button class="checkup-btn" id="checkupBtn" type="button" hidden><span class="t1" id="checkupT1">Starting check-up</span><span class="t2" id="checkupT2">20 harder questions like a real test · finds your strong and weak topics</span></button>
   <p class="planline" id="planLine" hidden style="display:none"></p>
   <button class="today-btn" id="todayBtn" type="button"><span class="t1" id="todayT1">Today's practice</span><span class="t2" id="todayT2">About 10 minutes · mixed topics</span></button>
+  <button class="linkbtn weeklink" id="weekLink" type="button" hidden>See this week's plan and topics to learn</button>
   <button class="checkup-btn" id="mistakesBtn" type="button" hidden><span class="t1">Review my mistakes</span><span class="t2" id="mistakesT2"></span></button>
   <button class="checkup-btn" id="plan2Btn" type="button" hidden><span class="t1" id="plan2T1"></span><span class="t2" id="plan2T2"></span></button>
   <div class="homebar" id="homebar">
@@ -1250,6 +1255,7 @@ function sensibleFor(q) {
   }
   if (/\b(age|aged|ages|years old|how old|older|younger|born)\b/i.test(text) && /^\d+( years)?$/.test(a) && av < 110) return w => !(/^\d+( years)?$/.test(w)) || (num(w) > 0 && num(w) <= 110);
   if (/how many/i.test(text) && /^\d+$/.test(a) && av >= 1 && av <= 30) return w => !/^\d+$/.test(w) || (num(w) >= 1 && num(w) <= Math.max(3 * av, av + 10));   /* no 80 glasses from one jug */
+  if (/how many/i.test(text) && /^\d+$/.test(a) && av > 30) return w => !/^\d+$/.test(w) || (num(w) >= av / 3 && num(w) <= av * 3);   /* no 500 or 5 when the answer is 50 */
   if (/^\d+(\.\d+)?%$/.test(a) && av <= 100 && !/increase|more than|rise|grew|profit/i.test(text)) return w => !/%$/.test(w) || (num(w) >= 0 && num(w) <= 100);
   return null;
 }
@@ -1266,6 +1272,9 @@ function mistakeOptions(q) {
   m = !c.length && !/than|more|greater|less|left|remain|rest|and|altogether/i.test(t) && (t.match(/\d+\/\d+ of/g) || []).length === 1 && t.match(/(\d+)\/(\d+) of (£?)(\d+)\??\.?$/);
   if (m && /^£?\d+(\.\d+)?$/.test(a)) { const [A, B, P, N] = [+m[1], +m[2], m[3], +m[4]], one = N / B;
     c = [one, one * (B - A), N / A, one * (A + 1), N - one * A].filter(x => Number.isInteger(x) && x > 0).map(x => P + x); }
+  m = !c.length && t.match(/(?:Write|Round) (\d+(?:\.\d+)?) to the nearest (whole number|10|100|1000)/);   /* 44.53 → 44, 40, 44.5 rather than 450 */
+  if (m && /^\d+(\.\d+)?$/.test(a)) { const x = +m[1], u = m[2] === "whole number" ? 1 : +m[2], r = +a, other = r > x ? r - u : r + u, big = Math.round(x / (u * 10)) * u * 10, small = u === 1 ? Math.round(x * 10) / 10 : Math.round(x / (u / 10)) * (u / 10);
+    c = [other, small, big, r + u, r - u].filter((v, i, arr) => v > 0 && v !== r && arr.indexOf(v) === i).map(String); }
   m = !c.length && t.match(/(\d+)\^□ = (\d+)$/);   /* 3^□ = 27: the power, one either side, and 27 ÷ 3 */
   if (m && /^\d+$/.test(a)) { const B = +m[1], V = +m[2], e = +a; c = [e + 1, e - 1, V / B, e * 2].filter(x => Number.isInteger(x) && x > 0).map(String); }
   m = !c.length && t.match(/□([²³]) = (\d+)$/);   /* □² = 49: one either side, and 49 ÷ 2 */
@@ -2374,7 +2383,7 @@ const HASH = { home: "", quiz: "practice", done: "results", starterView: "starte
 function show(id, fromHash) {
   setView(id);
   ["home", "quiz", "done", "parents", "printView", "pastView", "raceView", "helpView", "starterView", "profileView", "welcomeView", "aboutView"].forEach(s => $(s).hidden = s !== id);
-  $("homebar").hidden = id !== "home"; $("todayBtn").hidden = id !== "home"; homeMistakes(id === "home"); $("starterBtn").hidden = id !== "home"; if (id !== "home") { $("planLine").hidden = true; $("plan2Btn").hidden = true; } if (typeof renderAssigned === "function") renderAssigned(); if (id === "home" && typeof renderSuggest === "function") { renderSuggest(); renderToday(); applySettings(); if (typeof renderStarterHome === "function") renderStarterHome(); }
+  $("homebar").hidden = id !== "home"; $("todayBtn").hidden = id !== "home"; if ($("weekLink")) $("weekLink").hidden = id !== "home" || !(typeof planActive === "function" && planActive()); homeMistakes(id === "home"); $("starterBtn").hidden = id !== "home"; if (id !== "home") { $("planLine").hidden = true; $("plan2Btn").hidden = true; } if (typeof renderAssigned === "function") renderAssigned(); if (id === "home" && typeof renderSuggest === "function") { renderSuggest(); renderToday(); applySettings(); if (typeof renderStarterHome === "function") renderStarterHome(); }
   $("leave").hidden = true;
   window.scrollTo(0, 0);
   if (!fromHash) {
@@ -2880,6 +2889,7 @@ function finish() {
     if (run.answered || run.mock) Log.add("sessions", { kind, name: String(run.paperName || run.label || topic || "").slice(0, 80), marks: run.marks, total: run.totalMarks, answered: run.answered, secs: Math.min(20000, Math.round(run.times.reduce((a, b) => a + b, 0))) });
   }
   if (run.today && run.answered) store.set("todayDone", dayKey(Date.now()));
+  if (run.answered && typeof planMarkDone === "function") planMarkDone(); else window.__planIdx = null;
   if (run.fixFor && run.answered >= Math.ceil(run.items.length * 0.8)) { const f = fixedPapers(); if (!f.includes(run.fixFor)) store.set("fixedPapers", [...f, run.fixFor]); }
   $("doneTitle").textContent = run.fixFor ? run.fixFor.replace("Practice test", "Paper") + ": fix my mistakes" : run.today ? "Today's practice" : run.paperName ? run.paperName : run.assignedAt ? "Your set test" : run.mock ? "Mock test" : run.fromMistakes ? topic + ": mistakes practice" : topic;
   $("doneScore").textContent = `${run.marks} / ${run.totalMarks} marks` + (run.totalMarks ? `  (${pctNow}%)` : "");
@@ -3118,7 +3128,7 @@ function showPrint() { renderCurTest(); $("pPickN").textContent = getPicks().len
 function showPanel(id) {
   setView(id);
   ["home", "quiz", "done", "parents", "printView", "pastView", "raceView", "helpView", "starterView", "profileView"].forEach(s => $(s).hidden = s !== id);
-  $("homebar").hidden = id !== "home"; $("todayBtn").hidden = id !== "home"; homeMistakes(id === "home"); $("starterBtn").hidden = id !== "home"; if (id !== "home") { $("planLine").hidden = true; $("plan2Btn").hidden = true; } renderAssigned(); if (id === "home") { renderSuggest(); renderToday(); applySettings(); }
+  $("homebar").hidden = id !== "home"; $("todayBtn").hidden = id !== "home"; if ($("weekLink")) $("weekLink").hidden = id !== "home" || !(typeof planActive === "function" && planActive()); homeMistakes(id === "home"); $("starterBtn").hidden = id !== "home"; if (id !== "home") { $("planLine").hidden = true; $("plan2Btn").hidden = true; } renderAssigned(); if (id === "home") { renderSuggest(); renderToday(); applySettings(); }
   window.scrollTo(0, 0);
   try { history.pushState(null, "", "#" + id); } catch (e) {}
 }
@@ -3385,13 +3395,14 @@ function papersOpenTo() {   /* highest paper number that is open; remembered so 
 function renderPracticeTests() {
   const box = $("ptList"); box.innerHTML = ""; box.className = "ptgrid";
   const openTo = papersOpenTo();
+  window.__ptShow = Math.max(window.__ptShow || 5, Math.ceil(openTo / 5) * 5);
   let i = 0;
   PRACTICE_TESTS.forEach(([code, name]) => {
     const items = QUESTIONS.filter(q => q.paper === code); if (!items.length) return;
     i++; const locked = i > openTo, prev = "Paper " + (i - 1);
     const b = document.createElement("button"); b.type = "button"; b.className = "ptile" + (locked ? " locked" : "");
     const f = firstTry(name), tot = items.reduce((a, q) => a + (q.m || 1), 0);
-    const lockMsg = !hasFull() && i > FREE.papers ? "Full access" : `Opens after 55% on ${i - openTo === 1 ? "one more paper" : (i - openTo) + " more papers"}, or after fixing mistakes`;
+    const lockMsg = !hasFull() && i > FREE.papers ? "Full access" : tot + " marks · 60 min";   /* no "opens after 55%" line (owner, 2 Dec) */
     b.innerHTML = `<b>${name.replace("Practice test", "Paper")}</b><span class="muted small">${locked ? lockMsg : f ? `First try ${f.marks} / ${tot} · retake has new numbers` : tot + " marks · 60 min"}</span>`;
     if (f) b.classList.add("done");
     const pz = !locked && pausedPaper(name);
@@ -3399,8 +3410,11 @@ function renderPracticeTests() {
     if (locked) { b.disabled = true; b.setAttribute("aria-disabled", "true"); }
     else if (pz) b.onclick = () => resumePaper(pz);
     else b.onclick = () => { const retake = !!f; startMock({ items: retake ? twinPaper(code) : items, minutes: 60 }); run.paperName = name; run.retake = retake; renderQ(); };
+    if (i > window.__ptShow) b.hidden = true;   /* five at a time, then "Show more papers" (owner, 2 Dec) */
     box.appendChild(b);
   });
+  const more = box.querySelectorAll(".ptile[hidden]").length;
+  if (more) { const m = document.createElement("button"); m.type = "button"; m.className = "ghost ptmore"; m.textContent = `Show more papers (${more} more)`; m.onclick = () => { window.__ptShow += 5; renderPracticeTests(); }; box.appendChild(m); }
 }
 function openPapers(mode) { $("pvPT").hidden = mode !== "pt"; $("pvPast").hidden = mode !== "past"; renderPast(); renderPracticeTests(); showPanel("pastView"); }
 $("pastBtn").onclick = () => openPapers("past");
@@ -3460,6 +3474,7 @@ function hintFor(q) {   /* hints that must win: negative numbers and "halfway be
     if (/as a percentage|what percentage/i.test(flat) && /out of/i.test(flat)) return say("", "Write it as a fraction, then change it to a fraction out of 100.");
   }
   let h = hintForBase(q);
+  if (/add or take away the top numbers/.test(h)) h = h.replace("Then add or take away the top numbers", /−|take away|subtract|difference|less than/i.test(flat) && !/\+|add|total|altogether/i.test(flat) ? "Then take away the top numbers" : /\+|add|total|altogether/i.test(flat) && !/−/.test(flat) ? "Then add the top numbers" : "Then add or take away the top numbers");
   if (/^.*£1 = 100p and 1 hour = 60 minutes/.test(h.replace(/<[^>]+>/g, ""))) {   /* the money-and-time hint: keep only the half that fits */
     const time = /:\d\d|hour|minute|second|o'clock|\b(am|pm)\b|clock|day|week|month|year|time/i.test(flat), money = /£|\dp\b|pence|cost|price|pay|change|spend|coins?/i.test(flat);
     if (money && !time) h = say("", "£1 = 100p. Work in pence or in pounds, but not both, then write pounds with two decimal places.");
@@ -3632,6 +3647,12 @@ function renderToday() {
   $("todayT2").textContent = done ? "Done for today. Do another if you like." : "About 10 minutes · mixed topics";
   homeMistakes(!$("todayBtn").hidden);
   if (typeof renderPlanHome === "function") renderPlanHome();
+  const day = typeof planToday === "function" && planToday(), g = typeof planGroup === "function" && planGroup();
+  if (day && !day.done && !(g === "papers")) {
+    $("todayT1").textContent = day.kind === "rest" ? "Rest day" : "Today: " + day.txt.replace(/ · \d+ min$/, "").replace(/^Practise /, "practise ");
+    $("todayT2").textContent = day.kind === "rest" ? "Or practise anyway: about 10 minutes, mixed topics" : (day.carried ? "Missed on " + day.d.toLocaleDateString("en-GB", { weekday: "long" }) + ", so it comes first · " : "From this week's plan · ") + (day.txt.match(/(\d+ min)$/) || ["", "about 10 minutes"])[1];
+  }
+  if ($("weekLink")) $("weekLink").hidden = $("todayBtn").hidden || !(typeof planActive === "function" && planActive());
 }
 /* starting check-up: harder, test-style questions across every topic; one try, no hints */
 const CU_PLAN = { "Number": 4, "Add and subtract": 3, "Multiply and divide": 4, "Fractions": 4, "Decimals": 2, "Money & Time": 3 };
@@ -3743,6 +3764,7 @@ function startToday() {
   show("quiz"); renderQ();
 }
 $("todayBtn").onclick = () => planMain();
+$("weekLink").onclick = () => { renderProfile(); show("profileView"); setTimeout(() => { const w = document.querySelector("#profBox .wplan"); if (w) w.scrollIntoView({ block: "center" }); }, 80); };
 
 /* times tables race */
 let RACE = null;
@@ -4085,15 +4107,45 @@ function startTopicTest(tp) {
   if (!items.length) return; startMock({ items, minutes: 20 }); run.paperName = "Topic test: " + tp; renderQ();
 }
 function paperDue(g) { const last = examResults()[0]; return !last || Date.now() - last.at >= PLANS[g][2] * 864e5 - 432e5; }
-function planMain() { const g = planGroup(); if (g === "papers" && paperDue(g)) return startPaper(); startToday(); }
+function planActive() { return stAttempts().length > 0; }
+function planToday() {
+  try { if (!planActive()) return null; const wp = weekPlan(), back = wp.days.find(x => x.missed), t = wp.days.find(x => x.today);
+    if (back && !(t.kind === "paper" && !t.done)) return { ...back, carried: true, mins: wp.mins };
+    return { ...t, mins: wp.mins }; } catch (e) { return null; }
+}
+function planMarkDone() {
+  if (window.__planIdx == null) return; const start = new Date(); start.setHours(0, 0, 0, 0); const dow = (start.getDay() + 6) % 7, k = "planDone:" + dayKey(start.getTime() - dow * 864e5);
+  const d = store.get(k) || []; if (!d.includes(window.__planIdx)) store.set(k, [...d, window.__planIdx]); window.__planIdx = null;
+}
+function planTimer(mins) {   /* practice ends when the parent's minutes a day are up (owner, 2 Dec) */
+  if (!run || !mins) return; run.timeUp = Date.now() + mins * 60000; clearInterval(window.__tick);
+  window.__tick = setInterval(() => { if (!run || !run.timeUp || $("quiz").hidden) return; const left = Math.max(0, (run.timeUp - Date.now()) / 1000);
+    $("qtime").textContent = fmtTime(left) + " left"; if (left <= 0) { clearInterval(window.__tick); run.timeUp = 0; finish(); } }, 1000);
+}
+function startPlanDay(day) {
+  window.__planIdx = day && day.i != null ? day.i : null;
+  if (day && day.kind === "rest" && !day.carried) { window.__planIdx = null; return startToday(); }
+  if (!day || day.kind === "mix") { startToday(); planTimer(day && day.mins); return; }
+  if (day.kind === "paper") return startPaper();
+  if (day.kind === "test" && typeof startTopicTest === "function" && day.tp && TOPICS.includes(day.tp)) return startTopicTest(day.tp);
+  if (day.kind === "mistakes") { const due = dueReviews(); return due.length ? startMistakes(due.map(r => ({ ...r.q }))) : startToday(); }
+  if (day.kind === "practise" && day.sk && day.sk.length) {
+    const n = Math.max(8, day.mins || 12), reviews = dueReviews().slice(0, 3).map(r => ({ ...r.q })), avoid = new Set(reviews.map(r => r.id)), list = [], per = Math.ceil((n - reviews.length) / day.sk.length);
+    day.sk.forEach(nm => { const sk = SKILLS.find(s => s.name === nm); if (!sk) return; const got = withTopic(sk.topic, nm, () => pickSet(per, avoid)); got.forEach(q => avoid.add(q.id)); list.push(...got); });
+    if (!list.length) return startToday();
+    newRun(false); run.today = true; addItems(reviews.concat(list)); show("quiz"); renderQ(); planTimer(day.mins); return;
+  }
+  startToday(); planTimer(day.mins);
+}
+function planMain() { const g = planGroup(); if (g === "papers" && paperDue(g)) return startPaper(); const day = planToday(); if (day) return startPlanDay(day); startToday(); }
 function renderPlanHome() {
   const g = planGroup(), line = $("planLine"), b2 = $("plan2Btn"), t1 = $("todayT1"), t2 = $("todayT2");
   document.body.classList.toggle("plan-papers", g === "papers");
   $("topicsToggle").hidden = g !== "papers";
   $("topicsToggle").textContent = document.body.classList.contains("show-topics") ? "Hide topics" : "Practise a topic";
   b2.hidden = true;
-  if (!g) { line.hidden = true; $("starterBtn").classList.remove("off"); return; }
-  $("starterBtn").classList.add("off");   // skill map now lives in My progress
+  $("starterBtn").classList.toggle("off", stAttempts().length > 0);   /* shown until the Initial assessment is done */
+  if (!g) { line.hidden = true; return; }
   line.hidden = false; line.innerHTML = `Your plan: <b>${PLANS[g][0]}</b> · ${PLANS[g][1]}`;
   const due = paperDue(g), np = nextPaper(), last = examResults()[0];
   const nextOn = last ? new Date(last.at + PLANS[g][2] * 864e5).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" }) : "";
@@ -4175,18 +4227,21 @@ function weekPlan() {
   const g = planGroup() || "topics", plan = store.get("plan") || {}, mins = plan.mins || 20, weak = weakSkills(6).map(c => c.name);
   const weeks = plan.testDate ? Math.ceil((new Date(plan.testDate) - Date.now()) / (7 * 864e5)) : null, close = weeks != null && weeks <= 4 && weeks >= 0;
   const w = i => weak.length ? weak[i % weak.length] : "a mix of topics", due = paperDue(g), wt = weakestTopic() || (weak[0] ? MAIN_OF[SKILL_BY_NAME[weak[0]]] : "your weakest topic");
-  const T = { practise: (a, b) => `Practise ${a}${b && b !== a ? " and " + b : ""} · ${mins} min`, mix: `Today's practice (mixed) · ${mins} min`,
-    paper: "Practice paper · 60 min, then mark it", review: "Go over mistakes from the paper · 15 min", rest: "Rest day", test: `Topic test: ${wt} · 20 min`, mistakes: "Review my mistakes · 10 min" };
+  const T = { practise: (a, b) => ({ txt: `Practise ${a}${b && b !== a ? " and " + b : ""} · ${mins} min`, kind: "practise", sk: [a, b].filter(x => x && SKILL_BY_NAME[x]) }), mix: { txt: `Mixed practice · ${mins} min`, kind: "mix" },
+    paper: { txt: "Practice paper · 60 min, then mark it", kind: "paper" }, review: { txt: "Go over mistakes from the paper · 15 min", kind: "mistakes" }, rest: { txt: "Rest day", kind: "rest" }, test: { txt: `Topic test: ${wt} · 20 min`, kind: "test", tp: wt }, mistakes: { txt: "Review my mistakes · 10 min", kind: "mistakes" } };
+  /* one task a day (owner, 2 Dec) */
   const P = g === "papers" || close ? [T.mix, T.practise(w(0)), T.mistakes, T.practise(w(1)), T.rest, T.paper, T.review]
-    : g === "mixed" ? [T.practise(w(0), w(1)), T.mix, T.practise(w(2), w(3)), T.mix, T.rest, due ? T.paper : T.test, T.mistakes]
-    : [T.practise(w(0), w(1)), T.practise(w(2), w(3)), T.practise(w(4), w(0)), T.mistakes, T.practise(w(1), w(2)), T.test, T.rest];
+    : g === "mixed" ? [T.practise(w(0)), T.practise(w(1)), T.mistakes, T.practise(w(2)), T.rest, due ? T.paper : T.test, T.practise(w(3))]
+    : [T.practise(w(0)), T.practise(w(1)), T.practise(w(2)), T.mistakes, T.practise(w(3)), T.test, T.rest];
   const start = new Date(); start.setHours(0, 0, 0, 0); const dow = (start.getDay() + 6) % 7;   /* Monday = 0 */
-  return { g, close, weeks, days: P.map((txt, i) => { const d = new Date(start.getTime() + (i - dow) * 864e5); return { d, txt, today: i === dow }; }) };
+  const done = store.get("planDone:" + dayKey(start.getTime() - dow * 864e5)) || [];
+  return { g, close, weeks, mins, dow, days: P.map((o, i) => { const d = new Date(start.getTime() + (i - dow) * 864e5); return { ...o, i, d, today: i === dow, done: done.includes(i), missed: i < dow && !done.includes(i) && o.kind !== "rest" }; }) };
 }
 function weekPlanHTML(wp) {
   const name = PLANS[wp.g] ? PLANS[wp.g][0] : "";
   return `<p class="muted small">Plan: <b>${name}</b>${wp.close ? " · the test is close, so a paper every week" : ""}${wp.weeks != null && wp.weeks >= 0 ? ` · ${wp.weeks} week${wp.weeks === 1 ? "" : "s"} to the test` : ""}. It changes as results come in.</p>
-    <ol class="wplan">${wp.days.map(x => `<li class="${x.today ? "today" : ""}"><b>${x.d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric" })}</b><span>${stEsc(x.txt)}</span></li>`).join("")}</ol>`;
+    <ol class="wplan">${wp.days.map(x => `<li class="${x.today ? "today" : ""}${x.done ? " done" : ""}"><b>${x.d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric" })}</b><span>${stEsc(x.txt)}${x.done ? ' <em class="wdone">Done</em>' : x.missed ? ' <em class="wmiss">Not done yet: comes next</em>' : ""}</span></li>`).join("")}</ol>
+    <p class="muted small">A missed day is not lost: its task comes next, before the rest of the week. A new plan starts each Monday.</p>`;
 }
 /* ----- colour theme (per child) ----- */
 const ACCENTS = { teal: "#0f7c8c", blue: "#1d5fd1", purple: "#6b46c1", green: "#1f7a3a", orange: "#c2510c", pink: "#c0306b" };
@@ -4459,7 +4514,7 @@ function welcome(step, o = {}) {
       ${kids.length > 1 ? `<p style="margin:0">Children on this device: ${kids.map(c => stEsc(c.name)).join(", ")}.</p>` : ""}
       ${o.from === "parents" ? `<button class="primary big" type="button" id="wcBack">Back to Parents</button>` : `<button class="primary big" type="button" id="wcGo">Start practising as ${stEsc(k.name)}</button>`}
       <button class="ghost" type="button" id="wcAdd">Add another child</button>
-      <p class="muted small" style="margin:0">You can add or change children at any time in Parents → Children.</p></div>`;
+      <p class="muted small" style="margin:0">You can add or change children at any time in Parents.</p></div>`;
     if ($("wcGo")) $("wcGo").onclick = () => startAs(k.id);
     if ($("wcBack")) $("wcBack").onclick = () => { applyTheme(); show("parents"); parentTab("kids"); };
     $("wcAdd").onclick = () => welcome("form", { mode: "add", from: o.from });
