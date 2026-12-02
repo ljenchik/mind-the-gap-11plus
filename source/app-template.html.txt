@@ -527,6 +527,14 @@ select.year { font: inherit; font-weight: 700; border: 0; border-radius: 999px; 
 .wplan li.today { border-color: var(--accent); }
 .wplan li b { color: var(--muted); } .wplan li.today b { color: var(--accent); }
 .kidcard { border: 2px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 8px; }
+/* Parents page (2 Dec): children at the top */
+.pkids { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin: 4px 0 12px; }
+.pkid { display: flex; align-items: center; gap: 4px; text-align: left; background: var(--surface); color: var(--ink); border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; font: inherit; cursor: pointer; }
+.pkid[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.pkid span { display: grid; gap: 2px; } .pkid small { color: var(--muted); font-size: .8rem; font-weight: 400; } .pkid small.est { color: var(--ink); font-weight: 600; }
+.pkid.add { border-style: dashed; } .pkid .plus { width: 34px; height: 34px; margin-right: 8px; display: inline-grid; place-items: center; border-radius: 50%; background: var(--bg); font-size: 1.3rem; color: var(--accent); }
+.kidset { margin: 0 0 14px; } .kiddlg { border: none; border-radius: 16px; padding: 18px; max-width: 420px; width: calc(100% - 32px); } .kiddlg::backdrop { background: rgba(0,0,0,.35); } .kidset > summary, .psec > summary { cursor: pointer; color: var(--accent); font-weight: 600; padding: 6px 0; }
+#pPlan { border-top: 2px solid var(--line); margin-top: 22px; padding-top: 14px; } #pSettings { margin-top: 14px; }
 
 /* home layout */
 .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: 100%; }
@@ -658,6 +666,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <div class="topright">
       <select class="year" id="yearSel" aria-label="School year" hidden><option value="5">Year 5</option></select>
       <button class="mebtn ghost small" id="meBtn" type="button"></button>
+      <button class="ghost small" id="switchBtn" type="button" hidden>Switch child</button>
       <button class="ghost small" id="profileBtn" type="button">My progress</button>
       <button class="ghost small" id="parentsBtn" type="button">Parents</button>
     </div>
@@ -753,7 +762,8 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
       <div class="row"><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Parent PIN"><button class="primary" id="pinGo" type="button">Open</button></div>
     </div>
     <div id="parentArea" hidden>
-      <div class="chips" id="ptabs"></div>
+      <div id="ptabs"></div>
+      <div id="pKidSet"></div>
       <div id="pSettings" hidden></div>
       <div id="pPlan" hidden></div>
       <div id="pReports" hidden></div>
@@ -3119,19 +3129,35 @@ function checkPin() {
   if (!pin) store.set("parentPin", v); else if (v !== pin) { $("pinMsg").textContent = "That PIN isn't right."; $("pin").value = ""; return; }
   $("pinBox").hidden = true; $("parentArea").hidden = false; parentTab(window.__ptab || pDefaultTab()); window.__ptab = null;
 }
-/* 30 Nov: Parents = Account, one progress tab per child (the same page the child sees), Settings, then the tools */
-function pTabsHTML(t) {
-  const nm = k => { const n = (k.name || "").trim(); return n ? n + (/s$/i.test(n) ? "'" : "'s") + " progress" : "Progress"; };
-  const tabs = [["plan", "Account"], ...children().map(k => ["kid:" + k.id, nm(k)]), ["settings", "Settings"], ["setTest", "Tests"], ["edit", "Questions"], ["reports", "Reported problems"]];
-  return tabs.map(([id, label]) => `<button type="button" class="chip" data-tab="${stEsc(id)}" aria-pressed="${id === t}">${stEsc(label)}</button>`).join("");
+/* 2 Dec (owner): one simple page. All children at the top; the chosen child's progress; then Account (only needed to pay or to use
+   another device) and app settings. The Tests, Questions and Reported problems tabs are gone. */
+function pStripHTML(sel) {
+  const line = k => asChild(k.id, () => { const p = store.get("plan") || {}; if (!p.testDate) return "No test date yet";
+    const w = Math.max(0, Math.ceil((new Date(p.testDate) - Date.now()) / (7 * 864e5))); return "Test in " + w + " week" + (w === 1 ? "" : "s"); });
+  /* 2 Dec (owner): this week in one line, and the estimated score with its change since the paper before */
+  const week = k => asChild(k.id, () => { const h = getHistory().filter(x => x.answered > 0 && x.at > Date.now() - 7 * 864e5);
+    const m = Math.round(h.reduce((a, x) => a + (x.secs || 0), 0) / 60); return h.length ? `This week: ${m} min · ${h.length} set${h.length === 1 ? "" : "s"}` : "Nothing practised this week"; });
+  const est = k => asChild(k.id, () => { const ex = profResults().filter(r => r.total && (r.exam || (r.att && r.att.level === "y56")));
+    if (!ex.length) return ""; const sc = xs => Math.round(xs.reduce((a, r) => a + r.marks / r.total, 0) / xs.length * 60);
+    const now = sc(ex.slice(0, 3)), before = ex.length > 1 ? sc(ex.slice(1, 4)) : null, d = before === null ? 0 : now - before;
+    return `Estimated score ${now}/60` + (before === null || !d ? "" : d > 0 ? ` · up ${d}` : ` · down ${-d}`); });
+  return `<div class="pkids" role="group" aria-label="Your children">${children().map(k => `<button type="button" class="pkid" data-pk="${stEsc(k.id)}" aria-pressed="${k.id === sel}">${avatarHTML(k, "kidav")}<span><b>${stEsc(k.name || "Child")}</b>${est(k) ? `<small class="est">${stEsc(est(k))}</small>` : ""}<small>${stEsc(week(k))}</small><small>${stEsc(line(k))}</small></span></button>`).join("")}
+    <button type="button" class="pkid add" id="pkAdd"><span class="plus" aria-hidden="true">+</span><span><b>Add a child</b><small>Each child has their own progress</small></span></button></div>`;
 }
-function pDefaultTab() { let out = false; try { out = Cloud.on && !Cloud.signedIn; } catch (e) {} return out ? "plan" : "kid:" + meKid().id; }
+function pDefaultTab() { return "kid:" + (window.__pkid || meKid().id); }
 function parentTab(t) {
-  if (t === "kids") t = "settings"; if (t === "progress") t = "kid:" + meKid().id;
-  $("ptabs").innerHTML = pTabsHTML(t);
-  const kid = t.startsWith("kid:") ? t.slice(4) : null;
-  $("pKids").hidden = kid === null; $("pProgress").hidden = true; $("pEdit").hidden = t !== "edit"; $("pSet").hidden = t !== "setTest"; $("pSettings").hidden = t !== "settings"; $("pReports").hidden = t !== "reports"; $("pPlan").hidden = t !== "plan";
-  if (kid !== null) renderKidProgress(kid); else if (t === "edit") renderEditor(); else if (t === "settings") renderSettings(); else if (t === "reports") renderReports(); else if (t === "plan") renderPlan(); else renderSetTest();
+  const ids = children().map(k => k.id);
+  let kid = t && t.startsWith("kid:") ? t.slice(4) : window.__pkid;
+  if (!ids.includes(kid)) kid = ids.includes(meKid().id) ? meKid().id : ids[0];
+  window.__pkid = kid;
+  const pa = $("parentArea"); ["ptabs", "pKidSet", "pKids", "pPlan", "pSettings"].forEach(id => pa.appendChild($(id)));   /* page order */
+  ["pEdit", "pSet", "pReports", "pProgress"].forEach(id => $(id).hidden = true);
+  ["pKids", "pPlan", "pSettings", "pKidSet"].forEach(id => $(id).hidden = false);
+  $("ptabs").innerHTML = pStripHTML(kid);
+  $("ptabs").querySelectorAll("[data-pk]").forEach(b => b.onclick = () => parentTab("kid:" + b.dataset.pk));
+  $("pkAdd").onclick = () => welcome("form", { mode: "add", from: "parents" });
+  renderKids(kid); renderKidProgress(kid); renderPlan(); renderSettings();
+  if (t === "plan") setTimeout(() => $("pPlan").scrollIntoView({ block: "start" }), 50);
 }
 function renderKidProgress(id) {
   const box = $("pKids"), k = children().find(c => c.id === id) || { id, name: "" };
@@ -3766,7 +3792,7 @@ function saveSettings(st) {
 }
 function renderSettings() {
   const st = S(), box = $("pSettings");
-  box.innerHTML = `<h3>Children</h3><div id="sKids"></div>
+  box.innerHTML = `<details class="psec"><summary><b>App settings</b></summary>
     <h3>Practice each week</h3>
     <p class="muted small">Short, regular practice works best: about 10–15 minutes, 3 to 5 times a week.</p>
     <div class="row print-opts"><label>Sessions a week <select id="sWeek">${[0, 2, 3, 4, 5, 6, 7].map(v => `<option value="${v}"${v === st.week ? " selected" : ""}>${v ? v : "No target"}</option>`).join("")}</select></label></div>
@@ -3779,7 +3805,7 @@ function renderSettings() {
     <p class="muted" id="sMsg"></p>
     <h3>Credits</h3>
     <p class="muted small">Some word problems are adapted from Oak National Academy resources, © Oak National Academy Limited, licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener">Open Government Licence v3.0</a>.
-    Contains material developed by the Department for Education (reference DfE-00100-2020) and by the Standards and Testing Agency for 2024 national curriculum assessments, licensed under the Open Government Licence v3.0.</p>`;
+    Contains material developed by the Department for Education (reference DfE-00100-2020) and by the Standards and Testing Agency for 2024 national curriculum assessments, licensed under the Open Government Licence v3.0.</p></details>`;
   const save = () => { const n = S(); n.week = +$("sWeek").value; n.hints = $("sHints").checked; n.check = $("sCheck").checked; n.hide = {}; box.querySelectorAll("[data-id]").forEach(c => { if (!c.checked) n.hide[c.dataset.id] = true; }); saveSettings(n); $("sMsg").textContent = "Saved."; };
   box.querySelectorAll("select, input").forEach(el => el.onchange = save);
   renderKids();
@@ -4213,20 +4239,29 @@ function weeklyNote(k) {
     return lines.join("\n");
   });
 }
-function renderKids() {   /* Parents -> Settings: each child's test date, plan and minutes; name and picture */
-  const box = $("sKids"); if (!box) return;
-  box.innerHTML = children().map(k => asChild(k.id, () => { const plan = store.get("plan") || {};
+function renderKids(only) {   /* Parents: the chosen child's test date, plan and minutes; name and picture (the first child's id is "") */
+  const one = typeof only === "string", box = one ? $("pKidSet") : $("sKids"); if (!box) return;
+  const kn = one && (children().find(k => k.id === only) || {}).name;
+  box.innerHTML = (one ? `<details class="kidset"><summary>${stEsc(kn || "Child")}: test date, plan and minutes a day</summary>` : "") + children().filter(k => !one || k.id === only).map(k => asChild(k.id, () => { const plan = store.get("plan") || {};
     return `<div class="kidcard" data-k="${stEsc(k.id)}"><h3>${avatarHTML(k, "kidav")}${stEsc(k.name || "Child 1")}</h3><div style="display:grid;gap:10px">
       <label>Test date <input type="date" data-f="date" value="${plan.testDate || ""}"></label>
       <label>Plan <select data-f="plan"><option value="">Automatic, from results${planAuto() ? " (" + PLANS[planAuto()][0] + ")" : ""}</option>${Object.entries(PLANS).map(([key, v]) => `<option value="${key}" ${plan.group === key ? "selected" : ""}>${v[0]}</option>`).join("")}</select></label>
+      <label>Profile PIN (optional) <input data-pin type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 digits" value="${stEsc(k.pin || "")}" style="max-width:120px"></label>
+      <p class="muted small" style="margin:-4px 0 0">Asked when someone switches to ${stEsc(k.name || "this child")} on this device. Your parent PIN also opens it.</p>
       <label>Minutes a day <select data-f="mins">${[10, 15, 20, 30].map(m => `<option ${(plan.mins || 20) === m ? "selected" : ""}>${m}</option>`).join("")}</select></label>
-      <div class="row"><button class="ghost" type="button" data-kedit="${stEsc(k.id)}">Change name or picture</button><span class="muted small" data-kmsg></span></div></div></div>`; })).join("") + `<button class="ghost" id="kidAdd" type="button">Add another child</button>`;
+      <div class="row"><button class="ghost" type="button" data-kedit="${stEsc(k.id)}">Change name or picture</button><span class="muted small" data-kmsg></span></div></div></div>`; })).join("") + (one ? "</details>" : `<button class="ghost" id="kidAdd" type="button">Add another child</button>`);
   box.querySelectorAll("[data-k]").forEach(card => card.querySelectorAll("[data-f]").forEach(el => el.onchange = () => asChild(card.dataset.k, () => {
     const plan = store.get("plan") || {}, f = n => card.querySelector(`[data-f="${n}"]`).value;
     store.set("plan", { ...plan, testDate: f("date") || null, mins: +f("mins"), group: f("plan") || null });
     card.querySelector("[data-kmsg]").textContent = "Saved.";
   })));
-  $("kidAdd").onclick = () => welcome("form", { mode: "add", from: "parents" });
+  box.querySelectorAll("[data-k]").forEach(card => { const pi = card.querySelector("[data-pin]"); if (pi) pi.onchange = () => {
+    const v = pi.value.trim(), msg = card.querySelector("[data-kmsg]");
+    if (v && !/^\d{4}$/.test(v)) { msg.textContent = "The PIN is 4 digits, or leave it empty."; return; }
+    const ks = children().slice(), k = ks.find(c => c.id === card.dataset.k); if (k) { if (v) k.pin = v; else delete k.pin; store.set("children", ks); }
+    msg.textContent = v ? "PIN saved." : "PIN removed."; renderSwitchBtn();
+  }; });
+  if ($("kidAdd")) $("kidAdd").onclick = () => welcome("form", { mode: "add", from: "parents" });
   box.querySelectorAll("[data-kedit]").forEach(b => b.onclick = () => welcome("form", { mode: "edit", id: b.dataset.kedit, from: "parents" }));
 }
 function renderProfile(into, parent) {   /* parent = { id }: shown inside Parents for that child */
@@ -4464,7 +4499,29 @@ function welcome(step, o = {}) {
   };
   if ($("wcCancel")) $("wcCancel").onclick = () => { applyTheme(); if (o.from === "parents") { show("parents"); parentTab("kids"); } else show("home"); };
 }
-function startAs(id) {
+/* 2 Dec (owner): "Switch child" on Home when there are two or more children; a child may have a profile PIN that parents set */
+function kidDialog(html) {
+  let d = $("kidDlg"); if (!d) { document.body.insertAdjacentHTML("beforeend", '<dialog id="kidDlg" class="kiddlg"><div id="kidDlgBox"></div></dialog>'); d = $("kidDlg"); }
+  $("kidDlgBox").innerHTML = html; if (!d.open) d.showModal(); return d;
+}
+function askKidPin(id, go) {
+  const k = children().find(c => c.id === id) || {};
+  if (id === CHILD || !/^\d{4}$/.test(k.pin || "")) return go();
+  const d = kidDialog(`<h3 style="margin-top:0">${avatarHTML(k, "kidav")}${stEsc(k.name || "Child")}</h3><p class="muted">Enter ${stEsc(k.name || "this child")}'s PIN.</p>
+    <div class="row"><input id="kidPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN" style="max-width:120px;font:inherit;font-size:1.2rem;letter-spacing:4px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)"><button class="primary" id="kidPinGo" type="button">Open</button><button class="ghost" id="kidPinNo" type="button">Cancel</button></div><p class="muted small" id="kidPinMsg"></p>`);
+  const ok = () => { const v = $("kidPin").value.trim(); if (v === k.pin || (v && v === store.get("parentPin"))) { d.close(); go(); } else { $("kidPinMsg").textContent = "That PIN isn't right."; $("kidPin").value = ""; $("kidPin").focus(); } };
+  $("kidPinGo").onclick = ok; $("kidPin").onkeydown = e => { if (e.key === "Enter") ok(); }; $("kidPinNo").onclick = () => d.close(); $("kidPin").focus();
+}
+function openSwitch() {
+  const others = children().filter(c => c.id !== CHILD);
+  const d = kidDialog(`<h3 style="margin-top:0">Who is practising?</h3><div class="pkids">${others.map(c => `<button type="button" class="pkid" data-sw="${stEsc(c.id)}">${avatarHTML(c, "kidav")}<span><b>${stEsc(c.name || "Child")}</b>${/^\d{4}$/.test(c.pin || "") ? "<small>PIN needed</small>" : ""}</span></button>`).join("")}</div>
+    <div class="row"><button class="ghost" id="swNo" type="button">Stay as ${stEsc(meKid().name || "me")}</button></div>`);
+  $("kidDlgBox").querySelectorAll("[data-sw]").forEach(b => b.onclick = () => { d.close(); startAs(b.dataset.sw); });
+  $("swNo").onclick = () => d.close();
+}
+function renderSwitchBtn() { const b = $("switchBtn"); if (b) { b.hidden = children().length < 2; b.onclick = openSwitch; } }
+function startAs(id) { askKidPin(id, () => startAsGo(id)); }
+function startAsGo(id) {
   if (id === CHILD) { applyTheme(); renderMeBtn(); show("home"); return; }
   try { localStorage.setItem("y4maths:activeChild", JSON.stringify(id)); } catch (e) {}
   location.hash = ""; location.reload();
@@ -4497,14 +4554,14 @@ const cloudAccess = () => { try { const a = JSON.parse(localStorage.getItem("y4m
 const hasFull = () => !PAYWALL || !!access() || !!cloudAccess();
 function sessionsToday() { const d = dayKey(Date.now()); return getHistory().filter(h => dayKey(h.at) === d && !h.mock).length; }
 async function sha256(t) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
-function renderPlan() {   /* 30 Nov: one short reason to sign in, then the plan; prices only once payments are on */
+function renderPlan() {
   const a = access(), box = $("pPlan"), d = t => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-  const inp = 'style="max-width:260px;font:inherit;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)"';
+  const inp = 'style="max-width:260px;font:inherit;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)"';   /* 30 Nov: one short reason to sign in, then the plan; prices only once payments are on */
   const status = cloudAccess() ? `Full access until ${d(cloudAccess().until)}.` : a ? `Full access on this device${a.kind === "code" ? " (access code)" : ""}.` : PAYWALL ? "Free plan." : "Everything is free while the app is being tested.";
   const card = (k, title, price, line) => `<div class="kidcard"><h3>${title} · ${price}</h3><p class="muted small">${line}</p><button class="primary" type="button" data-buy="${k}">Choose</button></div>`;
   box.innerHTML = `<div style="display:grid;gap:14px">
-    <h3>Save your child's progress</h3><div id="acctBox"></div>
-    <h3>Your plan</h3><p>${status}</p>
+    <h2>Account</h2><div id="acctBox"></div>
+    <h3>Plan</h3><p>${status}</p>
     ${PAYWALL && !cloudAccess() && !a ? `<p class="muted small">Free: the starting check, Papers 1 and ${FREE.papers}, and ${FREE.sessionsPerDay} topic sessions a day.</p>
       ${card("monthly", "Monthly", "£6 a month", "Everything for one child. Cancel any time.")}
       ${card("oneoff", "One year", "£39", "Everything for one child for 12 months. One payment.")}
@@ -4520,27 +4577,37 @@ function renderPlan() {   /* 30 Nov: one short reason to sign in, then the plan;
     location.href = url + (url.includes("?") ? "&" : "?") + "client_reference_id=" + encodeURIComponent(Cloud.uid || "") + (Cloud.email ? "&prefilled_email=" + encodeURIComponent(Cloud.email) : "");
   });
   const acc = $("acctBox");
-  if (!Cloud.on) acc.innerHTML = '<p class="muted small">Progress is saved on this device only.</p>';
-  else if (Cloud.signedIn) {
-    acc.innerHTML = `<p>Signed in as <b>${stEsc(Cloud.email || "")}</b>. Progress is saved and shows on any device where you sign in.</p>
+  if (acc) {
+    if (!Cloud.on) acc.innerHTML = '<p class="muted small">Progress is saved on this device only.</p>';
+    else if (Cloud.signedIn) {
+      store.set("pendingEmail", null);
+      acc.innerHTML = `<p>Signed in as <b>${stEsc(Cloud.email || "")}</b>. Progress is saved and shows on any device where you sign in.</p>
       <div class="row"><button class="ghost" id="acSync" type="button">Sync now</button><button class="ghost" id="acOut" type="button">Sign out</button></div>
       <details><summary class="muted small">Delete saved data</summary><button class="ghost danger" id="acDel" type="button" style="margin-top:8px">Delete everything saved in my account</button></details>`;
-    $("acDel").onclick = async () => { if (!confirm("Delete everything saved in your account? Progress on this device stays.")) return; await Cloud.wipe(); renderPlan(); };
-    $("acSync").onclick = async () => { $("acSync").textContent = "Syncing…"; await Cloud.pull(); $("acSync").textContent = "Synced"; };
-    $("acOut").onclick = () => { Cloud.signOut(); renderPlan(); };
-  } else {
-    acc.innerHTML = `<p>Right now progress is kept only in this browser. It is lost if the browser is cleared, and it does not show on another phone, tablet or computer.</p>
-      <p>Sign in to keep it safe and use the app on any device. There is no password: we email you a link.</p>
-      <div class="row"><input id="acMail" type="email" autocomplete="email" placeholder="Your email" ${inp}><button class="primary" id="acGo" type="button">Email me a link</button></div><p class="muted small" id="acMsg"></p>`;
-    $("acGo").onclick = async () => { const e = $("acMail").value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { $("acMsg").textContent = "Please enter an email address."; return; }
-      $("acMsg").textContent = (await Cloud.sendLink(e)) ? "Check your email and tap the link on this device." : "That did not work. Please try again in a minute."; };
+      $("acDel").onclick = async () => { if (!confirm("Delete everything saved in your account? Progress on this device stays.")) return; await Cloud.wipe(); renderPlan(); };
+      $("acSync").onclick = async () => { $("acSync").textContent = "Syncing…"; await Cloud.pull(); $("acSync").textContent = "Synced"; };
+      $("acOut").onclick = () => { Cloud.signOut(); renderPlan(); };
+    } else {
+      const pend = store.get("pendingEmail");
+      if (pend) {
+        acc.innerHTML = `<p>We sent a sign-in link to <b>${stEsc(pend)}</b>. Open it on this device to finish signing in.</p>
+          <div class="row"><button class="ghost" id="acAgain" type="button">Send it again</button><button class="ghost" id="acOther" type="button">Use a different email</button></div><p class="muted small" id="acMsg"></p>`;
+        $("acAgain").onclick = async () => { $("acMsg").textContent = (await Cloud.sendLink(pend)) ? "Sent again. Check your inbox and spam folder." : "That didn't work. Please try again in a minute."; };
+        $("acOther").onclick = () => { store.set("pendingEmail", null); renderPlan(); };
+      } else {
+        acc.innerHTML = `<p class="muted">You only need an account to pay, or to keep progress safe and see it on another phone, tablet or computer. Without one, progress stays on this device.</p>
+          <div class="row"><input id="acMail" type="email" autocomplete="email" placeholder="Your email" ${inp}><button class="primary" id="acGo" type="button">Email me a sign-in link</button></div><p class="muted small" id="acMsg"></p>`;
+        $("acGo").onclick = async () => { const e = $("acMail").value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { $("acMsg").textContent = "Please enter an email address."; return; }
+          if (await Cloud.sendLink(e)) { store.set("pendingEmail", e); renderPlan(); } else $("acMsg").textContent = "That didn't work. Please try again in a minute."; };
+      }
+    }
   }
   { const fs = $("fbSend"); if (fs) fs.onclick = () => { const t = $("fbText").value.trim(); if (!t) { $("fbText").focus(); return; } Log.add("feedback", { kind: "app", message: t.slice(0, 1000), screen: (innerWidth + "x" + innerHeight).slice(0, 40) }); $("fbText").value = ""; $("fbMsg").textContent = "Sent. Thank you."; }; }
   $("codeGo").onclick = async () => {
     const c = $("codeIn").value.trim().toUpperCase(); if (!c) return;
     let ok = false; try { ok = CODE_HASHES.includes(await sha256(c)); } catch (e) {}
     if (ok) { try { localStorage.setItem("y4maths:access", JSON.stringify({ kind: "code", at: Date.now() })); } catch (e) {} renderPlan(); }
-    else $("planMsg").textContent = "That code did not work. Check the spelling and try again.";
+    else $("planMsg").textContent = "That code didn't work. Check the spelling and try again.";
   };
 }
 /* ----- profile pictures: drawn characters (no emojis) or the child's own photo ----- */
@@ -4628,13 +4695,13 @@ function openMe() {
 }
 $("meBtn").onclick = openMe;
 renderMeBtn();
-function switchChild(id) { try { localStorage.setItem("y4maths:activeChild", JSON.stringify(id)); } catch (e) {} location.hash = "#profile"; location.reload(); }
+function switchChild(id) { askKidPin(id, () => { try { localStorage.setItem("y4maths:activeChild", JSON.stringify(id)); } catch (e) {} location.hash = "#profile"; location.reload(); }); }
 function progName() { const n = (meKid().name || "").trim(); return n ? n + (/s$/i.test(n) ? "'" : "'s") + " progress" : "My progress"; }   /* "Sam's progress" */
 function renderProfileBtn() { $("profileBtn").textContent = progName(); const t = document.querySelector("#progBtn2 span"); if (t) t.textContent = progName(); }
 $("profileBtn").onclick = () => { renderProfile(); show("profileView"); };
 $("progBtn2").onclick = () => $("profileBtn").click();
 $("profBack").onclick = () => show("home"); $("profClose").onclick = () => show("home");
-renderProfileBtn();
+renderProfileBtn(); renderSwitchBtn();
 if (location.hash === "#profile") setTimeout(() => { renderProfile(); show("profileView", true); }, 0);
 $("starterBtn").onclick = stOpen;
 $("stBack").onclick = () => { if (ST.active) { stAskLeave(); } else if (!$("stExam").hidden || !$("stResult").hidden) { stOpen(); } else show("home"); };
