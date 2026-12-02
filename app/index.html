@@ -852,7 +852,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
       <li><b>Fair price.</b> £6 a month or £39 a year, with brothers and sisters at half price.</li>
     </ul>
     <h2>How the papers open</h2>
-    <p>Papers 1 and 2 are open from the start. One more paper opens each time your child scores 55% or more on the first try, or finishes "Fix my mistakes" for that paper. Only the first try counts towards the score; a retake has the same questions with different numbers.</p>
+    <p>Papers 1 and 2 are open from the start. One more paper opens each time your child scores 55% or more on a paper, either on the first try or on a retake with new numbers. Only the first try counts towards the score. Doing the same paper again is for practice and does not open the next one.</p>
     <h2>Children</h2>
     <p>Each child has their own name, picture, colours and progress. Tap the name at the top to switch child or change the picture. Add children in Parents → Children.</p>
     <div class="row"><button class="ghost" type="button" id="aboutPlans">See the plans</button><a class="ghost linkbtn" href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a></div>
@@ -2889,6 +2889,10 @@ function finish() {
     if (run.answered || run.mock) Log.add("sessions", { kind, name: String(run.paperName || run.label || topic || "").slice(0, 80), marks: run.marks, total: run.totalMarks, answered: run.answered, secs: Math.min(20000, Math.round(run.times.reduce((a, b) => a + b, 0))) });
   }
   if (run.today && run.answered) store.set("todayDone", dayKey(Date.now()));
+  if (run.today && run.answered) {   /* keep today's questions so a tap on the done button shows them (owner, 2 Dec) */
+    const miss = new Set(run.missed.map(q => q.id)), upto = Math.max(run.i, run.answered);
+    try { store.set("todayRun", { day: dayKey(Date.now()), marks: run.marks, total: run.totalMarks, items: run.items.slice(0, upto).map(x => ({ q: x.q, ok: !miss.has(x.q.id) })) }); } catch (e) {}
+  }
   if (run.answered && typeof planMarkDone === "function") planMarkDone(); else window.__planIdx = null;
   if (run.fixFor && run.answered >= Math.ceil(run.items.length * 0.8)) { const f = fixedPapers(); if (!f.includes(run.fixFor)) store.set("fixedPapers", [...f, run.fixFor]); }
   $("doneTitle").textContent = run.fixFor ? run.fixFor.replace("Practice test", "Paper") + ": fix my mistakes" : run.today ? "Today's practice" : run.paperName ? run.paperName : run.assignedAt ? "Your set test" : run.mock ? "Mock test" : run.fromMistakes ? topic + ": mistakes practice" : topic;
@@ -2926,8 +2930,8 @@ function finish() {
     $("retryMissed").hidden = run.missed.length === 0;
     if (run.paperName) {
       const nm = run.paperName.replace(/ · retake$/, ""), f = firstTry(nm), passed = f && f.marks / f.total >= 0.55;
-      $("retryMissed").textContent = "Fix my mistakes (new questions)";
-      box.insertAdjacentHTML("afterbegin", `<p class="planline">${run.retake ? "This was a retake with new questions, so it doesn't change your first-try score." : passed ? "55% or more: the next paper is open." : fixedPapers().includes(nm) ? "The next paper is open." : "To open the next paper, read the working below, then do <b>Fix my mistakes</b>: new questions like the ones you missed."}</p>`);
+      $("retryMissed").hidden = true;   /* no "Fix my mistakes" after a paper: the answers and working are below (owner, 2 Dec) */
+      box.insertAdjacentHTML("afterbegin", `<p class="planline">${run.again ? "This was another go at the same paper, so it doesn't change your first-try score or the estimated CSSE score." : paperPassed(nm) ? (run.retake ? "This retake doesn't change your first-try score. " : "") + "The next paper is now open. Read the working for any question you missed." : "Read the working for any question you missed. Then try the retake with new numbers: 55% or more opens the next paper."}</p>`);
     } else $("retryMissed").textContent = "Practise my mistakes";
   } else run.missed.forEach(q => {
     const a = document.createElement("article");
@@ -3064,7 +3068,7 @@ function logHistory() {
   (run.log || []).forEach(l => { const k = l.tab + " · " + l.t; types[k] = types[k] || [0, 0]; types[k][1]++; if (l.ok) types[k][0]++; });
   const h = getHistory();
   if (run.assignedAt) { store.set("assignedDone", run.assignedAt); if (DB) DB.doc("assigned/current").update({ doneAt: Date.now(), marks: run.marks, total: run.totalMarks }).catch(() => {}); }
-  h.push({ retake: run.retake || undefined, at: Date.now(), topic: run.assignedAt ? "Set test" : run.paperName ? run.paperName + (run.retake ? " · retake" : "") : run.mock ? "Mock test" : run.label || topic, level: run.mock ? "All" : level, mock: !!run.mock, marks: run.marks, total: run.totalMarks, right: run.score, answered: run.answered, secs: Math.round(run.times.reduce((a, b) => a + b, 0)), types });
+  h.push({ retake: run.retake || undefined, again: run.again || undefined, at: Date.now(), topic: run.assignedAt ? "Set test" : run.paperName ? run.paperName + (run.retake ? " · retake" : "") : run.mock ? "Mock test" : run.label || topic, level: run.mock ? "All" : level, mock: !!run.mock, marks: run.marks, total: run.totalMarks, right: run.score, answered: run.answered, secs: Math.round(run.times.reduce((a, b) => a + b, 0)), types });
   store.set("history", h.slice(-300));
   saveProgress(); renderStreak();
 }
@@ -3344,12 +3348,14 @@ function renderPast() {
   box.innerHTML = `<table class="ptable"><tr><th>Date</th><th>Paper</th><th class="n">Score</th><th class="n">%</th><th class="n">Time</th></tr>${h.map(x => `<tr><td>${d(x.at)}</td><td>${escH(x.topic)}</td><td class="n">${x.marks}/${x.total}</td><td class="n">${Math.round(x.marks / x.total * 100)}%</td><td class="n">${x.secs ? Math.round(x.secs / 60) + " min" : ""}</td></tr>`).join("")}</table>`;
 }
 const PRACTICE_TESTS = Array.from({ length: 60 }, (_, i) => ["PT" + (i + 1), "Practice test " + (i + 1)]);
-/* two papers are open from the start; one more opens after 55% or more on the FIRST try of a paper,
-   or after the child has done "Fix my mistakes" for it (new questions of the same kinds, so nothing can be copied).
+/* two papers are open from the start; one more opens after 55% or more on the first try of a paper
+   or on a retake with new numbers (doing the same paper again does not count).
    Retakes use a twin paper (same order, new questions) and never count as the score. */
 const firstTry = name => getHistory().find(h => h.topic === name && h.total && !h.retake);
 const fixedPapers = () => store.get("fixedPapers") || [];
-function paperPassed(name) { const f = firstTry(name); return !!f && (f.marks / f.total >= 0.55 || fixedPapers().includes(name)); }
+function paperPassed(name) {   /* 2 Dec (owner): 55% or more on the first try, or on a retake with new numbers; doing the same paper again does not count */
+  return getHistory().some(h => h.total && !h.again && (h.topic === name || h.topic === name + " · retake") && h.marks / h.total >= 0.55);
+}
 let SETS_BY_SKILL = null;
 function similarSets(sk) {   /* practice sets of one part, each as a list of questions in a-b-c order */
   if (!SETS_BY_SKILL) { SETS_BY_SKILL = {}; const g = {};
@@ -3403,13 +3409,20 @@ function renderPracticeTests() {
     const b = document.createElement("button"); b.type = "button"; b.className = "ptile" + (locked ? " locked" : "");
     const f = firstTry(name), tot = items.reduce((a, q) => a + (q.m || 1), 0);
     const lockMsg = !hasFull() && i > FREE.papers ? "Full access" : tot + " marks · 60 min";   /* no "opens after 55%" line (owner, 2 Dec) */
-    b.innerHTML = `<b>${name.replace("Practice test", "Paper")}</b><span class="muted small">${locked ? lockMsg : f ? `First try ${f.marks} / ${tot} · retake has new numbers` : tot + " marks · 60 min"}</span>`;
+    b.innerHTML = `<b>${name.replace("Practice test", "Paper")}</b><span class="muted small">${locked ? lockMsg : f ? `First try ${f.marks} / ${tot} · tap to do it again` : tot + " marks · 60 min"}</span>`;
     if (f) b.classList.add("done");
     const pz = !locked && pausedPaper(name);
     if (pz) { b.classList.add("paused"); b.querySelector("span").textContent = `Paused at question ${Math.min(pz.run.i + 1, pz.run.items.length)} of ${pz.run.items.length}` + (pz.left ? ` · ${Math.ceil(pz.left / 60000)} min left` : "") + " · tap to carry on"; }
     if (locked) { b.disabled = true; b.setAttribute("aria-disabled", "true"); }
     else if (pz) b.onclick = () => resumePaper(pz);
-    else b.onclick = () => { const retake = !!f; startMock({ items: retake ? twinPaper(code) : items, minutes: 60 }); run.paperName = name; run.retake = retake; renderQ(); };
+    else if (!f) b.onclick = () => { startMock({ items, minutes: 60 }); run.paperName = name; run.retake = false; renderQ(); };
+    else b.onclick = () => {   /* 2 Dec (owner): go back to the same paper with no answers filled in; it does not count towards the estimate */
+      const d = kidDialog(`<h3 style="margin-top:0">${stEsc(name.replace("Practice test", "Paper"))}</h3><p class="muted">First try: ${f.marks} / ${tot}. Another go does not change this score or the estimated CSSE score.${paperPassed(name) ? "" : " 55% or more on the retake with new numbers opens the next paper."}</p>
+        <div style="display:grid;gap:8px">${paperPassed(name) ? '<button class="primary" id="pgSame" type="button">Do the same paper again</button><button class="ghost" id="pgNew" type="button">Retake with new numbers</button>' : '<button class="primary" id="pgNew" type="button">Retake with new numbers</button><button class="ghost" id="pgSame" type="button">Do the same paper again</button>'}<button class="ghost" id="pgNo" type="button">Cancel</button></div>`);
+      $("pgSame").onclick = () => { d.close(); startMock({ items: items.map(q => ({ ...q })), minutes: 60 }); run.paperName = name; run.retake = true; run.again = true; renderQ(); };
+      $("pgNew").onclick = () => { d.close(); startMock({ items: twinPaper(code), minutes: 60 }); run.paperName = name; run.retake = true; renderQ(); };
+      $("pgNo").onclick = () => d.close();
+    };
     if (i > window.__ptShow) b.hidden = true;   /* five at a time, then "Show more papers" (owner, 2 Dec) */
     box.appendChild(b);
   });
@@ -3637,14 +3650,14 @@ function withTopic(tp, ty, f) { const kt = topic, ky = type; topic = tp; type = 
 /* 30 Nov: questions answered wrong come back after a few days; this button on Home shows how many are due */
 function homeMistakes(onHome) {
   const b = $("mistakesBtn"); if (!b) return;
-  const due = dueReviews().length; b.hidden = !onHome || !due;
+  const due = dueReviews().length; b.hidden = true;   /* removed from Home (owner, 2 Dec): mistakes come back in Today's practice */
   $("mistakesT2").textContent = `${due} question${due === 1 ? "" : "s"} to try again · about ${Math.max(5, Math.min(15, due * 2))} minutes`;
 }
 $("mistakesBtn").onclick = () => startMistakes(dueReviews().map(r => ({ ...r.q })));
 function renderToday() {
   const done = store.get("todayDone") === dayKey(Date.now()), due = dueReviews().length;
   $("todayT1").textContent = done ? "Today's practice ✓ Done" : "Today's practice";
-  $("todayT2").textContent = done ? "Done for today. Do another if you like." : "About 10 minutes · mixed topics";
+  $("todayT2").textContent = done ? "Tap to see today's questions" : "About 10 minutes · mixed topics";
   homeMistakes(!$("todayBtn").hidden);
   if (typeof renderPlanHome === "function") renderPlanHome();
   const day = typeof planToday === "function" && planToday(), g = typeof planGroup === "function" && planGroup();
@@ -3763,7 +3776,21 @@ function startToday() {
   addItems(reviews.concat(shuffle(list)));
   show("quiz"); renderQ();
 }
-$("todayBtn").onclick = () => planMain();
+function showTodayReview() {
+  const r = store.get("todayRun"); if (!r || r.day !== dayKey(Date.now()) || !r.items) return false;
+  const right = r.items.filter(x => x.ok).length, wrong = r.items.filter(x => !x.ok).map(x => x.q);
+  $("doneTitle").textContent = "Today's practice"; $("doneScore").textContent = `${r.marks} / ${r.total} marks`;
+  $("doneTime").textContent = `${right} of ${r.items.length} right first time.`; $("doneMsg").textContent = "These are the questions done today.";
+  $("cumap").hidden = true; $("retryMissed").hidden = !wrong.length; $("retryMissed").textContent = "Practise my mistakes"; run = { items: [], missed: wrong.map(q => ({ ...q })), given: {}, today: false };
+  const box = $("missed"); box.innerHTML = "<h3>Today's questions</h3>";
+  r.items.forEach((x, i) => { const q = x.q, a = document.createElement("article"); a.className = "rv " + (x.ok ? "ok" : "no");
+    a.innerHTML = `<div class="rvhead"><span class="rvmark">${x.ok ? "✓" : "✗"}</span><b>Question ${i + 1}</b></div>
+      <div class="rvq">${fracHTML(q.q.split(SPLIT)[0].replace(/\n/g, " ").replace(/\s{3,}/g, "  ·  "))}</div>
+      <div>Answer: <b>${fracHTML(String(q.a).split(" · ").join(", "))}</b></div>${workDetails(q, false)}`;
+    box.appendChild(a); });
+  show("done"); return true;
+}
+$("todayBtn").onclick = () => { const day = typeof planToday === "function" && planToday(); if (store.get("todayDone") === dayKey(Date.now()) && !(day && !day.done) && showTodayReview()) return; planMain(); };
 $("weekLink").onclick = () => { renderProfile(); show("profileView"); setTimeout(() => { const w = document.querySelector("#profBox .wplan"); if (w) w.scrollIntoView({ block: "center" }); }, 80); };
 
 /* times tables race */
@@ -4230,9 +4257,10 @@ function weekPlan() {
   const T = { practise: (a, b) => ({ txt: `Practise ${a}${b && b !== a ? " and " + b : ""} · ${mins} min`, kind: "practise", sk: [a, b].filter(x => x && SKILL_BY_NAME[x]) }), mix: { txt: `Mixed practice · ${mins} min`, kind: "mix" },
     paper: { txt: "Practice paper · 60 min, then mark it", kind: "paper" }, review: { txt: "Go over mistakes from the paper · 15 min", kind: "mistakes" }, rest: { txt: "Rest day", kind: "rest" }, test: { txt: `Topic test: ${wt} · 20 min`, kind: "test", tp: wt }, mistakes: { txt: "Review my mistakes · 10 min", kind: "mistakes" } };
   /* one task a day (owner, 2 Dec) */
-  const P = g === "papers" || close ? [T.mix, T.practise(w(0)), T.mistakes, T.practise(w(1)), T.rest, T.paper, T.review]
-    : g === "mixed" ? [T.practise(w(0)), T.practise(w(1)), T.mistakes, T.practise(w(2)), T.rest, due ? T.paper : T.test, T.practise(w(3))]
-    : [T.practise(w(0)), T.practise(w(1)), T.practise(w(2)), T.mistakes, T.practise(w(3)), T.test, T.rest];
+  /* no mistakes day (owner, 2 Dec): mistakes due come first in each day's practice */
+  const P = g === "papers" || close ? [T.mix, T.practise(w(0)), T.practise(w(1)), T.practise(w(2)), T.rest, T.paper, T.practise(w(3))]
+    : g === "mixed" ? [T.practise(w(0)), T.practise(w(1)), T.practise(w(2)), T.practise(w(3)), T.rest, due ? T.paper : T.test, T.practise(w(4))]
+    : [T.practise(w(0)), T.practise(w(1)), T.practise(w(2)), T.practise(w(3)), T.practise(w(4)), T.test, T.rest];
   const start = new Date(); start.setHours(0, 0, 0, 0); const dow = (start.getDay() + 6) % 7;   /* Monday = 0 */
   const done = store.get("planDone:" + dayKey(start.getTime() - dow * 864e5)) || [];
   return { g, close, weeks, mins, dow, days: P.map((o, i) => { const d = new Date(start.getTime() + (i - dow) * 864e5); return { ...o, i, d, today: i === dow, done: done.includes(i), missed: i < dow && !done.includes(i) && o.kind !== "rest" }; }) };
