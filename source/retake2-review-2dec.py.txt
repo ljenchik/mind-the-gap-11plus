@@ -1,0 +1,24 @@
+"""Owner's Paper 2 retake review (2 Dec 2026)."""
+import json, sys
+sys.path.insert(0, "/home/claude/fix"); from apply_fixes import grab_span
+CH = {  # retake question number: changes
+ 3: dict(q="366 × 5 =", a="1830", s="366 × 5 = 300 × 5 + 60 × 5 + 6 × 5 = 1500 + 300 + 30 = 1830."),
+ 22: dict(q="b) 6 figs can be swapped for 8 oranges. How many oranges can be swapped for 36 figs?", a="48", s="36 ÷ 6 = 6 lots of 6 figs. 6 × 8 = 48 oranges."),
+ 23: dict(qrep=("Which of his two rides cost more? Give its price.", "Which of his two rides cost less? Give its price."), a="£2.70", s="Finn spent £10 − £4.15 = £5.85 = £3.15 + £2.70. The cheaper ride cost £2.70."),
+ 50: dict(qrep=("b) What is the length of rectangle B?", "b) What is the perimeter of rectangle B?"), a="34 cm", s="60 ÷ 5 = 12, so B is 12 cm long and 5 cm wide. 12 + 5 + 12 + 5 = 34 cm."),
+}
+OWN = {7: ["10", "6", "12", "5"], 13: ["14", "15", "12", "16"], 22: ["48", "50", "64", "56"], 37: ["33", "32", "43", "36"], 39: ["170", "180", "160", "165"],
+       40: ["45", "46", "55", "35"], 41: ["2 hours 10 minutes", "2 hours 30 minutes", "3 hours 20 minutes", "4 hours"], 51: ["1023", "1234", "1230", "3210"]}
+p = "/home/claude/pkg/app/source/papers-retake.js"; t = open(p).read(); i, j = grab_span(t, "window.CEM_TWIN = "); T = json.loads(t[i:j]); L = T["PT2"]
+for n, c in CH.items():
+    x = L[n - 1]
+    if "qrep" in c: assert c["qrep"][0] in x["q"], n; x["q"] = x["q"].replace(*c["qrep"])
+    if "q" in c: x["q"] = c["q"]
+    x.update(a=c["a"], s=c["s"]); x.pop("hint", None)
+    for k in ("wrong", "optOrder", "typed"): x.pop(k, None)
+for n, own in OWN.items():
+    x = L[n - 1]; assert x["a"] in own, (n, x["a"]); x["wrong"] = [o for o in own if o != x["a"]]; x["optOrder"] = own; x.pop("typed", None)
+L[22]["optOrder"] = ["£3.15", "£2.45", "£2.70", "£1.90"]; L[22]["wrong"] = ["£3.15", "£2.45", "£1.90"]
+L[2]["typed"] = True   # written sum: typed
+open(p, "w").write(t[:i] + json.dumps(T, ensure_ascii=False) + t[j:])
+for n in sorted(set(CH) | set(OWN)): print(n, L[n - 1]["q"].split("\n")[-1][:70], "=", L[n - 1]["a"], L[n - 1].get("optOrder", ""))
