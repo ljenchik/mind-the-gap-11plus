@@ -1,0 +1,22 @@
+"""Owner, 2 Dec: write powers as numbers, not words: '□ to the power 2' -> '□²', '2 to the power □' -> '2^□' (shown as a raised box)."""
+import json, re, sys
+sys.path.insert(0, "/home/claude/fix"); from apply_fixes import grab_span
+SUP = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+rx = re.compile(r"(\d+|□) to the power (?:of )?(\d+|□)")
+def conv(s):
+    if not isinstance(s, str): return s, 0
+    n = len(rx.findall(s)); return rx.sub(lambda m: m.group(1) + (m.group(2).translate(SUP) if m.group(2) != "□" else "^□"), s), n
+def fix(q):
+    k = 0
+    for f in ("q", "s", "hint"):
+        if f in q: q[f], n = conv(q[f]); k += n
+    return k
+tot = 0
+p = "/home/claude/pkg/app/source/questions-cem.js"; t = open(p).read(); i, j = grab_span(t, "window.CEM_Q = "); Q = json.loads(t[i:j])
+tot += sum(fix(q) for q in Q); open(p, "w").write(t[:i] + json.dumps(Q, ensure_ascii=False) + t[j:])
+p = "/home/claude/pkg/app/source/papers-retake.js"; t = open(p).read(); i, j = grab_span(t, "window.CEM_TWIN = "); T = json.loads(t[i:j])
+tot += sum(fix(x) for v in T.values() for x in v if isinstance(x, dict)); open(p, "w").write(t[:i] + json.dumps(T, ensure_ascii=False) + t[j:])
+p = "/home/claude/pkg/app/index.html"; t = open(p).read(); i = t.index("const QUESTIONS = ") + 18; j = t.index(";\n", i); I = json.loads(t[i:j])
+tot += sum(fix(q) for q in I); open(p, "w").write(t[:i] + json.dumps(I, ensure_ascii=False) + t[j:])
+p = "/home/claude/pkg/source/questions.json"; J = json.load(open(p)); tot += sum(fix(q) for q in J if isinstance(q, dict)); json.dump(J, open(p, "w"), ensure_ascii=False)
+print("changed", tot)

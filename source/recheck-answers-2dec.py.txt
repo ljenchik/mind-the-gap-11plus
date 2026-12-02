@@ -1,0 +1,70 @@
+"""Recheck answers that can be worked out from the question text (2 Dec 2026)."""
+import json, re, sys, math
+from fractions import Fraction as F
+sys.path.insert(0, "/home/claude/fix"); from apply_fixes import grab_span
+t = open('/home/claude/pkg/app/source/questions-cem.js').read(); i, j = grab_span(t, "window.CEM_Q = "); Q = json.loads(t[i:j])
+r = open('/home/claude/pkg/app/source/papers-retake.js').read(); a, b = grab_span(r, "window.CEM_TWIN = "); T = json.loads(r[a:b])
+ix = open('/home/claude/pkg/app/index.html').read(); k = ix.index('const QUESTIONS = ') + 18; INL, _ = json.JSONDecoder().raw_decode(ix[k:])
+ALL = [q for q in INL if not q.get('paper')] + Q + [x for v in T.values() for x in v if 'q' in x]
+SUPR = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
+def num(s):
+    s = str(s).replace("−", "-").replace("£", "").replace(",", "").strip()
+    m = re.match(r"^(-?\d+) (\d+)/(\d+)", s)
+    if m: return F(int(m[1])) + F(int(m[2]), int(m[3])) * (1 if int(m[1]) >= 0 else -1)
+    m = re.match(r"^(-?\d+)/(\d+)", s)
+    if m: return F(int(m[1]), int(m[2]))
+    m = re.match(r"^-?\d+(\.\d+)?", s)
+    return F(m[0]) if m else None
+def frac(s):
+    m = re.match(r"(\d+) (\d+)/(\d+)$", s)
+    if m: return F(int(m[1])) + F(int(m[2]), int(m[3]))
+    m = re.match(r"(\d+)/(\d+)$", s); 
+    if m: return F(int(m[1]), int(m[2]))
+    return F(s.replace("−", "-")) if re.match(r"^-?[\d.]+$", s.replace("−", "-")) else None
+bad = []; n = 0
+OP = {"+": lambda x, y: x + y, "−": lambda x, y: x - y, "-": lambda x, y: x - y, "×": lambda x, y: x * y, "÷": lambda x, y: x / y if y else None}
+for q in ALL:
+    line = q["q"].split("\n")[-1]; line = re.sub(r"^[a-e]\) ", "", line); line = re.sub(r"\s{3,}.*$", "", line).strip()
+    a = num(q["a"]); exp = None
+    if a is None: continue
+    FR = r"(\d+ \d+/\d+|\d+/\d+|\d+(?:\.\d+)?)"
+    m = re.fullmatch(r"(?:Work out |What is |Calculate )?" + FR + r" ([+−×÷]) " + FR + r"(?: =| ?\?)?\.?", line)
+    if m and "□" not in line:
+        x, y = frac(m[1]), frac(m[3])
+        if x is not None and y is not None: exp = OP[m[2]](x, y)
+    m = m or None
+    if exp is None:
+        m = re.search(r"(\d+(?:\.\d+)?)% of (£?)(\d+(?:\.\d+)?)", line)
+        if m and not re.search(r"more|less|than|after|left|increase|decrease|off|discount|sale|reduced|VAT", line, re.I): exp = F(m[1]) / 100 * F(m[3])
+    if exp is None:
+        m = re.fullmatch(r"(?:What is |Find |Work out )?(\d+)/(\d+) of (\d+)/(\d+) of (£?)(\d+(?:\.\d+)?)\??\.?", line)
+        if m: exp = F(int(m[1]), int(m[2])) * F(int(m[3]), int(m[4])) * F(m[6])
+    if exp is None:
+        m = re.fullmatch(r"(?:What is |Find |Work out )?(\d+)/(\d+) of (£?)(\d+(?:\.\d+)?)( \w+)?\??\.?", line)
+        if m: exp = F(int(m[1]), int(m[2])) * F(m[4])
+    if exp is None:
+        m = re.search(r"There are (\d+) (\w+) in an? (\w+)\. How many \2 are there in (\d+(?:\.\d+)?) \3s?\?", line)
+        if m: exp = F(int(m[1])) * F(m[4])
+    if exp is None:
+        m = re.search(r"smaller angle between the hands of a clock at (\d+) o'clock", line)
+        if m: h = int(m[1]) % 12; exp = F(min(30 * h, 360 - 30 * h))
+    if exp is None:
+        m = re.search(r"minute hand turn in (\d+) minutes", line)
+        if m: exp = F(6 * int(m[1]))
+    if exp is None:
+        m = re.search(r"Fill in the box: (\d+)\^□ = (\d+)$", line)
+        if m: B, V = int(m[1]), int(m[2]); e = round(math.log(V, B)); exp = F(e) if B ** e == V else F(-1)
+    if exp is None:
+        m = re.search(r"Fill in the box: □([²³⁴⁵⁶⁷⁸⁹]) = (\d+)$", line)
+        if m: p = int(m[1].translate(SUPR)); V = int(m[2]); rt = round(V ** (1 / p)); exp = F(rt) if rt ** p == V else F(-1)
+    if exp is None:
+        m = re.fullmatch(r"(?:What is |Work out )?(\d+)([²³⁴⁵⁶⁷⁸⁹])\s*[?.]?", line)
+        if m: exp = F(int(m[1]) ** int(m[2].translate(SUPR)))
+    if exp is None:
+        m = re.fullmatch(r"Write (\d+)/(\d+) as a percentage\.?", line)
+        if m: exp = F(int(m[1]), int(m[2])) * 100
+    if exp is None: continue
+    n += 1
+    if exp != a: bad.append((q["id"], line[:80], q["a"], str(float(exp)) if exp.denominator != 1 else str(exp)))
+print("answers worked out again:", n, "· different:", len(bad))
+for x in bad[:60]: print(" ", x)

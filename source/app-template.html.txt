@@ -265,6 +265,7 @@ header.top { display: flex; align-items: center; justify-content: space-between;
 .qhead #qtime { flex: none; }
 .quizfoot #pause { order: 5; } .quizfoot #quit { order: 6; }   /* Pause, then Finish (owner, 1 Dec) */ .quizfoot .total { order: 7; }
 .question { font-size: 1.25rem; font-weight: 700; white-space: pre-line; }
+sup.pw { font-size: .7em; vertical-align: .6em; line-height: 0; }
 .qpart { display: block; margin-top: .55em; padding: 6px 12px; border-left: 4px solid var(--accent); background: var(--bg); border-radius: 8px; }
 .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .opt { background: var(--bg); color: var(--ink); border: 2px solid var(--line); padding: 14px; font-size: 1.1rem; font-weight: 700; text-align: center; }
@@ -1265,6 +1266,10 @@ function mistakeOptions(q) {
   m = !c.length && !/than|more|greater|less|left|remain|rest|and|altogether/i.test(t) && (t.match(/\d+\/\d+ of/g) || []).length === 1 && t.match(/(\d+)\/(\d+) of (£?)(\d+)\??\.?$/);
   if (m && /^£?\d+(\.\d+)?$/.test(a)) { const [A, B, P, N] = [+m[1], +m[2], m[3], +m[4]], one = N / B;
     c = [one, one * (B - A), N / A, one * (A + 1), N - one * A].filter(x => Number.isInteger(x) && x > 0).map(x => P + x); }
+  m = !c.length && t.match(/(\d+)\^□ = (\d+)$/);   /* 3^□ = 27: the power, one either side, and 27 ÷ 3 */
+  if (m && /^\d+$/.test(a)) { const B = +m[1], V = +m[2], e = +a; c = [e + 1, e - 1, V / B, e * 2].filter(x => Number.isInteger(x) && x > 0).map(String); }
+  m = !c.length && t.match(/□([²³]) = (\d+)$/);   /* □² = 49: one either side, and 49 ÷ 2 */
+  if (m && /^\d+$/.test(a)) { const r = +a, V = +m[2]; c = [r + 1, r - 1, m[1] === "²" ? V / 2 : V / 3, r * 2].filter(x => Number.isInteger(x) && x > 0).map(String); }
   m = !c.length && t.match(/(?:Work out|What is) (\d+)([²³])\s*[.?]?$/);
   if (m) { const n = +m[1]; c = m[2] === "²" ? [n * 2, n * (n + 1), n * (n - 1), n + 2] : [n * 3, n * n, n * n * (n + 1)]; c = c.map(String); }
   const seen = new Set([norm(a)]); return c.map(String).filter(x => { const k = norm(x); if (seen.has(k) || !(val(x) > 0)) return false; seen.add(k); return true; });
@@ -1477,7 +1482,7 @@ function workHTML(q) {
 }
 function workDetails(q, open) { return q.s ? `<details class="work"${open ? " open" : ""}><summary>How to work it out</summary><div class="workbody">${workHTML(q)}</div></details>` : ""; }
 function fracHTML(t) {
-  return escH(t).replace(/(^|[^\d\/])(\d+|___|□)\/(\d+|___|□)(?![\d\/])/g, (m, pre, n, d) => `${pre}<span class="frac" role="math" aria-label="${/\d/.test(n) ? n : "blank"} over ${/\d/.test(d) ? d : "blank"}"><span>${fpart(n)}</span><span>${fpart(d)}</span></span>`);
+  return escH(t).replace(/\^□/g, '<sup class="pw">□</sup>').replace(/(^|[^\d\/])(\d+|___|□)\/(\d+|___|□)(?![\d\/])/g, (m, pre, n, d) => `${pre}<span class="frac" role="math" aria-label="${/\d/.test(n) ? n : "blank"} over ${/\d/.test(d) ? d : "blank"}"><span>${fpart(n)}</span><span>${fpart(d)}</span></span>`);
 }
 function picClock(t) {
   const [h, m] = t.split(":").map(Number);
