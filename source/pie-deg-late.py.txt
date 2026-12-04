@@ -1,0 +1,24 @@
+# From Paper 21 a pie chart is in degrees (owner, 4 Dec): change any percentage pie there back to degrees.
+import json, re
+from fractions import Fraction as F
+P = "/home/claude/pkg/app/source/"; dec = json.JSONDecoder()
+for path, var in ((P + "questions-cem.js", "CEM_Q"), (P + "papers-retake.js", "CEM_TWIN")):
+    s = open(path, encoding="utf-8").read(); i = s.index("window.%s = " % var) + len("window.%s = " % var); O, e = dec.raw_decode(s, i)
+    lst = O if isinstance(O, list) else [t for v in O.values() for t in v if t]
+    for q in lst:
+        m = re.match(r"^PT(\d+)-", q.get("id", ""))
+        if not m or int(m[1]) < 21 or "pie chart" not in q["q"] or not re.search(r"\d+% of \d+|is \d+%", q.get("s") or ""): continue
+        if q.get("pic", "").startswith("pie "): q["pic"] = re.sub(r"=(\d+)%", lambda x: "=" + str(int(x[1]) * 18 // 5), q["pic"])
+        N = int(re.search(r"(\d+) children", q["q"])[1]); last = q["q"].split("\n")[-1]
+        pct = dict((a.strip(), int(b)) for a, b in re.findall(r"([A-Z][a-z ]+?)(?::| is) (\d+)%", q["s"]))
+        deg = lambda p: p * 18 // 5
+        if "How many more" in last:
+            (x, px), (y, py) = list(pct.items())[:2]
+            q["s"] = f"{x} has {deg(px)}°: {deg(px)}/360 of {N} = {px * N // 100}. {y} has {deg(py)}°: {deg(py)}/360 of {N} = {py * N // 100}. {px * N // 100} − {py * N // 100} = {q['a']}."
+            q["hint"] = "Work out how many children chose each one, then take away."
+        elif "What fraction" in last:
+            x, px = list(pct.items())[0]; q["s"] = f"{x} has {deg(px)}°. {deg(px)}/360 = {q['a']}."; q["hint"] = "Write the angle as a fraction of 360°, then simplify."
+        else:
+            x, px = list(pct.items())[0]; fr = F(deg(px), 360); q["s"] = f"{x} has {deg(px)}°. {deg(px)}/360 = {fr.numerator}/{fr.denominator}. {fr.numerator}/{fr.denominator} of {N} = {q['a']}."; q["hint"] = "A whole circle is 360°. What fraction of the circle is it?"
+        print(q["id"], "|", q["s"])
+    open(path, "w", encoding="utf-8").write(s[:i] + json.dumps(O, ensure_ascii=False) + s[e:])

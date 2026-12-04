@@ -1171,7 +1171,7 @@ const isPicture = q => !q.gen && /picture/.test(q.t);
 const cleanType = t => t.replace(" (needs picture)", "");
 
 /* ---------- tougher wrong answers: change one number in the right answer the way a child might ---------- */
-function nearMisses(tok, isMinute) {
+function nearMisses(tok, isMinute, noScale) {
   const out = new Set();
   const commas = tok.includes(",");
   const plain = tok.replace(/,/g, "");
@@ -1180,8 +1180,7 @@ function nearMisses(tok, isMinute) {
     const v = parseFloat(plain);
     const step = Math.pow(10, -dp);
     [step, -step, 10 * step, -10 * step].forEach(d => { const x = v + d; if (x >= 0) out.add(x.toFixed(dp)); });
-    out.add((v * 10).toFixed(Math.max(dp - 1, 0)));
-    out.add((v / 10).toFixed(dp + 1));
+    if (!noScale) { out.add((v * 10).toFixed(Math.max(dp - 1, 0))); out.add((v / 10).toFixed(dp + 1)); }
     const digits = plain.replace(".", "");
     if (digits.length >= 2 && digits[digits.length - 1] !== digits[digits.length - 2]) {
       const sw = digits.slice(0, -2) + digits[digits.length - 1] + digits[digits.length - 2];
@@ -1197,8 +1196,8 @@ function nearMisses(tok, isMinute) {
     [1, -1, 10, -10, 2, -2].forEach(d => { const x = n + d; if (x >= 0) out.add(x); });
     if (n >= 100) [100, -100].forEach(d => out.add(n + d));
     if (n >= 1000) [1000, -1000].forEach(d => out.add(n + d));
-    if (n % 10 === 0 && n >= 10) out.add(n / 10);
-    if (n > 0 && n < 10000) out.add(n * 10);
+    if (!noScale && n % 10 === 0 && n >= 10) out.add(n / 10);
+    if (!noScale && n > 0 && n < 10000) out.add(n * 10);   /* not inside a fraction, a time or a mixed number (owner, 4 Dec) */
     if (plain.length >= 2) {
       const a = plain.split(""); const i = a.length - 2;
       if (a[i] !== a[i + 1]) { [a[i], a[i + 1]] = [a[i + 1], a[i]]; if (a[0] !== "0") out.add(parseInt(a.join(""), 10)); }
@@ -1220,7 +1219,7 @@ function numberDistractors(ans, count) {
   const made = new Set();
   for (let tries = 0; tries < 40 && made.size < count; tries++) {
     const t = toks[Math.floor(Math.random() * toks.length)];
-    const opts = t.hour ? [1, -1, 2, 12, -12].map(d => +t.tok + d).filter(x => x >= 0 && x < 24).map(x => t.tok.length === 2 && x < 10 ? "0" + x : String(x)) : nearMisses(t.tok, t.minute);
+    const opts = t.hour ? [1, -1, 2, 12, -12].map(d => +t.tok + d).filter(x => x >= 0 && x < 24).map(x => t.tok.length === 2 && x < 10 ? "0" + x : String(x)) : nearMisses(t.tok, t.minute, toks.length > 1 || /\//.test(ans));
     if (!opts.length) continue;
     const pick = opts[Math.floor(Math.random() * opts.length)];
     let s = ans.slice(0, t.at) + pick + ans.slice(t.at + t.tok.length);
@@ -1285,14 +1284,24 @@ function mistakeOptions(q) {
 }
 function wrongAnswersFor(q) {
   if (Array.isArray(q.wrong) && q.wrong.length >= 3) return q.wrong.slice(0, 3);   /* options written by hand always win */
-  { const mo = mistakeOptions(q); if (mo.length >= 3) return mo.slice(0, 3); }
+  { const mo = mistakeOptions(q).filter(realisticOption(q)); if (mo.length >= 3) return mo.slice(0, 3); }
   let res = wrongAnswersRaw(q).filter(w => norm(w) !== norm(q.a));   /* never 08 next to 8 */
   if (res.length < 3) for (let k = 0; k < 8 && res.length < 3; k++) numberDistractors(q.a, 6).forEach(w => { if (res.length < 3 && norm(w) !== norm(q.a) && !res.includes(w)) res.push(w); });
   const ctx = sensibleFor(q), zero = /^[£]?[1-9][\d.]*\D*$/.test(q.a) && !/[−-]/.test(q.q);   /* a count or amount above 0 never gets 0 as an option */
-  const ok = (ctx || zero) ? w => (!ctx || ctx(w)) && !(zero && /^£?0(\.0+)?(\D*)$/.test(w)) : null; if (!ok) return res;
+  const real = realisticOption(q);   /* 4 Dec (owner): no 50 for 5, 360 for 36, 51 for 15 unless the question is about place value */
+  const ok = w => (!ctx || ctx(w)) && !(zero && /^£?0(\.0+)?(\D*)$/.test(w)) && real(w);
   res = res.filter(ok);
   for (let k = 0; k < 8 && res.length < 3; k++) numberDistractors(q.a, 6).forEach(w => { if (res.length < 3 && w !== q.a && ok(w) && !res.includes(w)) res.push(w); });
   return res.slice(0, 3);
+}
+function realisticOption(q) {
+  const pv = /(×|÷)\s*(10|100|1000)\b|place value|value of the (digit|\d)|tenths|hundredths|thousandths|[×÷] □|□ [×÷]|decimals?\b|\d\.\d+ [×÷] \d|\bin (mm|cm|m|km|g|kg|ml|litres?|pence|grams|millilitres)\b|how many (mm|cm|metres|grams|millilitres|pence)/i.test(q.q);
+  const num = t => { const m = String(t).replace(/,/g, "").match(/^£?(-?\d+(?:\.\d+)?)(\D*)$/); return m ? [+m[1], m[2].trim()] : null; };
+  const A = num(q.a); if (!A || pv || A[0] <= 0) return () => true;
+  return w => { const W = num(w); if (!W || W[1] !== A[1]) return true; const v = W[0], a = A[0], close = (x, y) => Math.abs(x - y) < 1e-9;
+    if ([10, 100, 0.1, 0.01].some(k => close(v, a * k))) return false;
+    if (Number.isInteger(a) && a >= 12 && a <= 99 && a % 10 && close(v, +String(a).split("").reverse().join(""))) return false;
+    return true; };
 }
 function wrongAnswersRaw(q) {
   if (q.fixed) return q.wrong.filter(w => w !== q.a);
@@ -1464,6 +1473,12 @@ function columnMethod(qt, ans = "") {
     if (B < 10) {
       const ps = split(A).map(p => [p, p * B]);
       return { steps: [`Split ${A} into ${ps.map(p => p[0]).join(" + ")}`, ...ps.map(p => `${p[0]} × ${B} = ${p[1]}`), `${ps.map(p => p[1]).join(" + ")} = ${A * B}`] };
+    }
+    if (B < 100 && B % 10) {   /* 4 Dec (owner): long multiplication in columns */
+      const u = B % 10, t = Math.floor(B / 10), p1 = A * u, p2 = A * t * 10, w = String(A * B).length + 1;
+      const r = (v, cls = "", lead = "") => `<div class="cmrow ${cls}"><b>${lead}</b>${String(v).padStart(w, " ").split("").map(d => `<span>${d === " " ? "" : d}</span>`).join("")}</div>`;
+      return { html: `<div class="colmeth" aria-label="Column method">${r(A)}${r(B, "", "×")}<div class="cmline"></div>${r(p1)}${r(p2, "", "+")}<div class="cmline"></div>${r(A * B, "ans")}</div>`,
+        steps: [`Write ${B} under ${A}: ones under ones, tens under tens`, `Multiply by the ${u} ones: ${A} × ${u} = ${p1}`, `Multiply by the ${t} tens: write 0 in the ones column, then ${A} × ${t} = ${A * t}. This row is ${p2}`, `Add the two rows: ${p1} + ${p2} = ${A * B}`] };
     }
     const ps = split(B).map(p => [p, A * p]);
     return { steps: [`Split ${B} into ${ps.map(p => p[0]).join(" + ")}`, ...ps.map(p => `${A} × ${p[0]} = ${p[1]}`), `${ps.map(p => p[1]).join(" + ")} = ${A * B}`] };
@@ -2688,8 +2703,9 @@ function renderQ0() {
   if (tbl) rest.splice(0, rest.length);
   /* a sentence on its own line (often the part question "a) ...") reads as text, not as a row of boxes */
   const isText = l => /^[a-e]\) /.test(l.trim()) || (!/\s{3,}/.test(l.trim()) && /[A-Za-z]{3,}.*\s.*[A-Za-z]{3,}/.test(l) && l.trim().length > 20);
+  const eqLines = rest.filter(l => /^[A-Z] = \S/.test(l.trim())); for (let k = rest.length - 1; k >= 0; k--) if (/^[A-Z] = \S/.test(rest[k].trim())) rest.splice(k, 1);   /* 4 Dec: letter equations, one to a line */
   const textLines = rest.filter(isText); for (let k = rest.length - 1; k >= 0; k--) if (isText(rest[k])) rest.splice(k, 1);
-  $("qtext").innerHTML = recipe + fracHTML(shownText).replace(/\n/g, "<br>") + textLines.map(l => `<span class="qpart">${fracHTML(l.trim())}</span>`).join("") + (tbl ? tableHTML(tbl.rows) + tbl.other.map(l => `<span class="ttafter">${fracHTML(l)}</span>`).join("") : "");
+  $("qtext").innerHTML = recipe + fracHTML(shownText).replace(/\n/g, "<br>") + eqLines.map(l => `<span style="display:block;margin:4px 0 4px 12px">${fracHTML(l.trim())}</span>`).join("") + textLines.map(l => `<span class="qpart">${fracHTML(l.trim())}</span>`).join("") + (tbl ? tableHTML(tbl.rows) + tbl.other.map(l => `<span class="ttafter">${fracHTML(l)}</span>`).join("") : "");
   if (run.items[run.i].skipped) $("qtext").insertAdjacentHTML("afterbegin", '<span class="muted" style="display:block;font-size:.85em">You skipped this one earlier – have a go now.</span>');
   const seq = $("qseq"); seq.innerHTML = ""; seq.hidden = !rest.length;
   rest.join("   ").split(/\s{3,}/).filter(Boolean).forEach(t => { const sp = document.createElement("span"); sp.innerHTML = fracHTML(t); if (t === "___") sp.className = "blank"; seq.appendChild(sp); });

@@ -1,0 +1,31 @@
+# Pie charts: percentages in Papers 4 to 20 (easier), degrees again from Paper 21 (harder).
+# Topic practice keeps both: every other pie set goes back to degrees.
+import json, re, zlib
+P = "/home/claude/pkg/app/source/"; dec = json.JSONDecoder()
+def load(path, var, text=None):
+    s = text or open(path, encoding="utf-8").read(); i = s.index("window.%s = " % var) + len("window.%s = " % var)
+    obj, end = dec.raw_decode(s, i); return s, i, end, obj
+def objs(o): return o if isinstance(o, list) else [t for v in o.values() for t in v if t]
+_, _, _, Qb = load(None, "CEM_Q", open("/tmp/cem.bak", encoding="utf-8").read())
+_, _, _, Tb = load(None, "CEM_TWIN", open("/tmp/twin.bak", encoding="utf-8").read())
+orig = {q["id"]: q for q in objs(Qb) + objs(Tb) if "id" in q}
+def back(q):
+    pn = re.match(r"^PT(\d+)-", q["id"])
+    if pn: return int(pn[1]) >= 21
+    key = re.sub(r"[a-e](-R)?$", "", q["id"]); return zlib.crc32(key.encode()) % 2 == 0
+n = 0
+for path, var in ((P + "questions-cem.js", "CEM_Q"), (P + "papers-retake.js", "CEM_TWIN")):
+    s, i, e, O = load(path, var)
+    L = O if isinstance(O, list) else None
+    def fix(lst):
+        global n
+        for k, q in enumerate(lst):
+            if not q or q.get("same"): continue
+            o = orig.get(q["id"])
+            if o and (("%" in (q.get("pic") or "") and q["pic"].startswith("pie ")) or (q.get("s") or "").count("% of ") or re.search(r" is \d+%\. \d+% = ", q.get("s") or "")) and back(q) and o.get("s") != q.get("s"):
+                lst[k] = o; n += 1
+    if L is not None: fix(L)
+    else:
+        for v in O.values(): fix(v)
+    open(path, "w", encoding="utf-8").write(s[:i] + json.dumps(O, ensure_ascii=False) + s[e:])
+print("restored", n)

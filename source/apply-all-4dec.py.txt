@@ -1,0 +1,178 @@
+import json, re, random, math
+from fractions import Fraction as F
+P = "/home/claude/pkg/app/source/"
+dec = json.JSONDecoder()
+def load(path, var):
+    s = open(path, encoding="utf-8").read(); i = s.index("window.%s = " % var) + len("window.%s = " % var)
+    obj, end = dec.raw_decode(s, i); return s, i, end, obj
+def save(path, s, i, end, obj):
+    open(path, "w", encoding="utf-8").write(s[:i] + json.dumps(obj, ensure_ascii=False) + s[end:])
+cs, ci, ce, Q = load(P + "questions-cem.js", "CEM_Q")
+ts, ti, te, TW = load(P + "papers-retake.js", "CEM_TWIN")
+T = [t for v in TW.values() for t in v if t and not t.get("same")]
+KEEP = re.compile(r"^PT[123]-")   # Papers 1 to 3 were reviewed by the owner
+ALL = [q for q in Q + T if not KEEP.match(q["id"])]
+log = {}
+def note(k, q): log.setdefault(k, []).append(q["id"])
+def drop_opts(q):
+    for k in ("wrong", "optOrder"): q.pop(k, None)
+
+# 1. duplicated "= X = X." in working
+for q in ALL:
+    s = q.get("s") or ""
+    m = re.match(r"^(\d+/\d+) ÷ (\d+) = (\S+) = \3\.$", s)
+    if m: q["s"] = f"Dividing by {m[2]} is the same as multiplying by 1/{m[2]}. {m[1]} × 1/{m[2]} = {m[3]}."; note("div-working", q); continue
+    s2 = re.sub(r" = (\S+?) = \1(\.?)$", r" = \1\2", s)
+    if s2 != s: q["s"] = s2; note("dup-working", q)
+
+# 2. "A number cannot start with 0." when there is no 0
+for q in ALL:
+    m = re.search(r"digits ([\d, ]+?) once", q["q"])
+    if "cannot start with 0" in q["q"] and m and "0" not in m[1].split(", "):
+        q["q"] = q["q"].replace(" A number cannot start with 0.", ""); note("no-zero", q)
+
+# 3. letter equations one to a line
+for q in ALL:
+    first, *rest = q["q"].split("\n")
+    sents = re.split(r"(?<=\.) ", first)
+    eq = lambda t: re.match(r"^[A-Z] (=|is) [^.]+\.$", t)
+    if sum(1 for t in sents if eq(t)) >= 2:
+        out = []
+        for t in sents:
+            if eq(t): out.append(re.sub(r"^([A-Z]) is ", r"\1 = ", t[:-1]))
+            elif out and not eq(t) and any(eq(x) for x in sents[:sents.index(t)]): out.append(t)
+            else: out.append(t)
+        # stem text first, then each equation on its own line
+        head = [t for t in sents if not eq(t)]
+        q["q"] = "\n".join([" ".join(head)] + [re.sub(r"^([A-Z]) is ", r"\1 = ", t[:-1]) for t in sents if eq(t)] + rest); note("equations", q)
+
+# 4. moles: explain by how many times longer the tunnel is
+for q in ALL:
+    m = re.search(r"(\d+) moles dig a (\d+) m tunnel in (\d+) hours\..*dig a (\d+) m tunnel in (\d+) hours", q["q"])
+    if not m or not re.search(r"Count the", q.get("s") or ""): continue
+    M, L, H, L2, H2 = map(int, m.groups()); ans = F(M * L2 * H, L * H2)
+    if ans != F(q["a"]): print("mole mismatch", q["id"]); continue
+    k = F(L2, L); steps = []
+    if k.denominator == 1:
+        M1 = M * k.numerator
+        steps.append(f"{L2} ÷ {L} = {k.numerator}, so the new tunnel is {k.numerator} times as long. In {H} hours, {k.numerator} times as many moles are needed: {M} × {k.numerator} = {M1}.")
+    else:
+        if (M * L2) % L: print("mole frac", q["id"]); continue
+        M1 = M * L2 // L
+        steps.append(f"{M} moles dig {L} m, so 1 m needs {M} ÷ {L} of the moles. {L2} m needs {M} × {L2} ÷ {L} = {M1} moles in {H} hours.")
+    if H2 == H: steps.insert(0, f"The time stays the same: {H} hours.")
+    elif H2 % H == 0: steps.append(f"They have {H2} hours, which is {H2 // H} times as long, so only 1/{H2 // H} of the moles are needed: {M1} ÷ {H2 // H} = {ans}.")
+    elif H % H2 == 0: steps.append(f"They have only {H2} hours, which is 1/{H // H2} of the time, so {H // H2} times as many moles are needed: {M1} × {H // H2} = {ans}.")
+    else: steps.append(f"They have {H2} hours instead of {H}: {M1} × {H} ÷ {H2} = {ans}.")
+    q["s"] = " ".join(steps); q["hint"] = "Work out how many times longer the new tunnel is. Then think about the time." if H2 != H else "The time is the same. How many times longer is the new tunnel?"; note("moles", q)
+
+# 5. fractions: simpler denominators and clear steps
+NAME = {2: "halves", 3: "thirds", 4: "quarters", 5: "fifths", 6: "sixths", 7: "sevenths", 8: "eighths", 9: "ninths", 10: "tenths", 12: "twelfths", 20: "twentieths", 100: "hundredths"}
+nm = lambda d: NAME.get(d, f"{d}ths")
+def fstr(x):
+    w, r = divmod(x.numerator, x.denominator)
+    return (f"{w} " if w else "") + (f"{r}/{x.denominator}" if r else "") if r else str(w)
+OPR = r"(?:(\d+) )?(\d+)/(\d+)"
+for q in ALL:
+    lines = q["q"].split("\n"); last = lines[-1]
+    m = re.match(r"^([a-h]\) )?" + OPR + r" ([+−]) " + OPR + r"$", last)
+    if not m: continue
+    pre, w1, n1, d1, op, w2, n2, d2 = m.groups(); w1, w2 = int(w1 or 0), int(w2 or 0); n1, d1, n2, d2 = map(int, (n1, d1, n2, d2))
+    val = lambda w, n, d: w + F(n, d)
+    res = val(w1, n1, d1) + (val(w2, n2, d2) if op == "+" else -val(w2, n2, d2))
+    if fstr(res) != q["a"] and fstr(res) != q["a"].replace(" ", " "): print("frac answer form", q["id"], q["a"], fstr(res)); continue
+    changed = False
+    if d1 * d2 // math.gcd(d1, d2) > 24:
+        cands = [x for x in range(2, 13) if x != d1 and (x % d1 == 0 or d1 % x == 0)]
+        if not cands: continue
+        nd = min(cands, key=lambda x: (abs(x - d2), x))
+        nn = min(n2, nd - 1)
+        while nn > 1 and math.gcd(nn, nd) != 1: nn -= 1
+        r2 = val(w1, n1, d1) + (val(w2, nn, nd) if op == "+" else -val(w2, nn, nd))
+        if r2 <= 0: continue
+        d2, n2, res, changed = nd, nn, r2, True
+        last2 = (pre or "") + (f"{w1} " if w1 else "") + f"{n1}/{d1} {op} " + (f"{w2} " if w2 else "") + f"{n2}/{d2}"
+        lines[-1] = last2; q["q"] = "\n".join(lines); q["a"] = fstr(res); drop_opts(q); note("fraction-simpler", q)
+    D = d1 * d2 // math.gcd(d1, d2); a1, a2 = n1 * D // d1, n2 * D // d2
+    conv = [f"{n}/{d} = {a}/{D}" for n, d, a in ((n1, d1, a1), (n2, d2, a2)) if d != D]
+    st = []
+    mixed = w1 or w2
+    if op == "+":
+        if mixed: st.append(f"Add the whole numbers: {w1} + {w2} = {w1 + w2}.")
+        if conv: st.append(f"Change the fractions to {nm(D)}: " + " and ".join(conv) + ".")
+        st.append(f"{a1}/{D} + {a2}/{D} = {a1 + a2}/{D}.")
+        S, W = F(a1 + a2, D), w1 + w2
+        if a1 + a2 >= D: st.append(f"{a1 + a2}/{D} = 1 {a1 + a2 - D}/{D}" + (f", so the whole number goes up to {W + 1}." if mixed else ".") if a1 + a2 > D else f"{D}/{D} = 1.")
+    else:
+        if conv: st.append(f"Change the fractions to {nm(D)}: " + " and ".join(conv) + ".")
+        if a1 >= a2:
+            if mixed: st.append(f"Take away the whole numbers: {w1} − {w2} = {w1 - w2}.")
+            st.append(f"{a1}/{D} − {a2}/{D} = {a1 - a2}/{D}.")
+        else:
+            st.append(f"{a1}/{D} is smaller than {a2}/{D}, so change one whole into {D}/{D}: {w1} {a1}/{D} = {w1 - 1} {a1 + D}/{D}.")
+            st.append(f"{w1 - 1} − {w2} = {w1 - 1 - w2} and {a1 + D}/{D} − {a2}/{D} = {a1 + D - a2}/{D}.")
+    rn = ((a1 + a2) % D if a1 + a2 != D else 0) if op == "+" else (a1 - a2 if a1 >= a2 else a1 + D - a2)
+    if rn and math.gcd(rn, D) > 1: g = math.gcd(rn, D); st.append(f"{rn}/{D} = {rn // g}/{D // g} in its simplest form.")
+    st.append(f"So the answer is {fstr(res)}.")
+    q["s"] = " ".join(st); note("fraction-working", q)
+
+# 6. pie charts: percentages instead of degrees
+def groups(lst):
+    g = {}
+    for q in lst:
+        key = re.sub(r"[a-e](-R)?$", r"\1", q["id"]); g.setdefault(key, []).append(q)
+    return g
+def pct_of(p, N):
+    t = N // 10
+    if p % 10 == 0: return f"10% of {N} = {t}, so {p}% of {N} = {p * N // 100}." if p != 10 else f"10% of {N} = {t}."
+    if p == 5: return f"10% of {N} = {t}, so 5% of {N} = {N // 20}."
+    return f"10% of {N} = {t} and 5% of {N} = {N // 20}, so {p}% of {N} = {p * N // 100}."
+for key, grp in groups(ALL).items():
+    pa = [q for q in grp if (q.get("pic") or "").startswith("pie ") and "°" not in q["pic"] and "%" not in q["pic"]]
+    if not pa: continue
+    rnd = random.Random(key)
+    labels = [x.rsplit("=", 1)[0] for x in pa[0]["pic"][4:].split(",")]; k = len(labels)
+    while True:
+        ps = [5 * rnd.randint(1, 9) for _ in range(k - 1)]
+        if sum(ps) < 100 and 100 - sum(ps) >= 5 and len(set(ps + [100 - sum(ps)])) >= k - 1: ps.append(100 - sum(ps)); break
+    N = rnd.choice([40, 60, 80, 120, 200])
+    P_ = dict(zip(labels, ps)); sp = lambda l: l.replace("_", " ")
+    lab = {sp(l): l for l in labels}
+    # make sure "how many more X than Y" has X bigger
+    for q in grp:
+        m = re.search(r"How many more children chose (.+?) than (.+?)\?", q["q"])
+        if m and P_[lab[m[1]]] <= P_[lab[m[2]]]: x, y = lab[m[1]], lab[m[2]]; P_[x], P_[y] = P_[y], P_[x]
+        if m and P_[lab[m[1]]] == P_[lab[m[2]]]: P_[lab[m[1]]] += 5; other = [l for l in labels if l not in (lab[m[1]], lab[m[2]]) and P_[l] > 5][0]; P_[other] -= 5
+    for q in pa: q["pic"] = "pie " + ",".join(f"{l}={P_[l]}%" for l in labels)
+    for q in grp:
+        q["q"] = re.sub(r"^(\w\) )?\d+ children", lambda m: (m[1] or "") + f"{N} children", q["q"])
+        q["q"] = re.sub(r"\n?^\d+ children", f"{N} children", q["q"])
+        q["q"] = re.sub(r"\d+ children were asked", f"{N} children were asked", q["q"])
+        last = q["q"].split("\n")[-1]
+        m1 = re.search(r"How many children chose (.+?)\?", last); m2 = re.search(r"What fraction of the children chose (.+?)\?", last); m3 = re.search(r"How many more children chose (.+?) than (.+?)\?", last)
+        drop_opts(q)
+        if m3:
+            x, y = P_[lab[m3[1]]], P_[lab[m3[2]]]
+            q["a"] = str((x - y) * N // 100); q["s"] = f"{m3[1]}: {x}% of {N} = {x * N // 100}. {m3[2]}: {y}% of {N} = {y * N // 100}. {x * N // 100} − {y * N // 100} = {q['a']}."; q["hint"] = "Work out how many children chose each one, then take away."
+        elif m2:
+            p = P_[lab[m2[1]]]; fr = F(p, 100); q["a"] = f"{fr.numerator}/{fr.denominator}"; q["s"] = f"{m2[1]} is {p}%. {p}% = {p}/100 = {q['a']}."; q["hint"] = "A percentage is a number out of 100. Write it as a fraction, then simplify."
+        elif m1:
+            p = P_[lab[m1[1]]]; q["a"] = str(p * N // 100); q["s"] = f"{m1[1]} is {p}%. " + pct_of(p, N); q["hint"] = "Find 10% of the total first."
+        else: print("pie part?", q["id"], last); continue
+        note("pie", q)
+
+# 7. square patterns: a different kind of question for part c
+for key, grp in groups(ALL).items():
+    if len(grp) != 3: continue
+    c = sorted(grp, key=lambda q: q["id"])[-1]
+    m = re.search(r"Which pattern has (exactly )?(\d+) (dots|tiles)\?$", c["q"])
+    if not m or not any((q.get("pic") or "").startswith("sqpat") for q in grp) and "Square patterns" not in c["q"]: continue
+    p1 = re.search(r"Pattern 1 has (\d+)", " ".join(q["q"] for q in grp)); off = 1 if p1 and p1[1] == "4" else 0
+    n = 4 if off else (5 if int(re.sub(r"\D", "", key)[-1:] or 0) % 2 else 6)
+    vals = [(i + off) ** 2 for i in range(1, n + 1)]
+    c["q"] = c["q"][:m.start()] + f"How many {m[3]} are there altogether in patterns 1 to {n}?"
+    if c["q"].split("\n")[-1].startswith("How"): c["q"] = re.sub(r"\n(How many \w+ are there altogether)", r"\nc) \1", c["q"])
+    c["a"] = str(sum(vals)); c["s"] = " + ".join(map(str, vals)) + f" = {sum(vals)}."; c.pop("hint", None); drop_opts(c); note("pattern-variety", c)
+
+save(P + "questions-cem.js", cs, ci, ce, Q); save(P + "papers-retake.js", ts, ti, te, TW)
+for k, v in log.items(): print(k, len(v), v[:4])

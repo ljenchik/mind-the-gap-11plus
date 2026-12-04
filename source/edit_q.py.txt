@@ -1,0 +1,23 @@
+import json, re, sys
+FILES = ["app/index.html", "source/questions.json", "app/source/questions-cem.js", "app/source/papers-retake.js"]
+dec = json.JSONDecoder()
+def edit(path, changes):
+    s = open(path, encoding="utf-8").read(); n = 0
+    for qid, fn in changes.items():
+        for m in list(re.finditer(r'"id":\s*"%s"' % re.escape(qid), s)):
+            pass
+        pos = 0
+        while True:
+            m = re.compile(r'"id":\s*"%s"' % re.escape(qid)).search(s, pos)
+            if not m: break
+            st = s.rfind("{", 0, m.start())
+            while True:
+                try: obj, end = dec.raw_decode(s, st); break
+                except Exception: st = s.rfind("{", 0, st)
+            if obj.get("id") != qid: pos = m.end(); continue
+            try: fn(obj)
+            except AssertionError as e:
+                print('  skip', path, qid); pos = m.end(); continue
+            new = json.dumps(obj, ensure_ascii=False)
+            s = s[:st] + new + s[end:]; pos = st + len(new); n += 1
+    open(path, "w", encoding="utf-8").write(s); return n

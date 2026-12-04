@@ -122,15 +122,15 @@ function picMore(kind, rest) {
       ${T(92, 24, la, { a: "middle", f: 14, b: 1 })}${T(228, 24, lb, { f: 14, b: 1 })}${T(90, 106, a, { f: 20, b: 1 })}${T(160, 106, both, { f: 20, b: 1 })}${T(230, 106, b, { f: 20, b: 1 })}${T(292, 176, nei, { f: 18, b: 1 })}</svg>`;
   }
   if (kind === "pie") {
-    const items = arg.split(",").map(x => { const i = x.lastIndexOf("="); return [x.slice(0, i), x.slice(i + 1)]; });
+    const pct = /%/.test(arg), items = arg.split(",").map(x => { const i = x.lastIndexOf("="), v = x.slice(i + 1); return [x.slice(0, i), pct && v !== "?" ? String(parseFloat(v) * 3.6) : v, v]; });   /* 4 Dec: values with % are shown as percentages */
     const cols = ["#4c6ef5", "#f08c00", "#2f9e44", "#e03131", "#ae3ec9", "#1098ad", "#868e96"], cx = 150, cy = 120, r = 82;
     const tot = items.reduce((s, [, d]) => s + (+d || 0), 0), known = items.every(([, d]) => !isNaN(+d));
     let ang = -Math.PI / 2, s = "";
-    items.forEach(([l, d], i) => {
+    items.forEach(([l, d, shown], i) => {
       const deg = known ? +d : (360 - items.reduce((q, [, e]) => q + (+e || 0), 0)) / items.filter(([, e]) => isNaN(+e)).length, a2 = ang + deg * Math.PI / 180, big = deg > 180 ? 1 : 0;
       const p = (a, rr) => [cx + rr * Math.cos(a), cy + rr * Math.sin(a)], [x1, y1] = p(ang, r), [x2, y2] = p(a2, r), m = (ang + a2) / 2, [lx, ly] = p(m, r + 20), [dx, dy] = p(m, r * .6);
       s += `<path d="M${cx},${cy} L${x1},${y1} A${r},${r} 0 ${big} 1 ${x2},${y2} Z" fill="${cols[i % cols.length]}" fill-opacity=".28" stroke="currentColor" stroke-width="1.5"/>` +
-        T(lx, ly + 5, l, { f: 13, a: Math.cos(m) > .25 ? "start" : Math.cos(m) < -.25 ? "end" : "middle" }) + T(dx, dy + 5, isNaN(+d) ? "?" : d + "°", { f: 14, b: 1 });
+        T(lx, ly + 5, deg < 25 && !isNaN(+d) ? l + " " + (pct ? shown : d + "°") : l, { f: 13, a: Math.cos(m) > .25 ? "start" : Math.cos(m) < -.25 ? "end" : "middle" }) + (deg < 25 && !isNaN(+d) ? "" : T(dx, dy + 5, isNaN(+d) ? "?" : pct ? shown : d + "°", { f: 14, b: 1 }));
       ang = a2;
     });
     return `<svg viewBox="-50 0 400 240" width="340" style="max-width:100%" role="img" aria-label="Pie chart">${s}</svg>`;   /* room for long labels on both sides */

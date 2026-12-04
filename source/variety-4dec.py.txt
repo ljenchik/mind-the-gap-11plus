@@ -1,0 +1,96 @@
+# Variety (owner, 4 Dec): in Papers 4 to 60 the type of question in a slot is not repeated from the three papers before.
+# For each slot, the groups already in Papers 4 to 60 (each with its retake) are shared out again, with extra groups
+# from the topic bank (same part of maths, same marks, two of the same type: one for the paper, one for the retake).
+# Bank groups that are used are taken out of the bank, so a child never meets them twice. Papers 1 to 3 do not change.
+import json, re, collections, random
+P = "/home/claude/pkg/app/source/"; dec = json.JSONDecoder()
+def load(path, var):
+    s = open(path, encoding="utf-8").read(); i = s.index("window.%s = " % var) + len("window.%s = " % var)
+    o, e = dec.raw_decode(s, i); return s, i, e, o
+cs, ci, ce, Q = load(P + "questions-cem.js", "CEM_Q"); ts, ti, te, TW = load(P + "papers-retake.js", "CEM_TWIN")
+def sig(g): return " | ".join(re.sub(r"\s+", " ", re.sub(r"\b[A-Z][a-z]+\b", "X", re.sub(r"\d+(\.\d+)?", "N", re.sub(r"^[a-e]\) |\n[a-e]\) ", " ", q["q"]))))[:60] for q in g)
+def marks(g): return sum(q.get("m") or 1 for q in g)
+bank = collections.OrderedDict()
+for q in Q:
+    if q["id"].startswith("SK-"): bank.setdefault(re.sub(r"[a-e]$", "", q["id"]), []).append(q)
+def order(code): return [q for q in Q if q.get("paper") == code]
+def groups(code):
+    g = collections.OrderedDict()
+    for q in order(code): g.setdefault(re.match(r"^PT\d+-(\d+)", q["id"])[1], []).append(q)
+    return g
+SLOTS = ["02", "03", "04", "05", "08", "09", "10", "11", "12", "13", "14", "17", "15", "16", "19"]
+FAM = {"09": {"puz1", "puz2", "mean"}, "11": {"mach", "eq"}, "12": {"ang", "shape"}, "14": {"round", "wp", "money"}, "17": {"mean", "chart"}, "16": {"time", "rates"}}
+# units: (paper group, retake group or None)
+plan = {}; used_bank = set(); report = {}
+for slot in SLOTS:
+    units, slots_of = [], {}
+    for p in range(4, 61):
+        code = f"PT{p}"; g = groups(code).get(slot)
+        if not g: continue
+        o = order(code); pos = o.index(g[0]); tw = TW.get(code); tg = tw[pos:pos + len(g)] if tw else None
+        units.append({"g": g, "t": tg, "m": marks(g), "sig": sig(g), "skills": {q.get("skill") for q in g}, "from": code})
+        slots_of[code] = (marks(g), {q.get("skill") for q in g})
+    skills = set().union(*[u["skills"] for u in units]) | FAM.get(slot, set())
+    bysig = collections.defaultdict(list)
+    for k, v in bank.items():
+        if {q.get("skill") for q in v} <= skills and len(v) <= 4 and k not in used_bank: bysig[(sig(v), len(v), marks(v))].append((k, v))
+    extra = []
+    for (sg, n, m), lst in bysig.items():
+        for a in range(0, len(lst) - 1, 2):
+            extra.append({"g": lst[a][1], "t": lst[a + 1][1], "m": m, "sig": sg, "skills": {q.get("skill") for q in lst[a][1]}, "bank": (lst[a][0], lst[a + 1][0])})
+    hist = [sig(groups(f"PT{p}")[slot]) for p in (1, 2, 3) if slot in groups(f"PT{p}")]
+    used = collections.Counter(hist); pool = units[:]; chosen = {}
+    for p in range(4, 61):
+        code = f"PT{p}"
+        if code not in slots_of: continue
+        m, sk = slots_of[code]; sk = sk | FAM.get(slot, set()); recent = set(hist[-3:])
+        okm = lambda u: u["m"] == m or len(u["g"]) <= m <= 2 * len(u["g"])
+        pie = lambda u: not any((q.get("pic") or "").startswith("pie ") for q in u["g"]) or (any("%" in (q.get("pic") or "") for q in u["g"]) == (p <= 20))   # percentages up to Paper 20, degrees after
+        fit = lambda u: okm(u) and pie(u) and u["skills"] <= sk and u["sig"] not in recent
+        cand = [u for u in pool if fit(u)] or [u for u in extra if fit(u) and not set(u["bank"]) & used_bank]
+        if not cand: cand = [u for u in pool if u["m"] == m and pie(u) and u["skills"] <= sk] or [u for u in pool if pie(u)] or pool
+        cand.sort(key=lambda u: (used[u["sig"]], u["m"] != m, "bank" in u, u.get("from") != code))
+        u = cand[0]
+        if u in pool: pool.remove(u)
+        else: used_bank.update(u["bank"])
+        u = dict(u, need=m); chosen[code] = u; hist.append(u["sig"]); used[u["sig"]] += 1
+    plan[slot] = chosen
+# write the new groups into the papers and retakes
+def relabel(g, code, slot, suffix="", need=None):
+    p = int(code[2:]); out = []
+    ms = [q.get("m") or 1 for q in g]
+    if need and sum(ms) != need:   # keep the paper total: 1 or 2 marks a part, the later parts get the extra mark
+        ms = [1] * len(g); k = len(g) - 1
+        while sum(ms) < need: ms[k] = 2; k -= 1
+    for i, q in enumerate(g):
+        x = dict(q); x["m"] = ms[i]; x["id"] = f"{code}-{slot}{'abcde'[i]}{suffix}"; x["paper"] = code; x["pq"] = f"{int(slot)}{'abcde'[i]}" if len(g) > 1 else str(int(slot))
+        if "src" in x or True: x["src"] = f"Original CSSE-style practice paper {p}, written for this app"
+        out.append(x)
+    return out
+changed = 0
+for slot, chosen in plan.items():
+    for code, u in chosen.items():
+        old = groups(code)[slot]
+        if u.get("from") == code and u["m"] == u["need"]: continue
+        changed += 1
+        o = order(code); pos = o.index(old[0]); start = Q.index(old[0])
+        new = relabel(u["g"], code, slot, need=u["need"])
+        for q in old: Q.remove(q)
+        for i, x in enumerate(new): Q.insert(start + i, x)
+        tw = TW.get(code)
+        if tw is not None:
+            tsrc = u["t"] if u["t"] else u["g"]
+            tnew = []
+            for i, q in enumerate(tsrc):
+                if q.get("same"):   # "same" in the old retake means the paper question itself
+                    x = dict(u["g"][i])
+                else: x = dict(q)
+                tnew.append(x)
+            tw[pos:pos + len(old)] = relabel(tnew, code, slot, "-R", need=u["need"])
+Q[:] = [q for q in Q if not (q["id"].startswith("SK-") and re.sub(r"[a-e]$", "", q["id"]) in used_bank)]
+for c, v in TW.items():
+    n = sum(1 for q in Q if q.get("paper") == c); assert n == len(v), (c, n, len(v))
+ids = [q["id"] for q in Q]; assert len(ids) == len(set(ids)), "duplicate ids"
+open(P + "questions-cem.js", "w", encoding="utf-8").write(cs[:ci] + json.dumps(Q, ensure_ascii=False) + cs[ce:])
+open(P + "papers-retake.js", "w", encoding="utf-8").write(ts[:ti] + json.dumps(TW, ensure_ascii=False) + ts[te:])
+print(changed, "groups moved or replaced;", len(used_bank), "bank groups used")
