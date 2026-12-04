@@ -2814,6 +2814,7 @@ function answer(btn, choice) {
     run.i++; renderQ(); return;
   }
   const item = run.items[run.i];
+  { const said = String(choice == null ? "" : choice); if (!item.tried) item.first = said; item.last = said; }   /* kept for the review of today's practice */
   if (!ok && !run.mock && !item.tried) {
     item.tried = true;
     renderQ();
@@ -2891,7 +2892,7 @@ function finish() {
   if (run.today && run.answered) store.set("todayDone", dayKey(Date.now()));
   if (run.today && run.answered) {   /* keep today's questions so a tap on the done button shows them (owner, 2 Dec) */
     const miss = new Set(run.missed.map(q => q.id)), upto = Math.max(run.i, run.answered);
-    try { store.set("todayRun", { day: dayKey(Date.now()), marks: run.marks, total: run.totalMarks, items: run.items.slice(0, upto).map(x => ({ q: x.q, ok: !miss.has(x.q.id) })) }); } catch (e) {}
+    try { store.set("todayRun", { day: dayKey(Date.now()), marks: run.marks, total: run.totalMarks, items: run.items.slice(0, upto).map(x => ({ q: x.q, ok: !miss.has(x.q.id), a: x.first, a2: x.last })) }); } catch (e) {}
   }
   if (run.answered && typeof planMarkDone === "function") planMarkDone(); else window.__planIdx = null;
   if (run.fixFor && run.answered >= Math.ceil(run.items.length * 0.8)) { const f = fixedPapers(); if (!f.includes(run.fixFor)) store.set("fixedPapers", [...f, run.fixFor]); }
@@ -3423,11 +3424,11 @@ function renderPracticeTests() {
       $("pgNew").onclick = () => { d.close(); startMock({ items: twinPaper(code), minutes: 60 }); run.paperName = name; run.retake = true; renderQ(); };
       $("pgNo").onclick = () => d.close();
     };
-    if (i > window.__ptShow) b.hidden = true;   /* five at a time, then "Show more papers" (owner, 2 Dec) */
+    if (i > window.__ptShow) b.hidden = true;   /* five at a time, then "Load more papers" (owner, 2 Dec) */
     box.appendChild(b);
   });
   const more = box.querySelectorAll(".ptile[hidden]").length;
-  if (more) { const m = document.createElement("button"); m.type = "button"; m.className = "ghost ptmore"; m.textContent = `Show more papers (${more} more)`; m.onclick = () => { window.__ptShow += 5; renderPracticeTests(); }; box.appendChild(m); }
+  if (more) { const m = document.createElement("button"); m.type = "button"; m.className = "ghost ptmore"; m.textContent = `Load more papers (${more} more)`; m.onclick = () => { window.__ptShow += 5; renderPracticeTests(); }; box.appendChild(m); }
 }
 function openPapers(mode) { $("pvPT").hidden = mode !== "pt"; $("pvPast").hidden = mode !== "past"; renderPast(); renderPracticeTests(); showPanel("pastView"); }
 $("pastBtn").onclick = () => openPapers("past");
@@ -3776,17 +3777,30 @@ function startToday() {
   addItems(reviews.concat(shuffle(list)));
   show("quiz"); renderQ();
 }
-function showTodayReview() {
+function showTodayReview() {   /* 3 Dec (owner): show each answer; a wrong one can be typed again */
   const r = store.get("todayRun"); if (!r || r.day !== dayKey(Date.now()) || !r.items) return false;
-  const right = r.items.filter(x => x.ok).length, wrong = r.items.filter(x => !x.ok).map(x => x.q);
+  const right = r.items.filter(x => x.ok).length;
   $("doneTitle").textContent = "Today's practice"; $("doneScore").textContent = `${r.marks} / ${r.total} marks`;
-  $("doneTime").textContent = `${right} of ${r.items.length} right first time.`; $("doneMsg").textContent = "These are the questions done today.";
-  $("cumap").hidden = true; $("retryMissed").hidden = !wrong.length; $("retryMissed").textContent = "Practise my mistakes"; run = { items: [], missed: wrong.map(q => ({ ...q })), given: {}, today: false };
+  $("doneTime").textContent = `${right} of ${r.items.length} right first time.`;
+  $("doneMsg").textContent = r.items.some(x => !x.ok && !x.fixed) ? "Type a new answer for any question you got wrong." : "These are the questions done today.";
+  $("cumap").hidden = true; $("retryMissed").hidden = true; run = { items: [], missed: [], given: {}, today: false };
+  const cmp = v => norm(String(v).replace(/·|,| and /g, " ")).replace(/\s+/g, " ").trim();
+  const same = (v, q) => { if (cmp(v) === cmp(q.a)) return true; const pm = String(q.a).match(/^£(\d+)\.00$/); return !!(pm && String(v).replace(/[£\s]/g, "") === pm[1]); };
   const box = $("missed"); box.innerHTML = "<h3>Today's questions</h3>";
-  r.items.forEach((x, i) => { const q = x.q, a = document.createElement("article"); a.className = "rv " + (x.ok ? "ok" : "no");
-    a.innerHTML = `<div class="rvhead"><span class="rvmark">${x.ok ? "✓" : "✗"}</span><b>Question ${i + 1}</b></div>
+  r.items.forEach((x, i) => { const q = x.q, a = document.createElement("article"), good = x.ok || x.fixed;
+    a.className = "rv " + (good ? "ok" : "no");
+    const said = x.a == null ? "" : x.a, said2 = x.a2 != null && x.a2 !== x.a ? x.a2 : "";
+    a.innerHTML = `<div class="rvhead"><span class="rvmark">${good ? "✓" : "✗"}</span><b>Question ${i + 1}</b></div>
       <div class="rvq">${fracHTML(q.q.split(SPLIT)[0].replace(/\n/g, " ").replace(/\s{3,}/g, "  ·  "))}</div>
-      <div>Answer: <b>${fracHTML(String(q.a).split(" · ").join(", "))}</b></div>${workDetails(q, false)}`;
+      ${said !== "" ? `<div>Your answer: <b>${fracHTML(stEsc(said))}</b>${said2 ? ` · second try: <b>${fracHTML(stEsc(said2))}</b>` : ""}</div>` : ""}
+      ${x.ok ? "" : x.fixed ? `<div>New answer: <b>${fracHTML(stEsc(x.fixed))}</b> · Correct.</div>` : `<div class="tdfix" style="display:flex;gap:8px;margin:8px 0;flex-wrap:wrap"><input type="text" autocomplete="off" aria-label="Your new answer" placeholder="Type your answer" style="flex:1;min-width:140px"><button class="primary" type="button">Submit</button></div><div class="tdmsg muted" aria-live="polite"></div>`}
+      ${good ? `<div>Answer: <b>${fracHTML(String(q.a).split(" · ").join(", "))}</b></div>${workDetails(q, false)}` : ""}`;
+    const inp = a.querySelector(".tdfix input");
+    if (inp) { const go = () => { const v = inp.value.trim(); if (!v) return;
+        if (same(v, q)) { x.fixed = v; try { store.set("todayRun", r); } catch (e) {} if (typeof reviewMark === "function") reviewMark(q, true); const y = window.scrollY; showTodayReview(); window.scrollTo(0, y); }
+        else { const n = (a.__tries = (a.__tries || 0) + 1); inp.classList.add("wrong"); inp.select();
+          a.querySelector(".tdmsg").innerHTML = "<strong>Not quite. Try again.</strong>" + (n >= 2 ? `<div>Answer: <b>${fracHTML(String(q.a).split(" · ").join(", "))}</b></div>${workDetails(q, false)}` : S().hints === false ? "" : hintFor(q)); } };
+      a.querySelector(".tdfix button").onclick = go; inp.onkeydown = e => { if (e.key === "Enter") go(); }; inp.oninput = () => inp.classList.remove("wrong"); }
     box.appendChild(a); });
   show("done"); return true;
 }
