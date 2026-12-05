@@ -1,0 +1,142 @@
+# Rebalance Papers 4 to 60 towards the real CSSE topic shares (owner, 5 Dec 2026):
+# rounding and percentages in every paper; fewer coordinates and ordering questions;
+# more sequences, time and number machines. Groups come from the topic bank (a pair of the same type:
+# one for the paper, one for the retake) and are then taken out of the bank. Papers 1 to 3 do not change.
+import json, re, collections, random
+P = "/home/claude/pkg/app/source/"; dec = json.JSONDecoder()
+def load(path, var):
+    s = open(path, encoding="utf-8").read(); i = s.index("window.%s = " % var) + len("window.%s = " % var)
+    o, e = dec.raw_decode(s, i); return s, i, e, o
+cs, ci, ce, Q = load(P + "questions-cem.js", "CEM_Q"); ts, ti, te, TW = load(P + "papers-retake.js", "CEM_TWIN")
+def sig(g): return " | ".join(re.sub(r"\s+", " ", re.sub(r"\b[A-Z][a-z]+\b", "X", re.sub(r"\d+(\.\d+)?", "N", re.sub(r"(^|\n)[a-e]\) ", " ", q["q"]))))[:60] for q in g)
+def groups(code):
+    g = collections.OrderedDict()
+    for q in Q:
+        if q.get("paper") == code: g.setdefault(re.match(r"^PT\d+-(\d+)", q["id"])[1], []).append(q)
+    return g
+bank = collections.defaultdict(lambda: collections.defaultdict(list))   # skill -> sig -> [groups]
+bg = collections.OrderedDict()
+for q in Q:
+    if q["id"].startswith("SK-"): bg.setdefault(re.sub(r"[a-e]$", "", q["id"]), []).append(q)
+for k, g in bg.items():
+    sk = {q.get("skill") for q in g}
+    if len(sk) == 1 and len(g) <= 4 and not any(q.get("typed") is False for q in g): bank[sk.pop()][(sig(g), len(g))].append((k, g))
+
+TABS = {"round": ("Rounding", "Rounding"), "pct": ("Percentages and word problems", "Percentages and word problems")}
+def mkq(skill, parts):
+    t = TABS[skill][0]
+    return [dict(q=x["q"], a=x["a"], s=x["s"], m=1, wp=False, yr=6, lv="Challenge", skill=skill, k=t, t=t, tab=t, bp=t, **({"hint": x["hint"]} if x.get("hint") else {})) for x in parts]
+def g_round(r, n):
+    N = 10 * r.randrange(4, 30); M = 100 * r.randrange(3, 40); x, y = r.sample(["X", "Y", "P", "Q", "A", "B"], 2)
+    stem = r.choice([f"{x} and {y} are whole numbers. {x} rounded to the nearest 10 is {N}. {y} rounded to the nearest 100 is {M}.",
+                     f"Two whole numbers have been rounded. {x} is {N} to the nearest 10 and {y} is {M} to the nearest 100.",
+                     f"A newspaper rounds two whole numbers: {x} becomes {N} (to the nearest 10) and {y} becomes {M} (to the nearest 100)."])
+    parts = [dict(q=stem + f"\na) What is the largest number {x} could be?", a=str(N + 4), s=f"Numbers from {N - 5} to {N + 4} round to {N}. The largest is {N + 4}."),
+             dict(q=stem + f"\nb) What is the smallest number {y} could be?", a=str(M - 50), s=f"Numbers from {M - 50} to {M + 49} round to {M}. The smallest is {M - 50}.", hint="Which numbers round up to it?"),
+             dict(q=stem + f"\nc) What is the largest that {x} + {y} could be?", a=str(N + 4 + M + 49), s=f"The largest {x} is {N + 4} and the largest {y} is {M + 49}. {N + 4} + {M + 49} = {N + M + 53}.")]
+    return mkq("round", parts[:n])
+def g_round_times(r, n):
+    k = r.choice([3, 4, 6]); N = 10 * r.randrange(5, 15); w = r.choice(["Jo", "Ravi", "Mia", "Tom", "Ama"])
+    lo = -(-(N - 5) // k); hi = (N + 4) // k
+    if hi <= lo: return g_round_times(r, n)
+    stem = r.choice([f"{w} thinks of a whole number. {w} multiplies it by {k} and rounds the answer to the nearest 10. The result is {N}.",
+                     f"A whole number is multiplied by {k}. The answer, rounded to the nearest 10, is {N}.",
+                     f"{w} has some boxes. Each box holds {k} pens. To the nearest 10, {w} has {N} pens altogether."])
+    if "boxes" in stem:
+        parts = [dict(q=stem + "\na) What is the largest number of boxes " + w + " could have?", a=str(hi), s=f"The number of pens is between {N - 5} and {N + 4}. {hi} × {k} = {hi * k}, but {hi + 1} × {k} = {(hi + 1) * k}, which is too many. So the largest is {hi}."),
+                 dict(q=stem + "\nb) What is the smallest number of boxes " + w + " could have?", a=str(lo), s=f"The number of pens is between {N - 5} and {N + 4}. {lo} × {k} = {lo * k}, but {lo - 1} × {k} = {(lo - 1) * k}, which is too few. So the smallest is {lo}.")]
+        return mkq("round", parts[:n])
+    if stem.startswith("A whole"):
+        parts = [dict(q=stem + "\na) What is the largest the number could be?", a=str(hi), s=f"{k} times the number is between {N - 5} and {N + 4}. {hi} × {k} = {hi * k}, but {hi + 1} × {k} = {(hi + 1) * k}, which is too big. So the largest is {hi}.", hint=f"Which numbers round to {N}?"),
+                 dict(q=stem + "\nb) What is the smallest the number could be?", a=str(lo), s=f"{k} times the number is between {N - 5} and {N + 4}. {lo} × {k} = {lo * k}, but {lo - 1} × {k} = {(lo - 1) * k}, which is too small. So the smallest is {lo}.")]
+        return mkq("round", parts[:n])
+    parts = [dict(q=stem + "\na) What is the largest number " + w + " could have thought of?", a=str(hi), s=f"{k} times the number is between {N - 5} and {N + 4}. {hi} × {k} = {hi * k}, but {hi + 1} × {k} = {(hi + 1) * k}, which is too big. So the largest is {hi}.", hint=f"Which numbers round to {N}?"),
+             dict(q=stem + "\nb) What is the smallest number " + w + " could have thought of?", a=str(lo), s=f"{k} times the number is between {N - 5} and {N + 4}. {lo} × {k} = {lo * k}, but {lo - 1} × {k} = {(lo - 1) * k}, which is too small. So the smallest is {lo}.")]
+    return mkq("round", parts[:n])
+def g_pct(r, n):
+    item = r.choice(["coat", "bike", "tent", "scooter", "lamp", "watch"]); price = 20 * r.randrange(3, 15); p1 = r.choice([10, 20, 25, 30]); p2 = r.choice([10, 20])
+    after1 = price * (100 - p1) / 100; after2 = after1 * (100 - p2) / 100
+    stem = f"A {item} costs £{price}. In a sale, its price is cut by {p1}%."
+    parts = [dict(q=stem + "\na) What is the sale price?", a=f"£{after1:.2f}", s=f"{p1}% of £{price} = £{price * p1 / 100:g}. £{price} − £{price * p1 / 100:g} = £{after1:.2f}."),
+             dict(q=stem + f"\nb) On the last day, the sale price is cut by a further {p2}%. What is the new price?", a=f"£{after2:.2f}", s=f"{p2}% of £{after1:g} = £{after1 * p2 / 100:g}. £{after1:g} − £{after1 * p2 / 100:g} = £{after2:.2f}.", hint="Take the second percentage off the sale price, not the first price."),
+             dict(q=stem + f"\nc) How much is saved altogether?", a=f"£{price - after2:.2f}", s=f"£{price} − £{after2:.2f} = £{price - after2:.2f}.")]
+    if (after2 * 100) % 1: return g_pct(r, n)
+    return mkq("pct", parts[:n])
+def g_pct_of(r, n):
+    a = r.choice([40, 60, 80, 120, 160, 240]); p = r.choice([15, 35, 45, 12.5, 17.5]); b = r.choice([30, 50, 70, 90])
+    v = a * p / 100
+    if (v * 100) % 1: return g_pct_of(r, n)
+    parts = [dict(q=f"Work out {p:g}% of £{a}.", a=f"£{v:.2f}", s=f"10% of £{a} = £{a / 10:g}. " + (f"5% = £{a / 20:g}. " if p % 10 else "") + (f"2.5% = £{a / 40:g}. " if p % 5 else "") + f"So {p:g}% = £{v:.2f}.", hint="Find 10% first, then build up.")]
+    return mkq("pct", parts)
+GEN = {"round": [g_round, g_round_times], "pct": [g_pct, g_pct_of]}
+used = set(); recent = collections.defaultdict(set); log = collections.Counter()
+for p in range(1, 61):
+    for slot, g in groups(f"PT{p}").items(): recent[p].add(sig(g))
+def take(skill, p, n_need):
+    seen = set().union(*[recent[x] for x in range(p - 3, p + 4) if x != p])
+    opts = [(sg, [x for x in lst if x[0] not in used]) for sg, lst in bank[skill].items() if sg[0] not in seen]
+    opts = [(sg, lst) for sg, lst in opts if len(lst) >= 2 and sg[1] <= n_need <= 2 * sg[1]]
+    if not opts:
+        if skill not in GEN: return None
+        n = min(3, n_need); gp = None
+        for t in range(12):
+            f = GEN[skill][(p + t) % len(GEN[skill])]; c = f(random.Random(f"gen-{skill}-{p}-{t}"), n)
+            if sig(c) not in seen and not any(sig(c)[:40] == x[:40] for x in seen): gp = c; break
+        if not gp: return None
+        gr = f(random.Random(f"gen-{skill}-{p}-{t}-R"), len(gp))
+        if not (len(gp) <= n_need <= 2 * len(gp)): return None
+        return gp, gr
+    random.Random(f"{skill}-{p}").shuffle(opts)
+    sg, lst = max(opts, key=lambda x: len(x[1]))
+    used.update([lst[0][0], lst[1][0]]); return lst[0][1], lst[1][1]
+def put(code, slot, old, gp, gr):
+    p = int(code[2:]); m_old = sum(x.get("m") or 1 for x in old); n = len(gp)
+    ms = [1] * n; k = n - 1
+    while sum(ms) < m_old: ms[k] = 2; k -= 1
+    o = [x for x in Q if x.get("paper") == code]; pos = o.index(old[0]); start = Q.index(old[0])
+    def rl(g, suf):
+        out = []
+        for i, q in enumerate(g):
+            x = dict(q); x.pop("set", None); x["m"] = ms[i]; x["id"] = f"{code}-{slot}{'abcde'[i]}{suf}"; x["paper"] = code
+            x["pq"] = f"{int(slot)}{'abcde'[i]}" if n > 1 else str(int(slot)); x["src"] = f"Original CSSE-style practice paper {p}, written for this app"; out.append(x)
+        return out
+    newp = rl(gp, "")
+    for x in old: Q.remove(x)
+    for i, x in enumerate(newp): Q.insert(start + i, x)
+    if code in TW: TW[code][pos:pos + len(old)] = rl(gr, "-R")
+    recent[p].discard(sig(old)); recent[p].add(sig(gp))
+SPARE = ["coord", "order", "asn", "puz1", "rect", "dec"]   # topics we have more of than the real exam
+for p in range(4, 61):
+    code = f"PT{p}"
+    def skills(): return collections.Counter(next(iter({q.get("skill") for q in g})) for g in groups(code).values())
+    want = []
+    if "round" not in skills(): want.append("round")
+    if "pct" not in skills() and "money" not in skills(): want.append("pct")
+    elif "pct" not in skills() and p % 2 == 0: want.append("pct")
+    if "coord" in skills() and p % 2 == 1: want.append(["seq", "mach", "time"][p % 3])
+    if "order" in skills() and p % 3 == 0: want.append(["time", "seq", "mach"][p % 3 if p % 3 else (p // 3) % 3])
+    for w in want:
+        sk = skills(); gs = groups(code)
+        # which group gives way: a topic we have too much of, never Q1 to Q3
+        cand = [(slot, g) for slot, g in gs.items() if slot not in ("01", "02", "03") and {q.get("skill") for q in g} <= set(SPARE)]
+        if w in ("seq", "mach", "time", "round", "pct"):
+            pref = [c for c in cand if c[1][0].get("skill") == "coord" and sk["coord"] >= 1 and p % 2 == 1] or [c for c in cand if c[1][0].get("skill") in ("coord", "order")]
+            cand = pref or cand
+        # keep at least one coordinates question in most papers, one number-properties question always
+        if w in ("round", "pct"):
+            cand = [c for c in cand if c[1][0].get("skill") != "order" and not (c[1][0].get("skill") == "coord" and p % 2 == 0)]
+            pri = lambda c: {"asn": 0 if sk["asn"] > 1 else 5, "puz1": 1 if sk["puz1"] > 1 else 5, "dec": 2, "rect": 3, "coord": 1 if p % 2 else 4}.get(c[1][0].get("skill"), 6)
+            cand.sort(key=pri)
+        cand = [c for c in cand if not (c[1][0].get("skill") == "asn" and sk["asn"] <= 1) and not (c[1][0].get("skill") == "puz1" and sk["puz1"] <= 1)]
+        if not cand: continue
+        slot, old = cand[0]; m_old = sum(x.get("m") or 1 for x in old)
+        pair = take(w, p, m_old)
+        if not pair: continue
+        put(code, slot, old, *pair); log[f"{old[0].get('skill')} -> {w}"] += 1
+Q[:] = [q for q in Q if not (q["id"].startswith("SK-") and re.sub(r"[a-e]$", "", q["id"]) in used)]
+for c, v in TW.items():
+    n = sum(1 for x in Q if x.get("paper") == c); assert n == len(v), (c, n, len(v))
+ids = [x["id"] for x in Q]; assert len(ids) == len(set(ids))
+open(P + "questions-cem.js", "w", encoding="utf-8").write(cs[:ci] + json.dumps(Q, ensure_ascii=False) + cs[ce:])
+open(P + "papers-retake.js", "w", encoding="utf-8").write(ts[:ti] + json.dumps(TW, ensure_ascii=False) + ts[te:])
+print(dict(log), "bank groups used:", len(used))

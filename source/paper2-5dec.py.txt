@@ -1,0 +1,23 @@
+# Owner review of Paper 2 options and the rectangle wording (5 Dec 2026)
+import sys, re, json; sys.path.insert(0, "/home/claude/fix"); from edit_q import edit
+def opts(o):
+    def f(q): assert q["a"] in o, (q["id"], o); q["optOrder"] = o; q["wrong"] = [x for x in o if x != q["a"]]; q.pop("typed", None)
+    return f
+def typed(q): q["typed"] = True; q.pop("optOrder", None); q.pop("wrong", None)
+C = {"PT2-01c": opts(["13500", "14500", "15000", "1350"]), "PT2-05a": opts(["89.1", "99.1", "80.91", "90.81"]),
+     "PT2-06a": opts(["6097 ml", "609.7 ml", "6907 ml", "6709 ml"]), "PT2-09c": opts(["£1.75", "£1.65", "£1.60", "£1.80"]),
+     "PT2-12b": opts(["210°", "120°", "150°", "100°"]), "PT2-13b": opts(["10 cm²", "12 cm²", "8 cm²", "15 cm²"]),
+     "PT2-15a": opts(["170", "175", "180", "160"]), "PT2-16a": opts(["1 hour 35 minutes", "1 hour 45 minutes", "2 hours 20 minutes", "1 hour 55 minutes"]),
+     "PT2-16b": opts(["19:25", "19:35", "19:20", "20:10"]), "PT2-20a": typed, "PT2-20b": typed}
+print(edit("app/source/questions-cem.js", C))
+# rectangle B: "the other side" instead of "wide" and "length" (all papers and topic practice)
+P = "app/source/"; dec = json.JSONDecoder(); n = 0
+for path, var in ((P + "questions-cem.js", "CEM_Q"), (P + "papers-retake.js", "CEM_TWIN")):
+    s = open(path, encoding="utf-8").read(); i = s.index(f"window.{var} = ") + len(f"window.{var} = "); O, e = dec.raw_decode(s, i)
+    lst = O if isinstance(O, list) else [t for v in O.values() for t in v if t and "q" in t]
+    for q in lst:
+        t = re.sub(r"Rectangle B has the same area as A and is (\d+(?:\.\d+)?) cm wide\.", r"Rectangle B has the same area as A. One side of rectangle B is \1 cm.", q["q"])
+        t = t.replace("How long is rectangle B?", "How long is the other side of rectangle B?").replace("What is the length of rectangle B?", "How long is the other side of rectangle B?")
+        if t != q["q"]: q["q"] = t; n += 1
+    open(path, "w", encoding="utf-8").write(s[:i] + json.dumps(O, ensure_ascii=False) + s[e:])
+print("rectangle wording", n)

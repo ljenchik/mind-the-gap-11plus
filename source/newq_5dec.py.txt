@@ -1,0 +1,515 @@
+# New CSSE-style questions (5 Dec 2026), modernised from the owner's old arithmetic exam papers:
+# metric units, pounds with pence, 24-hour times, no commas in thousands.
+# Each family makes a fresh set of numbers on every call: one for a paper, one for its retake, one for topic practice.
+import random
+from fractions import Fraction as F
+
+NAMES = ["Amir", "Bella", "Chen", "Dina", "Ella", "Femi", "Grace", "Hugo", "Isla", "Jay", "Kara", "Leo", "Maya", "Nico", "Omar", "Priya",
+         "Quinn", "Rosa", "Sami", "Tara", "Uma", "Vik", "Wren", "Yusuf", "Zara", "Ollie", "Ruby", "Theo", "Ava", "Max"]
+DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+def hm(m):
+    m %= 24 * 60; return f"{m // 60:02d}:{m % 60:02d}"
+def dur(m):
+    h, mm = divmod(m, 60)
+    hs = f"{h} hour" + ("s" if h != 1 else "") if h else ""
+    ms = f"{mm} minute" + ("s" if mm != 1 else "") if mm else ""
+    return " ".join(x for x in (hs, ms) if x)
+def gbp(x):
+    return f"£{x:.2f}"
+def fs(x):
+    x = F(x); w, r = divmod(x.numerator, x.denominator)
+    if not r: return str(w)
+    return (f"{w} " if w else "") + f"{r}/{x.denominator}"
+def nm(r, k=1):
+    return r.sample(NAMES, k) if k > 1 else r.choice(NAMES)
+
+FAM = []
+def fam(skill, marks=None):
+    def d(f): FAM.append((f.__name__, skill, f)); return f
+    return d
+
+# ---------- time ----------
+@fam("time")
+def train_stop(r):
+    a, b, c = r.sample(["Ashford", "Brayton", "Colby", "Dunmore", "Elmstead", "Fenwick", "Garton", "Holbeck"], 3)
+    v = r.choice([6, 8, 9, 12, 15])            # km in 10 minutes
+    t1 = r.choice([30, 40, 50]); st = r.choice([5, 10, 15]); t2 = r.choice([40, 50, 60, 70, 80])
+    s0 = r.choice(range(9 * 60, 15 * 60, 5)); d1 = v * t1 // 10; tot = v * (t1 + t2) // 10
+    q = f"A train leaves {a} at {hm(s0)} and arrives at {c} at {hm(s0 + t1 + st + t2)}. On the way it stops at {b} from {hm(s0 + t1)} to {hm(s0 + t1 + st)}. {b} is {d1} km from {a}. The train travels at the same speed all the way. How far is it from {a} to {c}, in km?"
+    s = f"From {a} to {b} takes {t1} minutes for {d1} km, so the train goes {v} km every 10 minutes. From {b} to {c} takes {t2} minutes, which is {v * t2 // 10} km. {d1} + {v * t2 // 10} = {tot} km."
+    return [dict(q=q, a=str(tot), s=s, hint="Work out how far the train goes in 10 minutes. Leave out the time it is stopped.")]
+
+@fam("time")
+def seconds_between(r):
+    s0 = r.choice(range(10 * 60 + 40, 11 * 60 + 55)); d = r.choice(range(14, 36))
+    q = f"How many seconds are there between {hm(s0)} and {hm(s0 + d)} on the same day?"
+    return [dict(q=q, a=str(d * 60), s=f"From {hm(s0)} to {hm(s0 + d)} is {d} minutes. {d} × 60 = {d * 60} seconds.", hint="Find the number of minutes first.")]
+
+@fam("time")
+def match_end(r):
+    sport, half, rest = r.choice([("football match", 45, 15), ("hockey match", 35, 10), ("netball match", 30, 10), ("rugby match", 40, 10)])
+    s0 = r.choice(range(13 * 60, 16 * 60, 5))
+    q = f"A {sport} starts at {hm(s0)}. The teams play for {half} minutes, rest for {rest} minutes at half time and then play for another {half} minutes. At what time does the match finish?"
+    return [dict(q=q, a=hm(s0 + 2 * half + rest), s=f"{half} + {rest} + {half} = {2 * half + rest} minutes = {dur(2 * half + rest)}. {hm(s0)} + {dur(2 * half + rest)} = {hm(s0 + 2 * half + rest)}.", hint="Add up all the minutes first.")]
+
+@fam("time")
+def calendar_day(r):
+    month, nd = r.choice([("December", 31), ("March", 31), ("May", 31), ("October", 31), ("June", 30)])
+    d0 = r.randrange(7); target = r.choice([d for d in (15, 22, 25, 29, 30) if d <= nd])
+    q = f"The 1st of {month} is a {DAYS[d0]}. What day of the week is the {target}th of {month}?"
+    return [dict(q=q, a=DAYS[(d0 + target - 1) % 7], s=f"The same day of the week comes every 7 days: the 1st, 8th, 15th, 22nd and 29th are all {DAYS[d0]}s. Count on from there to the {target}th: {DAYS[(d0 + target - 1) % 7]}.", hint="Every 7 days it is the same day of the week again.")]
+
+@fam("time")
+def lamps(r):
+    ss = r.choice(range(16 * 60 + 20, 17 * 60 + 10)); sr = r.choice(range(7 * 60, 8 * 60))
+    g = r.choice([20, 30, 45])
+    on, off = ss + g, sr - g; alight = off + 24 * 60 - on
+    stem = f"One winter evening the sun sets at {hm(ss)}. The next morning it rises at {hm(sr)}. The street lights come on {g} minutes after sunset and go off {g} minutes before sunrise."
+    return [dict(q=stem + "\na) At what time do the street lights come on?", a=hm(on), s=f"{hm(ss)} + {g} minutes = {hm(on)}."),
+            dict(q=stem + "\nb) For how long are the street lights on?", a=dur(alight), s=f"From {hm(on)} to midnight is {dur(24 * 60 - on)}. From midnight to {hm(off)} is {dur(off)}. Together that is {dur(alight)}.", hint="Split the time at midnight.")]
+
+@fam("time")
+def meeting_end(r):
+    s0 = r.choice(range(9 * 60, 11 * 60, 5)); h = r.choice([F(3, 4), F(5, 4), F(7, 4), F(9, 4), F(5, 2)]); m = int(h * 60)
+    q = f"A meeting starts at {hm(s0)} and lasts {fs(h)} hours. At what time does it finish?"
+    return [dict(q=q, a=hm(s0 + m), s=f"{fs(h)} hours = {dur(m)}. {hm(s0)} + {dur(m)} = {hm(s0 + m)}.", hint="Change the hours into hours and minutes first.")]
+
+@fam("time")
+def game_rest(r):
+    s0 = r.choice(range(14 * 60, 16 * 60, 5)); play = r.choice([60, 70, 80, 90]); rest = r.choice([5, 10, 15])
+    q = f"A game starts at {hm(s0)}. The playing time is {play} minutes, and halfway through there is a {rest}-minute rest. At what time does the game end?"
+    return [dict(q=q, a=hm(s0 + play + rest), s=f"{play} + {rest} = {play + rest} minutes. {hm(s0)} + {dur(play + rest)} = {hm(s0 + play + rest)}.")]
+
+@fam("time")
+def late_train(r):
+    due = r.choice(range(5 * 60 + 30, 8 * 60)); late = r.choice(range(23, 58))
+    q = f"A train was due at {hm(due)}. It arrived at {hm(due + late)}. How many minutes late was it?"
+    return [dict(q=q, a=str(late), s=f"From {hm(due)} to {hm(due + late)} is {late} minutes.")]
+
+@fam("time")
+def minute_hand(r):
+    days = r.choice([1, 2, 3, 7]); lab = {1: "a day", 2: "2 days", 3: "3 days", 7: "a week"}[days]
+    q = f"How many times does the minute hand of a clock go all the way round the clock face in {lab}?"
+    return [dict(q=q, a=str(24 * days), s=f"The minute hand goes round once every hour. There are 24 hours in a day, so {24} × {days} = {24 * days}.")]
+
+@fam("time")
+def clock_gain(r):
+    g = r.choice([2, 3, 4, 5]); days = r.choice([2, 3, 4, 5]); day0 = r.choice([0, 1])
+    hrs = 24 * days; tot = g * hrs
+    q = f"A clock is set to the right time at 07:00 on {DAYS[day0]}. At 07:00 on {DAYS[day0 + days]}, the clock is {fs(F(tot, 60))} minutes fast. How many seconds does the clock gain each hour?" if tot % 60 == 0 else None
+    if not q: return clock_gain(r)
+    return [dict(q=q, a=str(g), s=f"From {DAYS[day0]} to {DAYS[day0 + days]} is {days} days = {hrs} hours. {tot // 60} minutes = {tot} seconds. {tot} ÷ {hrs} = {g} seconds each hour.", hint="Change the minutes into seconds and the days into hours.")]
+
+@fam("time")
+def walk_leave(r):
+    sp = r.choice([3, 4, 5]); d = sp * r.choice([F(1, 2), F(3, 2), F(5, 4), F(3, 4)]); m = int(d / sp * 60)
+    arr = r.choice(range(12 * 60, 13 * 60, 5)); n = nm(r)
+    q = f"{n} walks to a friend's farm {fs(d)} km away. {n} walks at {sp} km per hour and wants to arrive at {hm(arr)}. At what time must {n} leave home?"
+    return [dict(q=q, a=hm(arr - m), s=f"At {sp} km per hour, {fs(d)} km takes {m} minutes. {hm(arr)} − {m} minutes = {hm(arr - m)}.", hint="How many minutes does each kilometre take?")]
+
+# ---------- rates and speed ----------
+@fam("rates")
+def machine_boxes(r):
+    n = r.choice([24, 36, 48, 52, 78]); k = r.choice([25, 30, 40, 50]); per = 5
+    q = f"A machine makes {n} boxes every {per} minutes. How long does it take to make {n * k} boxes? Give your answer in hours and minutes."
+    return [dict(q=q, a=dur(per * k), s=f"{n * k} ÷ {n} = {k} lots of {per} minutes. {k} × {per} = {per * k} minutes = {dur(per * k)}.", hint="How many lots of the boxes are there?")]
+
+@fam("rates")
+def plane_time(r):
+    v = r.choice([240, 300, 360, 420]); mins = r.choice([5, 10, 12, 15, 20]); d = v * mins // 60
+    s0 = r.choice(range(13 * 60, 16 * 60, 5))
+    q = f"A plane flies in a straight line at {v} km per hour. It passes over town A at {hm(s0)}. Town B is {d} km further on. At what time does the plane pass over town B?"
+    return [dict(q=q, a=hm(s0 + mins), s=f"{v} km per hour is {v // 60} km each minute. {d} ÷ {v // 60} = {mins} minutes. {hm(s0)} + {mins} minutes = {hm(s0 + mins)}.", hint="How far does the plane go in 1 minute?")]
+
+@fam("rates")
+def plane_speed(r):
+    mins = r.choice([90, 75, 150, 120, 45]); v = r.choice([200, 240, 280, 320]); d = v * mins // 60
+    s0 = r.choice(range(9 * 60, 18 * 60, 5))
+    q = f"A plane takes off at {hm(s0)} and lands {d} km away at {hm(s0 + mins)}. What is its average speed in km per hour?"
+    return [dict(q=q, a=str(v), s=f"The flight takes {dur(mins)} = {fs(F(mins, 60))} hours. {d} ÷ {fs(F(mins, 60))} = {v} km per hour.", hint="Work out how far it goes in 1 hour.")]
+
+@fam("rates")
+def car_minutes(r):
+    v = r.choice([45, 48, 60, 36, 40]); m = r.choice([20, 25, 32, 40, 45, 50]); d = v * m // 60
+    if v * m % 60: return car_minutes(r)
+    q = f"A car travels at {v} km per hour. How many minutes does it take to go {d} km?"
+    return [dict(q=q, a=str(m), s=f"{v} km in 60 minutes. {d} km is {fs(F(d, v))} of {v} km, so it takes {fs(F(d, v))} of 60 minutes = {m} minutes.", hint="How far does the car go in a few minutes?")]
+
+@fam("rates")
+def food_lasts(r):
+    p = r.choice([30, 36, 40, 45, 48]); d = r.choice([20, 24, 30, 32]); p2 = r.choice([x for x in (20, 24, 30, 36, 40, 45, 48, 60) if x != p and p * d % x == 0])
+    q = f"A camp has enough food for {p} people for {d} days. How many days would the same food last {p2} people?"
+    return [dict(q=q, a=str(p * d // p2), s=f"The food is enough for {p} × {d} = {p * d} 'people-days'. {p * d} ÷ {p2} = {p * d // p2} days.", hint="Fewer people make the food last longer.")]
+
+@fam("rates")
+def builders(r):
+    days, men = r.choice([(200, 60), (150, 40), (240, 30), (180, 45)]); done = days - r.choice([60, 50, 40]); stop = r.choice([10, 20])
+    left = days - done; work = left * men; havedays = left - stop
+    if work % havedays: return builders(r)
+    q = f"A builder plans to finish a job in {days} days with {men} workers. After {done} days, no work can be done for {stop} days. How many extra workers are needed to finish the job on time?"
+    return [dict(q=q, a=str(work // havedays - men), s=f"The work left needs {men} workers for {left} days = {work} worker-days. Only {havedays} days are left, so {work} ÷ {havedays} = {work // havedays} workers are needed. {work // havedays} − {men} = {work // havedays - men} extra.", hint="How much work is left, counted in worker-days?")]
+
+@fam("rates")
+def plane_fuel(r):
+    f, d = r.choice([(100, 150), (80, 200), (60, 90), (120, 300)]); f2 = r.choice([20, 40, 30]);
+    if d * f2 % f: return plane_fuel(r)
+    q = f"A small plane uses {f} litres of fuel to fly {d} km. How far can it fly on {f2} litres?"
+    return [dict(q=q, a=str(d * f2 // f), s=f"{f2} litres is {fs(F(f2, f))} of {f} litres, so it can fly {fs(F(f2, f))} of {d} km = {d * f2 // f} km.")]
+
+@fam("rates")
+def cycle_speed(r):
+    k = r.choice([8, 6, 10, 9]); m = r.choice([32, 24, 40, 36]); v = F(k * 60, m)
+    if v.denominator != 1: return cycle_speed(r)
+    n = nm(r)
+    q = f"{n} cycles {k} km in {m} minutes. What is {n}'s speed in km per hour?"
+    return [dict(q=q, a=str(v), s=f"60 minutes is {fs(F(60, m))} times {m} minutes, so {n} goes {k} × {fs(F(60, m))} = {v} km in an hour.")]
+
+@fam("rates")
+def walkers_meet(r):
+    d, va, vb, gap = r.choice([(36, 4, 10, 2), (44, 4, 12, 2), (30, 3, 9, 1), (50, 5, 15, 2)])
+    left = d - va * gap; t = F(left, va + vb)
+    if t.denominator != 1: return walkers_meet(r)
+    a, b = nm(r, 2)
+    q = f"Two towns are {d} km apart. At 08:00 {a} starts walking from the first town towards the second at {va} km per hour. At {hm(8 * 60 + gap * 60)} {b} starts cycling from the second town towards the first at {vb} km per hour. How far from the first town do they meet?"
+    return [dict(q=q, a=f"{va * gap + va * int(t)} km", s=f"By {hm(8 * 60 + gap * 60)}, {a} has walked {va * gap} km, so {left} km are left between them. Together they close the gap by {va} + {vb} = {va + vb} km each hour, so they meet {int(t)} hours later. {a} walks {va * int(t)} km more: {va * gap} + {va * int(t)} = {va * gap + va * int(t)} km.", hint="How far apart are they when the second person starts?")]
+
+# ---------- word problems ----------
+@fam("wp")
+def donation(r):
+    tot = r.choice([6000, 4800, 7200, 9000]); first = r.choice([1000, 800, 1200]); k = r.choice([4, 5, 8])
+    rest = (tot - first) / 2 / k
+    if rest != int(rest): return donation(r)
+    q = f"A club raises £{tot}. It gives £{first} to the local school and half of what is left to a charity. The rest is shared equally between {k} youth groups. How much does each youth group get?"
+    return [dict(q=q, a=gbp(rest), s=f"£{tot} − £{first} = £{tot - first}. Half of that is £{(tot - first) // 2}. £{(tot - first) // 2} ÷ {k} = {gbp(rest)}.", hint="Do one step at a time.")]
+
+@fam("wp")
+def library_books(r):
+    have = r.randrange(2100, 3900); buy = r.randrange(300, 700); move = r.randrange(150, 450); lost = r.randrange(11, 40)
+    q = f"A library has {have} children's books. During the year it buys {buy} new ones, moves {move} to the adult section and loses {lost}. How many children's books does it have at the end of the year?"
+    end = have + buy - move - lost
+    return [dict(q=q, a=str(end), s=f"{have} + {buy} = {have + buy}. {have + buy} − {move} = {have + buy - move}. {have + buy - move} − {lost} = {end}.")]
+
+@fam("wp")
+def marbles_game(r):
+    names = nm(r, 4); start = r.choice([25, 28, 30, 32]); ch = [r.randrange(-10, 12) for _ in range(3)]; ch.append(-sum(ch))
+    if any(c == 0 for c in ch) or start + ch[3] <= 0 or ch[3] == 0: return marbles_game(r)
+    end = [start + c for c in ch]; i = max(range(4), key=lambda j: ch[j])
+    q = f"{names[0]}, {names[1]}, {names[2]} and {names[3]} each start a game with the same number of marbles. At the end, {names[0]} has {end[0]}, {names[1]} has {end[1]}, {names[2]} has {end[2]} and {names[3]} has {end[3]}. How many marbles did {names[i]} win?"
+    return [dict(q=q, a=str(ch[i]), s=f"Altogether there are {sum(end)} marbles, so each child started with {sum(end)} ÷ 4 = {start}. {end[i]} − {start} = {ch[i]}.", hint="The total number of marbles does not change. Find how many each child started with.")]
+
+@fam("wp")
+def brick_steps(r):
+    k = r.choice([5, 6, 7, 8]); low = r.choice([6, 9, 10, 12])
+    vals = list(range(low, low + k))
+    q = f"{k} piles of bricks stand side by side. Their tops make steps that are 1 brick high. The smallest pile has {low} bricks. How many bricks are there altogether?"
+    return [dict(q=q, a=str(sum(vals)), s=f"The piles have {', '.join(map(str, vals))} bricks. {' + '.join(map(str, vals))} = {sum(vals)}.", hint="Write down how many bricks are in each pile.")]
+
+@fam("wp")
+def wrong_operation(r):
+    n = r.choice(range(120, 480, 20)); m = r.choice([2, 4]); a = r.choice([30, 50, 40])
+    got = n // m + a; right = n * m - a
+    w = nm(r)
+    q = f"{w} is told to multiply a number by {m} and then take away {a}. By mistake {w} divides the number by {m} and then adds {a}, and gets {got}. What is the correct answer?"
+    return [dict(q=q, a=str(right), s=f"Work backwards: {got} − {a} = {got - a}, and {got - a} × {m} = {n}, so the number is {n}. The correct answer is {n} × {m} − {a} = {right}.", hint=f"Undo what {w} did to find the starting number.")]
+
+@fam("wp")
+def words_page(r):
+    lines = r.choice([30, 32, 35, 36]); per = r.choice([10, 11, 12]); short = r.choice([3, 4, 5]); sw = r.choice([5, 6, 7]); last = r.choice([2, 3, 4])
+    tot = (lines - short - 1) * per + short * sw + last
+    q = f"A page of a book has {lines} lines. A full line has {per} words. {short} lines have only {sw} words and 1 line has only {last} words. All the other lines are full. How many words are on the page?"
+    return [dict(q=q, a=str(tot), s=f"Full lines: {lines} − {short} − 1 = {lines - short - 1}, so {lines - short - 1} × {per} = {(lines - short - 1) * per}. Short lines: {short} × {sw} = {short * sw}. {(lines - short - 1) * per} + {short * sw} + {last} = {tot}.", hint="First find how many lines are full.")]
+
+@fam("wp")
+def cinema_people(r):
+    ins = [r.randrange(250, 420), r.randrange(150, 300), r.randrange(100, 200)]; outs = [r.randrange(50, 120), r.randrange(100, 220), 0]
+    have = ins[0] - outs[0] + ins[1] - outs[1] + ins[2]; outs[2] = r.randrange(have // 3, have // 2)
+    s0 = r.choice([13, 14])
+    q = (f"A cinema opens at {s0}:00. From {s0}:00 to {s0 + 1}:00, {ins[0]} people go in and {outs[0]} come out. From {s0 + 1}:00 to {s0 + 2}:00, {ins[1]} go in and {outs[1]} come out. "
+         f"From {s0 + 2}:00 to {s0 + 3}:00, {ins[2]} go in and {outs[2]} come out. How many people are inside at {s0 + 3}:00?")
+    tot = have - outs[2]
+    return [dict(q=q, a=str(tot), s=f"In: {ins[0]} + {ins[1]} + {ins[2]} = {sum(ins)}. Out: {outs[0]} + {outs[1]} + {outs[2]} = {sum(outs)}. {sum(ins)} − {sum(outs)} = {tot}.", hint="Add up everyone who went in, then everyone who came out.")]
+
+@fam("wp")
+def eggs_boxes(r):
+    per = r.choice([6, 12, 10]); boxes = r.choice([24, 32, 18, 15]); short = r.choice([2, 3, 4, 5])
+    if short >= per: return eggs_boxes(r)
+    q = f"A farmer packs eggs into boxes of {per}. When all the eggs are packed, {short} more eggs are needed to fill {boxes} boxes. How many eggs does the farmer have?"
+    return [dict(q=q, a=str(per * boxes - short), s=f"{boxes} full boxes hold {boxes} × {per} = {per * boxes} eggs. {per * boxes} − {short} = {per * boxes - short}.")]
+
+@fam("wp")
+def village(r):
+    tot = r.choice([800, 600, 1000, 1200]); frac = r.choice([F(1, 4), F(1, 5), F(1, 10)])
+    left = int(tot // 2 * frac)
+    q = f"{tot} people live in a village. Half are men and half are women. {fs(frac)} of the men move away to work in a city. How many more women than men are now in the village?"
+    return [dict(q=q, a=str(left), s=f"There are {tot // 2} men and {tot // 2} women. {fs(frac)} of {tot // 2} = {left} men move away, so there are now {left} more women than men.")]
+
+@fam("wp")
+def three_add(r):
+    a, b = r.randrange(60, 120), r.randrange(200, 320); c = r.randrange(120, 260); t = a + b + c
+    q = f"Three numbers add up to {t}. Two of them are {a} and {b}. What is the third number?"
+    return [dict(q=q, a=str(c), s=f"{a} + {b} = {a + b}. {t} − {a + b} = {c}.")]
+
+@fam("wp")
+def orchard(r):
+    rows = r.choice([7, 8, 9]); per = r.choice([11, 12, 13]); last = r.randrange(3, per - 1); tot = per * (rows - 1) + last
+    q = f"An orchard has {tot} trees in {rows} rows. Every row has the same number of trees except the last row, which has fewer. Each full row has as many trees as possible. How many trees are in the last row?"
+    if tot // rows + (1 if tot % rows else 0) != per: return orchard(r)
+    return [dict(q=q, a=str(last), s=f"{tot} ÷ {rows} = {tot // rows} remainder {tot % rows}, so each full row needs {per} trees. {rows - 1} full rows hold {per * (rows - 1)}. {tot} − {per * (rows - 1)} = {last}.", hint="Try putting the same number in each of the first rows.")]
+
+@fam("wp")
+def number_story(r):
+    a = r.choice([343, 280, 415, 196]); m = r.choice([3, 4]); x = r.choice(range(110, 190)); b = m * x - a
+    if b <= 0: return number_story(r)
+    q = f"{m} times a number is {b} more than {a}. What is the number?"
+    return [dict(q=q, a=str(x), s=f"{a} + {b} = {a + b}. {a + b} ÷ {m} = {x}.")]
+
+@fam("wp")
+def twice_plus(r):
+    a = r.choice([168, 145, 126]); x = r.choice(range(24, 60)); m = r.choice([3, 4])
+    t = 2 * a + m * x
+    q = f"Twice {a} added to {m} times another number makes {t}. What is the other number?"
+    return [dict(q=q, a=str(x), s=f"Twice {a} is {2 * a}. {t} − {2 * a} = {t - 2 * a}. {t - 2 * a} ÷ {m} = {x}.")]
+
+# ---------- money, fractions and percentages ----------
+@fam("money")
+def costs_rise(r):
+    f, c, h = r.choice([(310, 140, 70), (260, 120, 90), (420, 160, 80)]); pf, pc = r.choice([(50, 40), (20, 25), (10, 50)])
+    tot = f * (100 + pf) / 100 + c * (100 + pc) / 100 + h
+    q = f"A family spends £{f} a month on food, £{c} on clothes and £{h} on travel. The cost of food goes up by {pf}% and the cost of clothes goes up by {pc}%. Travel stays the same. How much does the family spend a month now?"
+    return [dict(q=q, a=gbp(tot), s=f"Food: {pf}% of £{f} is £{f * pf / 100:g}, so £{f * (100 + pf) / 100:g}. Clothes: {pc}% of £{c} is £{c * pc / 100:g}, so £{c * (100 + pc) / 100:g}. £{f * (100 + pf) / 100:g} + £{c * (100 + pc) / 100:g} + £{h} = {gbp(tot)}.", hint="Work out each new cost, then add.")]
+
+@fam("money")
+def car_sold(r):
+    d = r.choice([7, 8, 5, 9]); n = d - 1; unit = F(r.choice(range(60, 240)), 2); price = unit * n; new = unit * d
+    q = f"A second-hand bike is sold for {gbp(float(price))}. This is {n}/{d} of what it cost when new. How much did it cost when new?"
+    return [dict(q=q, a=gbp(float(new)), s=f"{gbp(float(price))} is {n}/{d} of the price, so 1/{d} is {gbp(float(price))} ÷ {n} = {gbp(float(unit))}. The whole price is {d} × {gbp(float(unit))} = {gbp(float(new))}.", hint=f"Find 1/{d} of the price first.")]
+
+@fam("ratio")
+def share_twice(r):
+    s, d = r.choice([(6, 4), (3, 5), (4, 4), (2, 6)]); unit = r.choice([150, 200, 250, 300]); tot = unit * (2 * s + d)
+    q = f"Grandad shares £{tot} between {s} grandsons and {d} granddaughters. Each grandson gets twice as much as each granddaughter. How much does each grandson get?"
+    return [dict(q=q, a=gbp(2 * unit), s=f"Count a granddaughter as 1 share and a grandson as 2 shares: {s} × 2 + {d} = {2 * s + d} shares. £{tot} ÷ {2 * s + d} = £{unit}. A grandson gets 2 × £{unit} = {gbp(2 * unit)}.", hint="Think of shares: a grandson has 2 shares.")]
+
+@fam("ratio")
+def points_ratio(r):
+    a, b = r.choice([(4, 3), (5, 3), (3, 2), (5, 4)]); k = r.choice(range(12, 30)); tot = (a + b) * k
+    x, y = nm(r, 2)
+    q = f"In a game, {x} scores {a} points for every {b} points that {y} scores. Together they score {tot} points. How many points does {y} score?"
+    return [dict(q=q, a=str(b * k), s=f"Every {a + b} points, {y} gets {b}. {tot} ÷ {a + b} = {k}. {k} × {b} = {b * k}.")]
+
+@fam("ratio")
+def sweets_more(r):
+    tot = r.choice([100, 80, 120, 90]); more = r.choice([20, 30, 40, 10])
+    if (tot - more) % 2: return sweets_more(r)
+    q = f"{tot} sweets are shared between two children so that one child gets {more} more than the other. How many sweets does the child with more get?"
+    return [dict(q=q, a=str((tot + more) // 2), s=f"Take away the extra {more}: {tot} − {more} = {tot - more}. Half of that is {(tot - more) // 2}. The other child gets {(tot - more) // 2} + {more} = {(tot + more) // 2}.", hint="Take away the extra first, then share equally.")]
+
+@fam("wp")
+def boys_girls(r):
+    tot = r.choice([120, 96, 150, 84]); more = r.choice([8, 6, 10, 12])
+    if (tot - more) % 2: return boys_girls(r)
+    q = f"There are {tot} children in a school. There are {more} more girls than boys. How many boys are there?"
+    return [dict(q=q, a=str((tot - more) // 2), s=f"{tot} − {more} = {tot - more}. {tot - more} ÷ 2 = {(tot - more) // 2} boys.")]
+
+@fam("famt")
+def school_ages(r):
+    a, b = r.choice([(F(1, 4), F(2, 5)), (F(1, 3), F(1, 4)), (F(1, 5), F(1, 2)), (F(3, 10), F(1, 4))]); rest = 1 - a - b
+    k = r.choice([42, 21, 63, 35, 26, 28, 33, 45]); tot = k / rest
+    if tot.denominator != 1: return school_ages(r)
+    under = int(a * tot)
+    stem = f"In a school, {fs(a)} of the children are under 7 and {fs(b)} are aged 7 to 9. The rest are 10 or over."
+    return [dict(q=stem + "\na) What fraction of the children are 10 or over?", a=fs(rest), s=f"{fs(a)} + {fs(b)} = {fs(a + b)}. 1 − {fs(a + b)} = {fs(rest)}."),
+            dict(q=stem + f"\nb) {k} children are 10 or over. How many children are under 7?", a=str(under), s=f"{fs(rest)} of the school is {k}, so the school has {k} ÷ {rest.numerator} × {rest.denominator} = {tot} children. {fs(a)} of {tot} = {under}.", hint="Use the fraction from part a) to find the whole school.")]
+
+@fam("famt")
+def factory_travel(r):
+    a, b, c = r.choice([(F(1, 4), F(1, 2), F(1, 3)), (F(1, 3), F(1, 3), F(1, 4)), (F(1, 5), F(1, 2), F(2, 3))])
+    rest = 1 - a - b; unit = r.choice(range(80, 300)); tot = unit * (rest.denominator * c.denominator) * 1
+    tot = int(tot / (rest.numerator if rest.numerator else 1))
+    restn = tot * rest
+    if restn.denominator != 1 or (restn * c).denominator != 1 or (tot * a).denominator != 1: return factory_travel(r)
+    walk = int(restn - restn * c)
+    q = f"A factory has {tot} workers. {fs(a)} of them cycle to work and {fs(b)} come by bus. Of the rest, {fs(c)} come by train and the others walk. How many walk to work?"
+    return [dict(q=q, a=str(walk), s=f"{fs(a)} + {fs(b)} = {fs(a + b)}, so {fs(rest)} are left: {fs(rest)} of {tot} = {restn}. {fs(c)} of {restn} = {restn * c} come by train. {restn} − {restn * c} = {walk} walk.", hint="Find how many are left after cycling and the bus first.")]
+
+@fam("famt")
+def journey_parts(r):
+    a, b = r.choice([(F(5, 8), F(1, 6)), (F(2, 3), F(1, 4)), (F(3, 5), F(1, 4)), (F(1, 2), F(1, 5))]); diff = a - b
+    k = r.choice(range(2, 9)) * diff.numerator; tot = k / diff
+    if tot.denominator != 1: return journey_parts(r)
+    q = f"A traveller goes {fs(a)} of a journey by train and {fs(b)} by boat. The train part is {k} km longer than the boat part. How long is the whole journey?"
+    return [dict(q=q, a=f"{tot} km", s=f"{fs(a)} − {fs(b)} = {fs(diff)}. {fs(diff)} of the journey is {k} km, so 1/{diff.denominator} is {F(k, diff.numerator)} km and the whole journey is {tot} km.", hint="What fraction of the journey is the difference?")]
+
+@fam("famt")
+def beads(r):
+    a, b = r.choice([(F(1, 4), F(1, 2)), (F(1, 3), F(1, 2)), (F(2, 5), F(1, 4)), (F(1, 6), F(1, 3))]); rest = 1 - a - b
+    k = rest.numerator * r.choice(range(6, 20)); tot = k / rest
+    q = f"In a bag of beads, {fs(a)} are red, {fs(b)} are white and the other {k} are blue. How many beads are in the bag?"
+    return [dict(q=q, a=str(tot), s=f"{fs(a)} + {fs(b)} = {fs(a + b)}, so {fs(rest)} are blue. {fs(rest)} of the bag is {k}, so the bag has {tot} beads.")]
+
+@fam("famt")
+def ill_at_home(r):
+    f = r.choice([F(2, 5), F(1, 4), F(1, 3), F(3, 8)]); k = r.choice(range(6, 20)) * (1 - f).numerator; tot = k / (1 - f)
+    q = f"One day {fs(f)} of the pupils in a class were at home ill. {k} pupils were in school. How many pupils were at home?"
+    return [dict(q=q, a=str(tot - k), s=f"{fs(1 - f)} of the class is {k}, so the class has {tot} pupils. {tot} − {k} = {tot - k} at home.", hint="What fraction of the class was in school?")]
+
+@fam("dec")
+def marbles_decimals(r):
+    n = r.choice([40, 80, 60, 120]); a = r.choice([0.2, 0.25, 0.3, 0.1]); b = r.choice([0.5, 0.25, 0.2])
+    left1 = n * (1 - a); give = left1 * b; left = left1 - give
+    if left1 != int(left1) or give != int(give): return marbles_decimals(r)
+    q = f"Isla has {n} marbles. She loses {a:g} of them and then gives away {b:g} of the ones she has left. How many marbles does she have now?"
+    return [dict(q=q, a=str(int(left)), s=f"{a:g} of {n} = {int(n * a)}, so she has {int(left1)} left. {b:g} of {int(left1)} = {int(give)}. {int(left1)} − {int(give)} = {int(left)}.")]
+
+@fam("dec")
+def boys_decimal(r):
+    n = r.choice([35, 30, 25, 40]); g = r.choice([0.6, 0.4, 0.8, 0.2])
+    q = f"There are {n} pupils in a class. {g:g} of them are girls. How many are boys?"
+    return [dict(q=q, a=str(round(n * (1 - g))), s=f"{g:g} are girls, so {1 - g:g} are boys. {1 - g:g} × {n} = {round(n * (1 - g))}.")]
+
+@fam("dec")
+def fact_use(r):
+    a, b = r.choice([(17, 13), (23, 14), (36, 12), (19, 21)]); p = a * b
+    x, y = r.choice([(F(a, 10), F(b, 100)), (F(a, 10), F(b, 10)), (F(a, 100), F(b, 10))])
+    v = x * y
+    q = f"{a} × {b} = {p}. Use this to work out {float(x):g} × {float(y):g}."
+    return [dict(q=q, a=f"{float(v):g}", s=f"{float(x):g} is {a} ÷ {x.denominator} and {float(y):g} is {b} ÷ {y.denominator}. So the answer is {p} ÷ {x.denominator * y.denominator} = {float(v):g}.", hint="How many times smaller is each number?")]
+
+@fam("asn")
+def halve_fact(r):
+    a, b = r.choice([(2098, 79), (1846, 37), (3054, 26), (2468, 43)]); p = a * b
+    q = f"{a} × {b} = {p}. Use this to write down the answer to {a // 2} × {b}."
+    return [dict(q=q, a=str(p // 2), s=f"{a // 2} is half of {a}, so the answer is half of {p}: {p // 2}.")]
+
+@fam("asn")
+def times_divide(r):
+    n = r.choice(range(1505, 4995, 5)); a, b = r.choice([(25, 125), (20, 100), (50, 250)])
+    q = f"{n} is multiplied by {a} and the answer is divided by {b}. What is the result?"
+    return [dict(q=q, a=str(n * a // b) if n * a % b == 0 else f"{n * a / b:g}", s=f"Multiplying by {a} and dividing by {b} is the same as dividing by {b // a}. {n} ÷ {b // a} = {n * a / b:g}.", hint=f"What do you get when you work out {a} ÷ {b}?")]
+
+@fam("asn")
+def odd_sum(r):
+    lo = r.choice([10, 12, 20, 30]); hi = lo + r.choice([8, 10, 12])
+    odds = [x for x in range(lo + 1, hi) if x % 2]
+    q = f"Add up all the odd numbers between {lo} and {hi}."
+    return [dict(q=q, a=str(sum(odds)), s=f"The odd numbers are {', '.join(map(str, odds))}. {' + '.join(map(str, odds))} = {sum(odds)}.")]
+
+@fam("asn")
+def mult3_sum(r):
+    lo, hi, m = r.choice([(5, 25, 3), (10, 30, 4), (4, 30, 5), (20, 45, 6)])
+    xs = [x for x in range(lo + 1, hi) if x % m == 0]
+    q = f"Add up all the numbers between {lo} and {hi} that can be divided exactly by {m}."
+    return [dict(q=q, a=str(sum(xs)), s=f"The numbers are {', '.join(map(str, xs))}. {' + '.join(map(str, xs))} = {sum(xs)}.")]
+
+@fam("asn")
+def bells(r):
+    a, b = r.choice([(6, 8), (4, 10), (6, 9), (8, 12), (5, 6)])
+    from math import gcd
+    l = a * b // gcd(a, b)
+    q = f"One bell rings every {a} seconds. Another bell rings every {b} seconds. They ring together. After how many seconds do they next ring together?"
+    return [dict(q=q, a=str(l), s=f"Multiples of {a}: {', '.join(str(a * i) for i in range(1, l // a + 1))}. Multiples of {b}: {', '.join(str(b * i) for i in range(1, l // b + 1))}. The first one in both lists is {l}.", hint="Find the lowest common multiple.")]
+
+@fam("asn")
+def less_than(r):
+    a, b, c = r.choice([(12, 3, 4), (20, 6, 9), (15, 4, 7), (30, 8, 12)])
+    q = f"How much less than {a} is the number that is {b} more than {c}?"
+    return [dict(q=q, a=str(a - b - c), s=f"{b} more than {c} is {b + c}. {a} − {b + c} = {a - b - c}.")]
+
+@fam("units")
+def minutes_days(r):
+    d = r.choice([3, 4, 5, 6]); h = r.choice([0, 0, 12])
+    m = d * 1440 + h * 60
+    q = f"Change {m} minutes into days" + (" and hours." if h else ".")
+    a = f"{d} days" + (f" {h} hours" if h else "")
+    return [dict(q=q, a=a, s=f"{m} ÷ 60 = {m // 60} hours. {m // 60} ÷ 24 = {d}" + (f" remainder {h}, so {d} days {h} hours." if h else " days."), hint="Change to hours first.")]
+
+@fam("money")
+def raised_per_second(r):
+    v = r.choice([125, 75, 40, 15]); m = r.choice([2, 3, 4])
+    q = f"A charity event raises £{v} every second. How much does it raise in {m} minutes?"
+    return [dict(q=q, a=gbp(v * 60 * m), s=f"{m} minutes = {60 * m} seconds. {60 * m} × £{v} = {gbp(v * 60 * m)}.")]
+
+@fam("mean")
+def mean_missing(r):
+    n = r.choice([4, 5]); m = r.choice([30, 12, 25, 40]); m2 = m + r.choice([2, 3, 4])
+    x = n * m - (n - 1) * m2
+    if x <= 0: return mean_missing(r)
+    q = f"The mean age of {n} friends is {m} years. The mean age of {n - 1} of them is {m2} years. How old is the other friend?"
+    return [dict(q=q, a=str(x), s=f"Total of all {n}: {n} × {m} = {n * m}. Total of {n - 1}: {n - 1} × {m2} = {(n - 1) * m2}. {n * m} − {(n - 1) * m2} = {x}.", hint="Use the mean to find the total ages.")]
+
+@fam("mean")
+def ages_times(r):
+    diff = r.choice([30, 24, 36]); now = r.choice(range(diff // 3 + 1, diff // 2 - 1)) if diff // 2 - 1 > diff // 3 + 1 else diff // 3 + 2
+    n = nm(r)
+    stem = f"{n} is {now} years old and {n}'s mum is {now + diff}."
+    return [dict(q=stem + f"\na) How old was {n}'s mum when she was 4 times as old as {n}?", a=str(diff * 4 // 3), s=f"The difference in their ages is always {diff}. When she was 4 times as old, the difference was 3 times {n}'s age, so {n} was {diff} ÷ 3 = {diff // 3} and Mum was {diff * 4 // 3}.", hint="The difference between their ages never changes."),
+            dict(q=stem + f"\nb) In how many years will {n}'s mum be 3 times as old as {n}?", a=str(diff // 2 - now), s=f"The difference is {diff}. When Mum is 3 times as old, the difference is 2 times {n}'s age, so {n} will be {diff} ÷ 2 = {diff // 2}. {diff // 2} − {now} = {diff // 2 - now} years.")]
+
+@fam("chart")
+def election(r):
+    a, b, c = sorted([r.randrange(5000, 7900), r.randrange(4000, 6400), r.randrange(1500, 3200)], reverse=True)
+    if a - b > c: b = a - c + r.randrange(200, 900)
+    if b > a: a, b = b, a
+    names = r.sample(["Brown", "Jones", "Smith", "Patel", "Khan", "Evans", "Clark"], 3)
+    tbl = f"Candidate | Votes\n{names[0]} | {a}\n{names[1]} | {b}\n{names[2]} | {c}"
+    stem = f"The table shows the votes in a town council election.\n{tbl}"
+    win = b + c - a
+    if win <= 0: return election(r)
+    return [dict(q=stem + "\na) How many votes were there altogether?", a=str(a + b + c), s=f"{a} + {b} + {c} = {a + b + c}."),
+            dict(q=stem + f"\nb) If all of {names[2]}'s votes had gone to {names[1]} instead, by how many votes would {names[1]} have won?", a=str(win), s=f"{names[1]} would have {b} + {c} = {b + c}. {b + c} − {a} = {win}.")]
+
+@fam("seq")
+def wrong_in_sequence(r):
+    kind = r.choice(["double", "add", "square"])
+    if kind == "double": s0 = r.choice([2, 3, 5]); seq = [s0 * 2 ** i for i in range(5)]
+    elif kind == "add": s0 = r.choice([3, 4, 7]); d = r.choice([6, 7, 9]); seq = [s0 + d * i for i in range(5)]
+    else: s0 = r.choice([1, 2, 3]); seq = [(s0 + i) ** 2 for i in range(5)]
+    i = r.choice([2, 3]); bad = seq[:]; bad[i] += r.choice([-2, 2, 4])
+    q = f"These numbers should follow a pattern, but one of them is wrong: {', '.join(map(str, bad))}. What should the wrong number be?"
+    rule = {"double": "Each number is double the one before", "add": f"The numbers go up by {seq[1] - seq[0]} each time", "square": "They are square numbers"}[kind]
+    return [dict(q=q, a=str(seq[i]), s=f"{rule}: {', '.join(map(str, seq))}. So {bad[i]} should be {seq[i]}.", hint="Look at how each number is made from the one before.")]
+
+@fam("time")
+def gardener(r):
+    s0 = r.choice(range(9 * 60, 11 * 60, 5)); a, am = r.choice([(5, 25), (4, 20), (3, 18)]); b, bm = r.choice([(3, 33), (2, 14), (4, 36)])
+    n1, n2 = r.choice([6, 4, 8]), r.choice([4, 3, 6]); t = n1 * am // a + n2 * bm // b
+    if n1 * am % a or n2 * bm % b: return gardener(r)
+    q = f"A gardener plants {n1 + n2} rows of cabbages, starting at {hm(s0)}. The first {n1} rows are planted at the rate of {a} rows in {am} minutes. The last {n2} rows are planted at the rate of {b} rows in {bm} minutes. At what time does the gardener finish?"
+    return [dict(q=q, a=hm(s0 + t), s=f"First rows: {am // a if am % a == 0 else fs(F(am, a))} minutes a row, so {n1} rows take {n1 * am // a} minutes. Last rows: {fs(F(bm, b))} minutes a row, so {n2} rows take {n2 * bm // b} minutes. {n1 * am // a} + {n2 * bm // b} = {t} minutes. {hm(s0)} + {t} minutes = {hm(s0 + t)}.", hint="How long does one row take at each rate?")]
+
+@fam("time")
+def cycle_then_train(r):
+    s0 = r.choice(range(9 * 60, 12 * 60, 5)); d1, v1 = r.choice([(5, 12), (4, 12), (6, 18), (3, 9)]); w = r.choice([10, 12, 15]); d2, v2 = r.choice([(36, 24), (30, 40), (45, 60), (50, 40)])
+    t1 = d1 * 60 // v1; t2 = d2 * 60 // v2
+    if d1 * 60 % v1 or d2 * 60 % v2: return cycle_then_train(r)
+    n = nm(r)
+    q = f"{n} leaves home at {hm(s0)} and cycles {d1} km to the station at {v1} km per hour. {n} waits {w} minutes, then travels {d2} km by train at {v2} km per hour. At what time does {n} arrive?"
+    return [dict(q=q, a=hm(s0 + t1 + w + t2), s=f"Cycling: {d1} km at {v1} km per hour takes {t1} minutes. Train: {d2} km at {v2} km per hour takes {t2} minutes. {t1} + {w} + {t2} = {t1 + w + t2} minutes. {hm(s0)} + {dur(t1 + w + t2)} = {hm(s0 + t1 + w + t2)}.", hint="Work out each part of the journey in minutes.")]
+
+@fam("units")
+def hours_fraction(r):
+    a, b = r.choice([(F(3, 4), F(1, 6)), (F(1, 2), F(1, 3)), (F(2, 3), F(1, 4)), (F(1, 4), F(5, 6))])
+    q = f"Work out {fs(a)} hour + {fs(b)} hour. Give your answer in minutes."
+    return [dict(q=q, a=f"{int((a + b) * 60)} minutes", s=f"{fs(a)} hour = {int(a * 60)} minutes and {fs(b)} hour = {int(b * 60)} minutes. {int(a * 60)} + {int(b * 60)} = {int((a + b) * 60)} minutes.", hint="Change each fraction of an hour into minutes.")]
+
+@fam("time")
+def journey_time_rate(r):
+    d, h = r.choice([(42, F(3, 2)), (36, F(3, 4)), (50, F(5, 4)), (30, F(1, 2))]); d2 = d * r.choice([2, 3, F(7, 2), F(5, 2)])
+    t = h * d2 / d
+    if (t * 60).denominator != 1 or F(d2).denominator != 1: return journey_time_rate(r)
+    q = f"A car goes {d} km in {fs(h)} hours. At the same speed, how long will it take to go {d2} km? Give your answer in hours and minutes."
+    return [dict(q=q, a=dur(int(t * 60)), s=f"{d2} km is {fs(F(d2, d))} times {d} km, so it takes {fs(F(d2, d))} × {fs(h)} = {fs(t)} hours = {dur(int(t * 60))}.", hint="How many times further is the new journey?")]
+
+def make(fname, seed):
+    for n, sk, f in FAM:
+        if n == fname: return sk, f(random.Random(seed))
+    raise KeyError(fname)
+
+if __name__ == "__main__":
+    import sys
+    for n, sk, f in FAM:
+        for k in range(3):
+            g = f(random.Random(f"{n}-{k}"))
+            if k == 0: print(f"[{sk}] {n}: " + " || ".join(p["q"].replace(chr(10), " / ") + " => " + p["a"] for p in g))
+    print(len(FAM), "families")

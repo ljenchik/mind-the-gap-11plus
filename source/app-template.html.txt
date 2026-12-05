@@ -1297,7 +1297,13 @@ function wrongAnswersFor(q) {
 function realisticOption(q) {
   const pv = /(×|÷)\s*(10|100|1000)\b|place value|value of the (digit|\d)|tenths|hundredths|thousandths|[×÷] □|□ [×÷]|decimals?\b|\d\.\d+ [×÷] \d|\bin (mm|cm|m|km|g|kg|ml|litres?|pence|grams|millilitres)\b|how many (mm|cm|metres|grams|millilitres|pence)/i.test(q.q);
   const num = t => { const m = String(t).replace(/,/g, "").match(/^£?(-?\d+(?:\.\d+)?)(\D*)$/); return m ? [+m[1], m[2].trim()] : null; };
-  const A = num(q.a); if (!A || pv || A[0] <= 0) return () => true;
+  const A = num(q.a);
+  if (!A && !pv) {   /* answers like "13 hours 38 minutes": no swapped digits and no ten times in one part (owner, 5 Dec) */
+    const toks = t => String(t).match(/\d+(\.\d+)?/g) || [], at = toks(q.a);
+    return w => { const wt = toks(w); if (wt.length !== at.length) return true;
+      return !wt.some((x, i) => x !== at[i] && (/^\d\d$/.test(at[i]) && x === at[i].split("").reverse().join("") || +x === +at[i] * 10 || +x * 10 === +at[i])); };
+  }
+  if (!A || pv || A[0] <= 0) return () => true;
   return w => { const W = num(w); if (!W || W[1] !== A[1]) return true; const v = W[0], a = A[0], close = (x, y) => Math.abs(x - y) < 1e-9;
     if ([10, 100, 0.1, 0.01].some(k => close(v, a * k))) return false;
     if (Number.isInteger(a) && a >= 12 && a <= 99 && a % 10 && close(v, +String(a).split("").reverse().join(""))) return false;
@@ -1403,7 +1409,8 @@ function buildQuestionBase(q) {
     const items = q.a.split(" · ");
     if (shown.length === items.length && [...shown].sort().join("|") === [...items].sort().join("|")) return { text: q.q.split("\n")[0], order: true, items: shown };
   }
-  const typed = q.typed === true || (TYPEABLE.test(q.a) && !(q.optOrder && q.optOrder.length >= 3) && Math.random() < TYPE_SHARE);   /* a mix of typing and choosing, as before (owner, 1 Dec); the owner's options always show */
+  const listed = (() => { const t = String(q.q), m = t.match(/which (one )?of (these|the following)|which (shape|letter|word|card)s? /i); if (!m) return true; return /\d/.test(t.slice(m.index + m[0].length).replace(/^[^?]*\?/, "")) || /\|/.test(t) || !!q.pic; })();   /* "Which of these is prime?" with the numbers only in the options: always show the options (owner, 5 Dec) */
+  const typed = q.typed === true || (listed && TYPEABLE.test(q.a) && !(q.optOrder && q.optOrder.length >= 3) && Math.random() < TYPE_SHARE);   /* a mix of typing and choosing, as before (owner, 1 Dec); the owner's options always show */
   if (!typed && Array.isArray(q.optOrder) && q.optOrder.length >= 3) return { text: q.q, typed: false, options: q.optOrder.slice() };   /* the owner's options, in the owner's order */   /* papers: the child writes the answer, as in the real test (owner, 1 Dec) */
   const ord = o => o.replace(/^(\d+)(st|nd|rd|th)$/, (m, k) => k + (k % 100 >= 10 && k % 100 <= 20 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" })[k % 10] || "th"));   /* 42nd, not 42st */
   { /* coordinates: wrong options are the easy slips (x and y swapped), not random numbers */
@@ -1785,7 +1792,7 @@ function drawPic(spec) {
       <path d="M78,112 Q130,152 182,112" fill="none" stroke="${col}" stroke-width="2.5" marker-end="url(#eqa)"/>
       <text x="130" y="164" text-anchor="middle" font-size="18" font-weight="700" fill="${col}">${sym}${k}</text></svg>`;
   }
-  if (["venn", "pie", "angline", "tri", "rectfig", "dicenet", "symgrid", "spinner", "shapeq", "sqpat", "tilepat", "lshape", "travel", "journeys", "machine", "bars", "pyramid", "flow", "trisides", "ruler", "border", "cubes", "net", "linegraph", "jug"].includes(kind)) return picMore(kind, rest);
+  if (["venn", "pie", "angline", "tri", "rectfig", "dicenet", "symgrid", "spinner", "shapeq", "sqpat", "tilepat", "lshape", "travel", "journeys", "machine", "bars", "pyramid", "flow", "trisides", "ruler", "border", "cubes", "net", "linegraph", "jug", "bottlejug"].includes(kind)) return picMore(kind, rest);
   if (kind === "helpfig") return helpFig(rest);
   if (kind === "pattern") return picPattern(rest[0]);
   if (kind === "cgrid") return picCgrid(rest);

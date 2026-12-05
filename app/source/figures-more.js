@@ -187,6 +187,19 @@ function picMore(kind, rest) {
       + T(252, 205, lg, { f: 17, b: 1 });
     return `<svg viewBox="0 0 310 216" width="300" style="max-width:100%" role="img" aria-label="A jug that holds ${esc(lj)} and a glass that holds ${esc(lg)}">${g}</svg>`;
   }
+  if (kind === "bottlejug") {
+    /* bottlejug A|B : a bottle labelled A and a jug labelled B (owner, 5 Dec) */
+    const [lb, lj] = arg.split("|");
+    const g = `<path d="M62,20 L88,20 L88,50 Q114,66 114,96 L114,170 Q114,178 106,178 L44,178 Q36,178 36,170 L36,96 Q36,66 62,50 Z" fill="#e7f5ff" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>`
+      + `<rect x="60" y="10" width="30" height="12" rx="3" fill="#ced4da" stroke="currentColor" stroke-width="2"/>`
+      + `<path d="M39,104 L111,104 L111,170 Q111,175 106,175 L44,175 Q39,175 39,170 Z" fill="#74c0fc" fill-opacity=".55"/>`
+      + T(75, 205, lb, { f: 17, b: 1 })
+      + `<path d="M178,70 L268,70 L276,62 L286,66 L274,80 L266,170 Q265,178 258,178 L188,178 Q181,178 180,170 Z" fill="#e7f5ff" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>`
+      + `<path d="M184,100 L266,100 L264,170 Q263,175 258,175 L188,175 Q183,175 182,170 Z" fill="#74c0fc" fill-opacity=".55"/>`
+      + `<path d="M180,88 C154,92 154,142 182,146" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>`
+      + T(225, 205, lj, { f: 17, b: 1 });
+    return `<svg viewBox="0 0 310 216" width="300" style="max-width:100%" role="img" aria-label="A bottle that holds ${esc(lb)} and a jug that holds ${esc(lj)}">${g}</svg>`;
+  }
   if (kind === "sqpat") {
     /* sqpat dots 1,2,3  or  sqpat tiles 2,3,4 : square patterns, pattern n is size × size */
     const style = rest[0], sizes = (rest[1] || "1,2,3").split(",").map(Number), u = 18;

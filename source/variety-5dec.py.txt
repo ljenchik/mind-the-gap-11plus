@@ -1,0 +1,211 @@
+# Owner review of Paper 4 and variety across papers (5 Dec 2026).
+# Papers 1 to 3 do not change. Each retake gets the same wording as its paper.
+import json, re, random, sys, collections
+sys.path.insert(0, "/home/claude/fix")
+import newq_5dec as NQ
+P = "/home/claude/pkg/app/source/"; dec = json.JSONDecoder()
+def load(path, var):
+    s = open(path, encoding="utf-8").read(); i = s.index("window.%s = " % var) + len("window.%s = " % var)
+    o, e = dec.raw_decode(s, i); return s, i, e, o
+cs, ci, ce, Q = load(P + "questions-cem.js", "CEM_Q"); ts, ti, te, TW = load(P + "papers-retake.js", "CEM_TWIN")
+TWL = [t for v in TW.values() for t in v if t and "id" in t]
+ALLP = [q for q in Q + TWL if re.match(r"^PT\d+-", q.get("id", ""))]
+def pnum(q): return int(re.match(r"^PT(\d+)-", q["id"])[1])
+LATER = [q for q in ALLP if pnum(q) >= 4]
+byid = {q["id"]: q for q in Q + TWL if "id" in q}
+log = collections.Counter()
+def drop(q):
+    for k in ("wrong", "optOrder"): q.pop(k, None)
+
+# ---- 1. Paper 4 questions the owner flagged ----
+byid["PT4-06a"]["pic"] = "bottlejug 2 litres|1770 ml"
+byid["PT4-06a-R"]["pic"] = "bottlejug 2.9 litres|3240 ml"
+q = byid["PT4-20a"]; q["optOrder"] = ["0", "3", "6", "9"]; q["wrong"] = ["3", "6", "9"]
+q = byid["PT4-20a-R"]; q["optOrder"] = ["2", "4", "6", "8"]; q["wrong"] = ["2", "4", "8"]
+
+# ---- 2. Made-up units: real-life chains in most papers ----
+CHAINS = [("pencils", "packet", "packets", "box", "boxes"), ("eggs", "box", "boxes", "tray", "trays"), ("stickers", "sheet", "sheets", "book", "books"),
+          ("beads", "string", "strings", "bag", "bags"), ("seats", "row", "rows", "block", "blocks"), ("cards", "pack", "packs", "carton", "cartons"),
+          ("tea bags", "box", "boxes", "crate", "crates"), ("nails", "bag", "bags", "tub", "tubs")]
+pat = re.compile(r"There are (\d+) (\w+) in 1 (\w+)\. There are (\d+) (\w+) in 1 (\w+)\. How many (\w+) are there in (\d+) (\w+)\?")
+for q in LATER:
+    m = pat.search(q["q"])
+    if not m or m[2] != m[7]: continue
+    p = pnum(q)
+    if p % 8 == 0: continue   # every eighth paper keeps a made-up unit
+    it, a, ap, b, bp = CHAINS[p % len(CHAINS)]
+    new = f"There are {m[1]} {it} in 1 {a}. There are {m[4]} {ap} in 1 {b}. How many {it} are there in {m[8]} {bp if m[8] != '1' else b}?"
+    q["q"] = q["q"][:m.start()] + new + q["q"][m.end():]
+    if q.get("s"): q["s"] = re.sub(rf"\b{m[2]}\b", it, re.sub(rf"\b{m[5]}\b", ap, re.sub(rf"\b{m[9]}\b", bp, re.sub(rf"\b{m[3]}\b", a, re.sub(rf"\b{m[6]}\b", b, q["s"])))))
+    drop(q); log["made-up units"] += 1
+
+# ---- 3. Swaps: different things and words in different papers ----
+FRUIT = ["apples", "oranges", "lemons", "pears", "plums", "figs", "kiwis"]
+THEMES = [None, ["football cards", "animal cards", "space cards"], ["blue marbles", "red marbles", "green marbles"], ["old stamps", "new stamps", "rare stamps"],
+          ["shells", "pebbles", "fossils"], ["red counters", "blue counters", "yellow counters"], ["comics", "puzzle books", "magazines"]]
+VERBS = ["can be swapped for", "can be traded for", "are worth the same as", "can be exchanged for"]
+for q in LATER:
+    if "can be swapped for" not in q["q"]: continue
+    p = pnum(q); th = THEMES[p % len(THEMES)]; vb = VERBS[(p // 2) % len(VERBS)]
+    if th:
+        seen = [f for f in sorted(set(re.findall(r"\b(" + "|".join(FRUIT) + r")\b", q["q"])), key=q["q"].index)]
+        if len(seen) > 3: continue
+        mp = dict(zip(seen, th))
+        for k in ("q", "s", "a"):
+            if q.get(k): q[k] = re.sub(r"\b(" + "|".join(FRUIT) + r")\b", lambda x: mp.get(x[1], x[1]), q[k])
+    q["q"] = q["q"].replace("can be swapped for", vb); log["swaps"] += 1; drop(q)
+
+# ---- 4. Fair rides: a cafe and a museum shop instead ----
+SHOP = {"PT4": ("The table shows the prices at a café.", "Item | Price", ["Sandwich", "Soup", "Muffin", "Smoothie"], "bought two different items", "buy one of each item", "mean price of an item"),
+        "PT31": ("The table shows prices in a museum shop.", "Item | Price", ["Poster", "Pen", "Badge", "Keyring"], "bought two different things", "buy one of each thing", "mean price of a thing")}
+for q in LATER:
+    c = q["id"].split("-")[0]
+    if c in SHOP and "rides at a fair" in q["q"]:
+        st, hd, items, two, all4, mean = SHOP[c]
+        rides = re.findall(r"\n([A-Z][A-Za-z ]+?) \| £", q["q"])
+        mp = dict(zip(rides, items))
+        t = q["q"].replace("The table shows the cost of rides at a fair.", st).replace("Ride | Cost", hd)
+        for k, v in mp.items(): t = t.replace(f"\n{k} |", f"\n{v} |")
+        t = re.sub(r"went on two different rides", two, t).replace("go on all four rides once", all4).replace("mean cost of a ride", mean)
+        q["q"] = t
+        if q.get("s"):
+            for k, v in mp.items(): q["s"] = q["s"].replace(k, v)
+            q["s"] = q["s"].replace("rides", "items").replace("ride", "item")
+        log["fair"] += 1
+
+# ---- 5. Quiz-score tables: other things to count ----
+CTX = [None, ("five children's marks in a spelling test", "Marks", "mark", "marks", "the test"), ("how many books five children read last term", "Books", "number of books", "numbers", "the reading challenge"),
+       ("how many laps five children ran on sports day", "Laps", "number of laps", "numbers", "sports day"), ("how many goals five children scored this season", "Goals", "number of goals", "numbers", "the season")]
+for q in LATER:
+    if "The table shows five children's scores in a quiz." not in q["q"]: continue
+    ctx = CTX[pnum(q) % len(CTX)]
+    if not ctx: continue
+    st, row, item, pl, ev = ctx
+    t = q["q"].replace("five children's scores in a quiz", st).replace("\nScore |", f"\n{row} |")
+    t = t.replace("mean score", f"mean {item}").replace("'s score", f"'s {item}").replace("six scores", f"six {pl}").replace("takes the quiz", f"joins {ev}")
+    q["q"] = t; log["quiz table"] += 1
+
+# ---- 6. Stems that open many questions: several wordings in turn ----
+STEMS = [("Work out the following. Give each answer in its simplest form.", ["Work out the following. Give each answer in its simplest form.", "Calculate each of these. Write each answer as simply as possible.", "Find each answer. Simplify your fractions fully.", "Work these out. Give your answers in their simplest form."]),
+         ("Work out the following. Give your answers as decimals.", ["Work out the following. Give your answers as decimals.", "Calculate these. Write each answer as a decimal.", "Find each answer. Give it as a decimal number."]),
+         ("Look at these five numbers:", ["Look at these five numbers:", "Here are five numbers:", "Five cards show these numbers:", "These five numbers are written on the board:"]),
+         ("Is it always, sometimes or never true?", ["Is it always, sometimes or never true?", "Decide whether each statement is always, sometimes or never true.", "For each statement, choose always true, sometimes true or never true."]),
+         ("Each shape stands for a number. The same shape always has the same value.", ["Each shape stands for a number. The same shape always has the same value.", "Each shape has a value. Shapes that match have the same value.", "In these sums every shape stands for a whole number. The same shape always means the same number."]),
+         ("Use the exchange rates in the table.", ["Use the exchange rates in the table.", "The table shows how much foreign money you get for £1.", "A travel agent shows these exchange rates."]),
+         ("Square patterns are made from tiles.", ["Square patterns are made from tiles.", "A builder makes square patterns with tiles.", "Tiles are laid in square patterns."]),
+         ("Square patterns are made from dots.", ["Square patterns are made from dots.", "Dots are drawn in square patterns.", "Lily draws square patterns of dots."])]
+for q in LATER:
+    for old, vs in STEMS:
+        if old in q["q"]:
+            new = vs[pnum(q) % len(vs)]
+            if new != old: q["q"] = q["q"].replace(old, new); log["stem wording"] += 1
+cp = re.compile(r"\bP is the point (\(.+?\)) and Q is the point (\(.+?\))\.")
+CW = ["P is the point {} and Q is the point {}.", "Point P is at {} and point Q is at {}.", "On a grid, P is at {} and Q is at {}.", "Two points are marked on a grid: P at {} and Q at {}."]
+for q in LATER:
+    m = cp.search(q["q"])
+    if m: q["q"] = q["q"][:m.start()] + CW[pnum(q) % len(CW)].format(m[1], m[2]) + q["q"][m.end():]; log["coordinates wording"] += 1
+
+# ---- 7. Four more shape puzzles (owner liked Paper 4 Q29) ----
+SH = ["tri", "sq", "hex", "star", "heart", "cir"]
+SHN = {"tri": "triangle", "sq": "square", "hex": "hexagon", "star": "star", "heart": "heart", "cir": "circle"}
+def shape_puzzle(r):
+    a, b, c = r.sample(SH, 3); va, vb, vc = r.randrange(4, 13), r.randrange(2, 10), r.randrange(3, 15)
+    if len({va, vb, vc}) < 3: return shape_puzzle(r)
+    rows = [f"{a}+{a}+{a}={3 * va}", f"{a}+{b}+{b}={va + 2 * vb}", f"{c}+{a}+{b}={vc + va + vb}", f"{c}×{a}+{b}=?"]
+    stem = "Each shape stands for a number. The same shape always has the same value."
+    pic = "shapeq " + ";".join(rows)
+    return [dict(q=stem + f"\na) What is the value of one {SHN[a]}?", a=str(va), s=f"From the first row: 3 {SHN[a]}s make {3 * va}, so one {SHN[a]} is {3 * va} ÷ 3 = {va}.", pic=pic),
+            dict(q=stem + f"\nb) What is the value of one {SHN[c]}?", a=str(vc), s=f"From the second row: {va + 2 * vb} − {va} = {2 * vb}, so one {SHN[b]} is {vb}. From the third row: {vc + va + vb} − {va} − {vb} = {vc}.", hint="Find the value of each shape in turn, starting with the first row."),
+            dict(q=stem + f"\nc) What number goes in the last row?", a=str(vc * va + vb), s=f"{vc} × {va} + {vb} = {vc * va + vb}.")]
+
+# ---- 8. New questions in the papers: replace groups whose wording is close to a paper just before ----
+STOP = set("the and how many what are for each there his her has with you your answer give work out following this that from into than then they them which".split())
+def words(t): return set(w for w in re.sub(r"[^a-z ]", " ", re.sub(r"\d+(\.\d+)?", " ", t.lower())).split() if len(w) > 2 and w not in STOP)
+def groups(code):
+    g = collections.OrderedDict()
+    for x in Q:
+        if x.get("paper") == code: g.setdefault(re.match(r"^PT\d+-(\d+)", x["id"])[1], []).append(x)
+    return g
+def gwords(g): return words(" ".join(" ".join(l for l in x["q"].split("\n") if "|" not in l) for x in g))
+def sim(a, b): return len(a & b) / max(1, min(len(a), len(b)))
+FIT = {"time": {"time"}, "rates": {"rates", "ratio", "time", "units"}, "wp": {"wp", "puz1", "puz2", "money", "asn", "ratio"}, "money": {"money", "pct", "wp", "famt"},
+       "ratio": {"ratio", "rates"}, "famt": {"famt", "frac", "money", "fmd"}, "dec": {"dec"}, "asn": {"asn", "puz1", "order", "seq"}, "units": {"units", "time"},
+       "mean": {"mean", "chart"}, "chart": {"chart", "mean"}, "seq": {"seq", "puz1"}}
+FIXED = {"01", "02", "03", "04", "05"}   # the calculation questions at the start keep their exam form
+rng = random.Random("5dec")
+famuse = collections.Counter(); lastp = {}
+fams = list(NQ.FAM)
+def place(code, slot, old, parts_p, parts_r, skill, extra=None):
+    p = int(code[2:]); m_old = sum(x.get("m") or 1 for x in old); n = len(parts_p)
+    if not (n <= m_old <= 2 * n): return False
+    ms = [1] * n; k = n - 1
+    while sum(ms) < m_old: ms[k] = 2; k -= 1
+    o = [x for x in Q if x.get("paper") == code]; pos = o.index(old[0]); start = Q.index(old[0])
+    tmpl = old[0]
+    def mk(part, i, suf):
+        x = {k: tmpl[k] for k in ("lv", "yr") if k in tmpl}
+        x.update(dict(q=part["q"] if n > 1 else part["q"], a=part["a"], s=part["s"], m=ms[i], wp=True, skill=skill, k=TAB[skill], t=TAB[skill], tab=TAB[skill], bp=TAB[skill],
+                      src=f"Original CSSE-style practice paper {p}, written for this app", id=f"{code}-{slot}{'abcde'[i]}{suf}", paper=code, pq=f"{int(slot)}{'abcde'[i]}" if n > 1 else str(int(slot))))
+        if part.get("hint"): x["hint"] = part["hint"]
+        if part.get("pic"): x["pic"] = part["pic"]
+        if n > 1 and not re.search(r"(^|\n)[a-e]\) ", x["q"]): pass
+        return x
+    newp = [mk(part, i, "") for i, part in enumerate(parts_p)]
+    for x in old: Q.remove(x)
+    for i, x in enumerate(newp): Q.insert(start + i, x)
+    tw = TW.get(code)
+    if tw is not None: tw[pos:pos + len(old)] = [mk(part, i, "-R") for i, part in enumerate(parts_r)]
+    return True
+TAB = {}
+for x in Q:
+    if x["id"].startswith("SK-") and x.get("skill") and x.get("tab"): TAB.setdefault(x["skill"], x["tab"])
+TAB.setdefault("famt", "Fractions")
+placed = []
+def near_list():
+    G = []
+    for p in range(1, 61):
+        for slot, g in groups(f"PT{p}").items(): G.append((p, slot, g, gwords(g)))
+    out = []
+    for p, slot, g, w in G:
+        if p < 4 or slot in FIXED or len(w) < 4: continue
+        best = max([sim(w, w2) for p2, s2, g2, w2 in G if p - 3 <= p2 < p] or [0])
+        if best >= 0.7: out.append((p, slot, g, best))
+    return out
+# shape puzzles first: four papers that have no shape puzzle near them
+spots = [x for x in near_list() if x[1] == "11"]
+for k, (p, slot, g, b) in enumerate(spots[::max(1, len(spots) // 4)][:4]):
+    r = random.Random(f"shape-{k}"); m_old = sum(x.get("m") or 1 for x in g); keep = 3 if m_old >= 3 else 2
+    if place(f"PT{p}", slot, g, shape_puzzle(r)[:keep], shape_puzzle(r)[:keep], "puz1"): placed.append((p, slot, "shape puzzle")); log["shape puzzles"] += 1
+for p, slot, g, b in near_list():
+    code = f"PT{p}"
+    if any(pp == p and ss == slot for pp, ss, _ in placed): continue
+    sk = {x.get("skill") for x in g}
+    cands = [(n, s, f) for n, s, f in fams if sk & FIT[s] and famuse[n] < 4 and p - lastp.get(n, -99) >= 10]
+    if not cands: continue
+    cands.sort(key=lambda c: (famuse[c[0]], rng.random()))
+    for n, s, f in cands:
+        pp = f(random.Random(f"{n}-{p}-p")); pr = f(random.Random(f"{n}-{p}-r"))
+        if len(pp) != len(pr): continue
+        if place(code, slot, g, pp, pr, s):
+            famuse[n] += 1; lastp[n] = p; placed.append((p, slot, n)); log["new questions in papers"] += 1; break
+
+# ---- 9. Topic practice: every new family, twice, with fresh numbers ----
+add = []
+for n, s, f in fams + [("shape_puzzle", "puz1", shape_puzzle)] * 2:
+    for k in range(2):
+        parts = f(random.Random(f"{n}-topic-{k}-{len(add)}"))
+        base = f"SK-new5-{len(add):03d}"
+        for i, part in enumerate(parts):
+            x = dict(q=part["q"], a=part["a"], s=part["s"], m=1, wp=True, yr=6, skill=s, k=TAB[s], t=TAB[s], tab=TAB[s], lv="Challenge",
+                     src="Written for this app in the CSSE style (5 Dec 2026)", id=f"{base}{'abcde'[i]}", set=base[3:])
+            if part.get("hint"): x["hint"] = part["hint"]
+            if part.get("pic"): x["pic"] = part["pic"]
+            add.append(x)
+Q.extend(add); log["topic questions added"] += len(add)
+
+for c, v in TW.items():
+    n = sum(1 for x in Q if x.get("paper") == c); assert n == len(v), (c, n, len(v))
+ids = [x["id"] for x in Q]; assert len(ids) == len(set(ids)), "duplicate ids"
+open(P + "questions-cem.js", "w", encoding="utf-8").write(cs[:ci] + json.dumps(Q, ensure_ascii=False) + cs[ce:])
+open(P + "papers-retake.js", "w", encoding="utf-8").write(ts[:ti] + json.dumps(TW, ensure_ascii=False) + ts[te:])
+print(dict(log)); print("placed:", len(placed), placed[:10])
