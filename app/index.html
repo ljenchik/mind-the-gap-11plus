@@ -281,7 +281,7 @@ sup.pw { font-size: .7em; vertical-align: .6em; line-height: 0; }
 .feedback .sol { color: var(--ink); display: block; }
 .work summary { cursor: pointer; color: var(--accent); font-weight: 700; margin-top: 6px; }
 .workbody { margin-top: 6px; }
-.steps { margin: 6px 0 0; padding-left: 0; list-style: none; }   /* no 1. 2. (owner, 30 Nov) */ .steps li { margin: 3px 0; } .steps.also { margin-top: 8px; }
+.steps { margin: 6px 0 0; padding-left: 0; list-style: none; }   /* no 1. 2. (owner, 30 Nov) */ .steps li, .steps .li { margin: 3px 0; } .steps.also { margin-top: 8px; }
 .colmeth { display: inline-grid; font: 600 1.25rem/1.35 ui-monospace, Menlo, Consolas, monospace; margin: 4px 0 4px 1.6em; }
 .cmrow { display: flex; justify-content: flex-end; } .cmrow span { width: 1ch; text-align: center; } .cmrow i { font-style: normal; width: .6ch; text-align: center; }
 .cmrow.carry { font-size: .7em; color: var(--accent); min-height: 1em; } .cmrow.ans { color: var(--good); }
@@ -738,7 +738,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <div class="row">
       <button class="primary" id="retryMissed" type="button">Practise my mistakes</button>
       <button class="ghost" id="again" type="button">New questions</button>
-      <button class="ghost" id="home2" type="button">Back to topics</button>
+      <button class="ghost" id="home2" type="button">Home</button>
     </div>
     <div class="cumap" id="cumap" hidden></div>
     <div class="missed" id="missed"></div>
@@ -1367,8 +1367,14 @@ function timeFill(ans, list) {
   for (const d of [-5, 10, 60, -60, 15, -10, 5]) { if (list.length >= 4) break; const o = fmt(t0 + d); if (!list.includes(o) && !timeOk(o, ans)) list.push(o); }
   return list;
 }
+function unitWord(o) {   /* 1 minute, 2 minutes (owner, 4 Dec) */
+  const W = "minute|hour|day|week|month|year|second|metre|litre|mile|point|mark|tile|dot|cube|coin|page|book|sweet|egg|apple|pupil|bus|box|car|seat|ticket|step|lap|goal|bag|card|bottle|cake|stamp|pencil|pen";
+  return String(o).replace(new RegExp(`(^|[^\\d.,])1 (${W})(es|s)\\b`, "g"), "$11 $2").replace(/(^|[^\d.,])1 children\b/g, "$11 child").replace(/(^|[^\d.,])1 people\b/g, "$11 person")
+    .replace(new RegExp(`(^|[^\\d.,])(\\d*[02-9]|\\d{2,}|\\d+\\.\\d+) (${W})\\b(?!s)`, "g"), (m, pre, n, w) => `${pre}${n} ${w}${/(s|x)$/.test(w) ? "es" : "s"}`).replace(/(^|[^\d.,])((?!1 )\d[\d.]*) child\b/g, "$1$2 children");
+}
 function buildQuestion(q) {   /* every option once only (owner, 1 Dec) */
   const r = buildQuestionBase(q);
+  if (r && r.options) r.options = r.options.map(o => o === q.a ? o : unitWord(o));
   if (r && r.options && r.options.length > 1) {
     const seen = new Set(), out = [];
     r.options.forEach(o => { const k = String(o).replace(/\s+/g, " ").trim(); const n = norm(k); if (!seen.has(k) && !seen.has("n:" + n)) { seen.add(k); seen.add("n:" + n); out.push(o); } });
@@ -1470,6 +1476,15 @@ function columnMethod(qt, ans = "") {
     let [A, B] = [+m[1], +m[2]]; if (String(B).length > String(A).length) [A, B] = [B, A];
     if (A < 10 || /^10+$/.test(String(A)) || /^10+$/.test(String(B))) return null;
     const split = n => String(n).split("").map((d, i, a) => +d * 10 ** (a.length - 1 - i)).filter(Boolean);
+    if (B < 10 && A >= 100) {   /* 4 Dec (owner): short multiplication in columns */
+      const ds = String(A).split("").map(Number).reverse(), w = String(A * B).length + 1, carry = Array(w).fill(""), steps = [`Write ${B} under the ones digit of ${A}`];
+      let c = 0;
+      ds.forEach((d, k) => { const t = d * B + c, P = PLACE_NM[k], P1 = P[0].toUpperCase() + P.slice(1), last = k === ds.length - 1;
+        steps.push(`${P1}: ${d} × ${B} = ${d * B}${c ? ` and ${c} carried makes ${t}` : ""}. ` + (last ? `Write ${t}` : t >= 10 ? `Write ${t % 10} and carry ${Math.floor(t / 10)}` : `Write ${t}`));
+        c = Math.floor(t / 10); if (c && !last) carry[w - 2 - k] = String(c); });
+      const r = (v, cls = "", lead = "") => `<div class="cmrow ${cls}"><b>${lead}</b>${(Array.isArray(v) ? v : String(v).padStart(w, " ").split("")).map(d => `<span>${d === " " ? "" : d}</span>`).join("")}</div>`;
+      return { html: `<div class="colmeth" aria-label="Column method">${r(A)}${r(B, "", "×")}<div class="cmline"></div>${r(A * B, "ans")}${r(carry, "carry")}</div>`, steps: [...steps, `So ${A} × ${B} = ${A * B}`] };
+    }
     if (B < 10) {
       const ps = split(A).map(p => [p, p * B]);
       return { steps: [`Split ${A} into ${ps.map(p => p[0]).join(" + ")}`, ...ps.map(p => `${p[0]} × ${B} = ${p[1]}`), `${ps.map(p => p[1]).join(" + ")} = ${A * B}`] };
@@ -1501,8 +1516,8 @@ function workHTML(q) {
   const cm = q.paper !== undefined || true ? columnMethod(q.q, q.a) : null;
   let steps = solSteps(q.s).map(t => t.replace(/ · /g, ", "));
   if (cm && steps.length <= 1) steps = [];
-  const li = a => a.map(t => `<li>${fracHTML(t)}</li>`).join("");
-  return (cm ? (cm.html || "") + `<ol class="steps">${li(cm.steps)}</ol>` : "") + (steps.length ? `<ol class="steps${cm ? " also" : ""}">${li(steps)}</ol>` : "");
+  const li = a => a.map(t => `<div class="li">${fracHTML(t)}</div>`).join("");
+  return (cm ? (cm.html || "") + `<div class="steps">${li(cm.steps)}</div>` : "") + (steps.length ? `<div class="steps${cm ? " also" : ""}">${li(steps)}</div>` : "");   /* no 1. 2. even when copied (owner, 4 Dec) */
 }
 function workDetails(q, open) { return q.s ? `<details class="work"${open ? " open" : ""}><summary>How to work it out</summary><div class="workbody">${workHTML(q)}</div></details>` : ""; }
 function fracHTML(t) {
@@ -2883,7 +2898,7 @@ function tallyPaper() {   /* mark a paper from the answers that were kept */
   run.tallied = true; run.score = 0; run.marks = 0; run.answered = 0; run.totalMarks = 0; run.missed = []; run.log = [];
   const seen = new Set(store.get("seen") || []);
   run.items.forEach(({ q }) => {
-    const g = run.given && run.given[q.id]; if (!g) return;
+    const g = run.given && run.given[q.id]; if (!g) { if (!run.again) reviewMark(q, false); return; }   /* a question left out comes back in daily practice too (owner, 4 Dec) */
     run.answered++; run.totalMarks += (q.m || 1);
     if (g.ok) { run.marks += (q.m || 1); run.score++; } else run.missed.push(q);
     run.log.push({ tab: q.tab, t: q.t, ok: g.ok }); qStat(q.id, g.ok); reviewMark(q, g.ok); if (!q.gen) seen.add(q.id);
@@ -2957,7 +2972,7 @@ function finish() {
     a.children[1].innerHTML = fracHTML("Answer: " + q.a.split(" · ").join(", ")); a.children[2].innerHTML = workDetails(q, false);
     box.appendChild(a);
   });
-  $("cumap").hidden = true; $("again").hidden = !!run.checkup; $("again").textContent = "New questions"; $("again").onclick = againDefault;
+  $("cumap").hidden = true; $("again").hidden = !!run.checkup || !!run.paperName; $("again").textContent = "New questions"; $("again").onclick = againDefault;
   if (run.checkup) finishCheckup();
   renderTopics(); show("done");
 }
@@ -3654,7 +3669,11 @@ const DAY = 864e5, GAPS = [1, 3, 7];
 const reviewKey = q => q.id && q.id !== "Generated" ? q.id : "g:" + q.q;
 function reviewMark(q, earned) {
   const R = store.get("review") || {}, k = reviewKey(q);
-  if (!earned) { const c = {}; ["id", "q", "a", "s", "t", "tab", "m", "lv", "pic", "wrong", "fixed", "gen", "k", "wp", "skill", "hint"].forEach(f => { if (q[f] != null) c[f] = q[f]; }); R[k] = { q: c, due: Date.now() + DAY, box: 0 }; }
+  if (!earned) { const c = {}; ["id", "q", "a", "s", "t", "tab", "m", "lv", "pic", "wrong", "fixed", "gen", "k", "wp", "skill", "hint", "optOrder"].forEach(f => { if (q[f] != null) c[f] = q[f]; });
+    if (q.paper) {   /* a paper question on its own: keep the picture of its group and drop the "b) " */
+      const key = x => String(x.id).replace(/[a-e](-R)?$/, "$1");
+      if (!c.pic) { const sib = ((run && run.items) || []).map(x => x.q).find(x => x.paper === q.paper && key(x) === key(q) && x.pic); if (sib) c.pic = sib.pic; }
+      c.q = String(c.q).replace(/(^|\n)[a-e]\) /, "$1"); } R[k] = { q: c, due: Date.now() + DAY, box: 0 }; }
   else if (R[k] && R[k].due <= Date.now() + 36e5) { R[k].box++; if (R[k].box >= 2) delete R[k]; else R[k].due = Date.now() + GAPS[R[k].box] * DAY; }
   const keys = Object.keys(R); if (keys.length > 200) keys.sort((a, b) => R[a].due - R[b].due).slice(0, keys.length - 200).forEach(x => delete R[x]);
   store.set("review", R);
