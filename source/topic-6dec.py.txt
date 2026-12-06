@@ -1,0 +1,24 @@
+# Topic questions the owner checked (6 Dec): options, instructions for bare fraction sums, and
+# "Always, sometimes or never true?" on its own line above the statement.
+import json, re, zlib
+dec = json.JSONDecoder(); log = {}
+def opts(q, o): q["optOrder"] = o; q["wrong"] = [x for x in o if x != q["a"]]; q.pop("typed", None)
+VERBS = ["Work out", "Calculate", "Find"]
+def fix(lst):
+    for q in lst:
+        if not isinstance(q, dict) or "q" not in q: continue
+        if q.get("id") in ("SK-asn-U012a", "SK-asn-U013a"): opts(q, ["7530", "5370", "7053", "3057"]); log["digits"] = log.get("digits", 0) + 1
+        if q.get("id") == "SK-fact-X036a": opts(q, ["4", "2", "3", "5"]); log["□8"] = 1
+        if q.get("id") == "SK-frac-08a": opts(q, ["1 1/2", "1 3/5", "1 2/3", "1 9/10"])
+        if q.get("paper"): continue
+        t = q["q"].strip()
+        m = re.match(r"^((?:\d+ )?\d+/\d+ [+−×÷] (?:\d+ )?\d+/\d+) =?$", t)
+        if m:
+            q["q"] = f"{VERBS[zlib.crc32(q.get('id', t).encode()) % 3]} {m[1]}."; log["fraction instructions"] = log.get("fraction instructions", 0) + 1
+        m = re.match(r"^Always, sometimes or never true\? (.+?)(\s{3,}Always\s{3,}Sometimes\s{3,}Never)?$", t, re.S)
+        if m:
+            q["q"] = "Always, sometimes or never true?\n" + m[1].strip(); log["always on its own line"] = log.get("always on its own line", 0) + 1
+for path, var in (("/home/claude/pkg/app/source/questions-cem.js", "window.CEM_Q = "), ("/home/claude/pkg/app/index.html", "const QUESTIONS = ")):
+    s = open(path, encoding="utf-8").read(); i = s.index(var) + len(var); O, e = dec.raw_decode(s, i); fix(O)
+    open(path, "w", encoding="utf-8").write(s[:i] + json.dumps(O, ensure_ascii=False) + s[e:])
+print(log)

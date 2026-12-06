@@ -1,0 +1,146 @@
+# Owner, 5 Dec (evening): Paper 4 options; "dearer" out of every paper; adult and child price tables;
+# livelier mean questions; more ideas from the old arithmetic papers. Papers 1 to 4 keep their questions.
+import json, re, random, sys, collections
+sys.path.insert(0, "/home/claude/fix")
+import newq_5dec as N1, newq2_5dec as N2
+P = "/home/claude/pkg/app/source/"; dec = json.JSONDecoder()
+def load(path, var):
+    s = open(path, encoding="utf-8").read(); i = s.index("window.%s = " % var) + len("window.%s = " % var)
+    o, e = dec.raw_decode(s, i); return s, i, e, o
+cs, ci, ce, Q = load(P + "questions-cem.js", "CEM_Q"); ts, ti, te, TW = load(P + "papers-retake.js", "CEM_TWIN")
+ALL = Q + [t for v in TW.values() for t in v if t and "q" in t]
+byid = {q["id"]: q for q in ALL if "id" in q}
+log = collections.Counter()
+def opts(q, o):
+    assert q["a"] in o, (q["id"], q["a"], o); q["optOrder"] = o; q["wrong"] = [x for x in o if x != q["a"]]; q.pop("typed", None)
+
+# 1. "dearer" -> "more expensive" everywhere
+for q in ALL:
+    for k in ("q", "s", "hint"):
+        if q.get(k) and "dearer" in q[k]:
+            q[k] = q[k].replace("the dearer of the two rides", "the more expensive of the two items").replace("the dearer of the two", "the more expensive of the two").replace("dearer", "more expensive"); log["dearer"] += 1
+
+TAB = {}
+for x in Q:
+    if x["id"].startswith("SK-") and x.get("skill") and x.get("tab"): TAB.setdefault(x["skill"], x["tab"])
+TAB.update({"famt": TAB.get("famt", "Fractions"), "pv": TAB.get("pv", TAB.get("order", "Place value"))})
+def groups(code):
+    g = collections.OrderedDict()
+    for x in Q:
+        if x.get("paper") == code: g.setdefault(re.match(r"^PT\d+-(\d+)", x["id"])[1], []).append(x)
+    return g
+def place(code, slot, old, pp, pr, skill, keep_marks=True):
+    p = int(code[2:]); m_old = sum(x.get("m") or 1 for x in old); n = len(pp)
+    if not (n <= m_old <= 2 * n): return False
+    ms = [1] * n; k = n - 1
+    while sum(ms) < m_old: ms[k] = 2; k -= 1
+    o = [x for x in Q if x.get("paper") == code]; pos = o.index(old[0]); start = Q.index(old[0]); tmpl = old[0]
+    def mk(part, i, suf):
+        x = {k: tmpl[k] for k in ("lv", "yr") if k in tmpl}
+        x.update(dict(q=part["q"], a=part["a"], s=part["s"], m=ms[i], wp=True, skill=skill, k=TAB[skill], t=TAB[skill], tab=TAB[skill], bp=TAB[skill],
+                      src=f"Original CSSE-style practice paper {p}, written for this app", id=f"{code}-{slot}{'abcde'[i]}{suf}", paper=code, pq=f"{int(slot)}{'abcde'[i]}" if n > 1 else str(int(slot))))
+        for f in ("hint", "pic"):
+            if part.get(f): x[f] = part[f]
+        return x
+    for x in old: Q.remove(x)
+    for i, part in enumerate(pp): Q.insert(start + i, mk(part, i, ""))
+    if code in TW: TW[code][pos:pos + len(old)] = [mk(part, i, "-R") for i, part in enumerate(pr)]
+    return True
+
+# 2. Paper 4: the owner's fixes
+g = groups("PT4")["09"]
+r = random.Random("pt4-tickets")
+stem = ("The table shows the prices at a funfair.\nRide | Adult | Child\nBig Wheel | £4.20 | £2.80\nDodgems | £3.60 | £2.40\nGhost Train | £3.90 | £2.70\nWaltzer | £3.30 | £2.50")
+pp = [dict(q=stem + "\na) How much do 3 child tickets for the Dodgems cost altogether?", a="£7.20", s="3 × £2.40 = £7.20."),
+      dict(q=stem + "\nb) One adult and two children go on the Ghost Train. How much do they pay altogether?", a="£9.30", s="£3.90 + 2 × £2.70 = £3.90 + £5.40 = £9.30."),
+      dict(q=stem + "\nc) An adult goes on each ride once. What is the mean cost of a ride?", a="£3.75", s="£4.20 + £3.60 + £3.90 + £3.30 = £15.00. £15.00 ÷ 4 = £3.75.", hint="Add the four adult prices, then divide by 4.")]
+stemR = ("The table shows the prices at a funfair.\nRide | Adult | Child\nBig Wheel | £4.60 | £3.10\nDodgems | £3.80 | £2.60\nGhost Train | £4.10 | £2.90\nWaltzer | £3.50 | £2.30")
+pr = [dict(q=stemR + "\na) How much do 3 child tickets for the Waltzer cost altogether?", a="£6.90", s="3 × £2.30 = £6.90."),
+      dict(q=stemR + "\nb) One adult and two children go on the Dodgems. How much do they pay altogether?", a="£9.00", s="£3.80 + 2 × £2.60 = £3.80 + £5.20 = £9.00."),
+      dict(q=stemR + "\nc) An adult goes on each ride once. What is the mean cost of a ride?", a="£4.00", s="£4.60 + £3.80 + £4.10 + £3.50 = £16.00. £16.00 ÷ 4 = £4.00.", hint="Add the four adult prices, then divide by 4.")]
+assert place("PT4", "09", g, pp, pr, "money")
+opts(byid_new := {x["id"]: x for x in Q}["PT4-09b"], ["£9.20", "£9.30", "£8.30", "£9.50"])
+opts({x["id"]: x for x in Q}["PT4-09c"], ["£3.75", "£3.60", "£3.80", "£3.70"])
+q = {x["id"]: x for x in Q}["PT4-13a"]; opts(q, ["(1, 0)", "(0, 1)", "(0, 0)", "(−1, 0)"])
+q = {x["id"]: x for x in Q}["PT4-19b"]
+q["q"] = q["q"].replace("a rectangle 16 cm long and 14 cm wide", "a rectangle 14 cm long and 10 cm wide"); q["a"] = "144 cm²"
+q["s"] = "The rectangle's perimeter is 14 + 10 + 14 + 10 = 48 cm. Each side of the square is 48 ÷ 4 = 12 cm. 12 × 12 = 144 cm²."
+opts(q, ["144 cm²", "121 cm²", "100 cm²", "169 cm²"]); log["paper 4 fixes"] += 4
+
+# 3. livelier mean and price questions, and the rest of the old-paper ideas, in Papers 5 to 60
+fams = [(n, s, f) for n, s, f in N2.FAM]
+mean_f = [x for x in fams if x[1] == "mean"]; money_f = [x for x in fams if x[1] == "money"]; other_f = [x for x in fams if x[1] not in ("mean", "money")]
+used = collections.Counter(); last = {}
+def pick(pool, p):
+    c = [x for x in pool if p - last.get(x[0], -99) >= 8]
+    c.sort(key=lambda x: (used[x[0]], random.Random(f"{x[0]}{p}").random()))
+    return c
+for p in range(5, 61):
+    code = f"PT{p}"
+    for slot, g in list(groups(code).items()):
+        text = g[0]["q"]; sk = {x.get("skill") for x in g}
+        pool = None
+        if "two classes in a test" in text and p % 4: pool = mean_f
+        elif re.search(r"prices (at|in) a|rides at a fair|menu at a school cafe", text): pool = money_f
+        if not pool: continue
+        done = False
+        for n, s, f in pick(pool, p):
+            a, b = f(random.Random(f"{n}-{p}")), f(random.Random(f"{n}-{p}-R"))
+            if len(a) == len(b) and place(code, slot, g, a, b, s): used[n] += 1; last[n] = p; log["mean and prices"] += 1; done = True; break
+        if not done and pool is mean_f:   # a group of 3 or 4 marks: two different mean questions, a) and b)
+            c = pick(pool, p)
+            if len(c) >= 2:
+                (n1, s1, f1), (n2, s2, f2) = c[0], c[1]
+                lab = lambda part, L: dict(part, q=f"{L}) " + part["q"])
+                a = [lab(f1(random.Random(f"{n1}-{p}"))[0], "a"), lab(f2(random.Random(f"{n2}-{p}"))[0], "b")]
+                b = [lab(f1(random.Random(f"{n1}-{p}-R"))[0], "a"), lab(f2(random.Random(f"{n2}-{p}-R"))[0], "b")]
+                if place(code, slot, g, a, b, "mean"):
+                    for n_ in (n1, n2): used[n_] += 1; last[n_] = p
+                    log["mean and prices"] += 1
+# the other new ideas: one paper in every few, in place of a question worded like one just before
+FIT = {"pv": {"order", "pv", "asn"}, "dec": {"dec"}, "asn": {"asn", "puz1"}, "wp": {"wp", "puz1", "puz2", "money"}, "time": {"time"}, "famt": {"famt", "frac", "fmd"}, "pct": {"pct", "money"}}
+def words(t): return set(w for w in re.sub(r"[^a-z ]", " ", re.sub(r"\d+(\.\d+)?", " ", t.lower())).split() if len(w) > 3)
+for p in range(5, 61):
+    code = f"PT{p}"; gs = groups(code)
+    prev = set().union(*[words(" ".join(x["q"] for x in g)) for pp_ in range(p - 3, p) for g in groups(f"PT{pp_}").values()]) if p > 4 else set()
+    for slot, g in gs.items():
+        if slot in ("01", "02", "03"): continue
+        w = words(" ".join(x["q"].split("\n")[0] for x in g))
+        if len(w) < 4 or len(w & prev) / len(w) < 0.8: continue
+        sk = {x.get("skill") for x in g}
+        cand = [x for x in pick(other_f, p) if sk & FIT[x[1]] and used[x[0]] < 3]
+        for n, s, f in cand:
+            a, b = f(random.Random(f"{n}-{p}")), f(random.Random(f"{n}-{p}-R"))
+            if len(a) == len(b) and place(code, slot, g, a, b, s): used[n] += 1; last[n] = p; log["old-paper ideas"] += 1; break
+        break   # at most one a paper
+
+# 4. bar charts of quiz scores: other things to count from Paper 5
+CTX = [None, ("Spelling marks", "five children's marks in a spelling test", "mark", "marks"), ("Books read", "how many books five children read last term", "number of books", "numbers"),
+       ("Laps run", "how many laps five children ran on sports day", "number of laps", "numbers"), ("Goals scored", "how many goals five children scored this season", "number of goals", "numbers"),
+       ("Fish caught", "how many fish five children caught on a fishing trip", "number of fish", "numbers")]
+for q in Q + [t for v in TW.values() for t in v if t and "q" in t]:
+    m = re.match(r"^PT(\d+)-", q.get("id", ""))
+    if not m or int(m[1]) < 5 or "The bar chart shows five children's scores in a quiz." not in q["q"]: continue
+    c = CTX[int(m[1]) % len(CTX)]
+    if not c: continue
+    title, st, item, pl = c
+    q["q"] = q["q"].replace("five children's scores in a quiz", st).replace("mean score", f"mean {item}").replace("'s score", f"'s {item}").replace("six scores", f"six {pl}")
+    if (q.get("pic") or "").startswith("chart Quiz scores"): q["pic"] = q["pic"].replace("chart Quiz scores", f"chart {title}", 1)
+    log["bar chart contexts"] += 1
+
+# 5. topic practice: the new families, twice each
+add = []
+for n, s, f in fams:
+    for k in range(2):
+        parts = f(random.Random(f"{n}-topic-{k}")); base = f"SK-new5b-{len(add):03d}"
+        for i, part in enumerate(parts):
+            x = dict(q=part["q"], a=part["a"], s=part["s"], m=1, wp=True, yr=6, skill=s, k=TAB[s], t=TAB[s], tab=TAB[s], lv="Challenge", src="Written for this app in the CSSE style (5 Dec 2026)", id=f"{base}{'abcde'[i]}", set=base[3:])
+            if part.get("hint"): x["hint"] = part["hint"]
+            add.append(x)
+Q.extend(add); log["topic questions"] += len(add)
+for c, v in TW.items():
+    n = sum(1 for x in Q if x.get("paper") == c); assert n == len(v), (c, n, len(v))
+ids = [x["id"] for x in Q]; assert len(ids) == len(set(ids))
+open(P + "questions-cem.js", "w", encoding="utf-8").write(cs[:ci] + json.dumps(Q, ensure_ascii=False) + cs[ce:])
+open(P + "papers-retake.js", "w", encoding="utf-8").write(ts[:ti] + json.dumps(TW, ensure_ascii=False) + ts[te:])
+print(dict(log)); print(dict(used))

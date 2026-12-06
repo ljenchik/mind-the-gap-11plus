@@ -1,0 +1,19 @@
+# Add and subtract / Multiply and divide topics: whole numbers only (owner, 6 Dec). Questions with decimals move to
+# "Calculations with decimals". Papers are not touched.
+import json, re
+DEC = {"k": "Calculations with decimals", "t": "Calculations with decimals", "tab": "Calculations with decimals", "bp": "Calculations with decimals", "skill": "dec"}
+TABS = {"Add & Subtract", "Multiply & Divide", "Add and subtract", "Multiply and divide"}
+has_dec = lambda q: bool(re.search(r"\d\.(?!00\b)\d", q.get("q", "") + " " + str(q.get("a", ""))))
+def fix(lst):
+    n = 0
+    for q in lst:
+        if q.get("paper") or q.get("tab") not in TABS or not has_dec(q): continue
+        for k, v in DEC.items():
+            if k in q or k != "bp": q[k] = v
+        n += 1
+    return n
+dec = json.JSONDecoder()
+p = "/home/claude/pkg/app/source/questions-cem.js"; s = open(p, encoding="utf-8").read(); i = s.index("window.CEM_Q = ") + 15; O, e = dec.raw_decode(s, i)
+print("cem", fix(O)); open(p, "w", encoding="utf-8").write(s[:i] + json.dumps(O, ensure_ascii=False) + s[e:])
+p = "/home/claude/pkg/app/index.html"; s = open(p, encoding="utf-8").read(); i = s.index("const QUESTIONS = ") + 18; O, e = dec.raw_decode(s, i)
+print("inline", fix(O)); open(p, "w", encoding="utf-8").write(s[:i] + json.dumps(O, ensure_ascii=False) + s[e:])

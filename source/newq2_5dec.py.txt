@@ -1,0 +1,203 @@
+# More CSSE-style question families (5 Dec 2026, second set): price tables with adult and child tickets,
+# livelier mean questions, and more ideas from the owner's old arithmetic papers.
+import random
+from fractions import Fraction as F
+from newq_5dec import hm, dur, gbp, fs, nm, NAMES
+
+FAM = []
+def fam(skill):
+    def d(f): FAM.append((f.__name__, skill, f)); return f
+    return d
+def p2(x): return gbp(x)
+
+# ---------- price tables: adult and child tickets ----------
+VENUES = [("funfair", "Ride", ["Big Wheel", "Dodgems", "Ghost Train", "Waltzer", "Helter Skelter"], "go on"),
+          ("swimming pool", "Session", ["Morning swim", "Lane swim", "Wave pool", "Water slides"], "go to"),
+          ("cinema", "Film time", ["Morning show", "Afternoon show", "Evening show", "Late show"], "see the"),
+          ("climbing centre", "Activity", ["Bouldering", "Rope climb", "Zip wire", "Caving"], "do the"),
+          ("boat hire", "Boat", ["Rowing boat", "Pedalo", "Canoe", "Motor boat"], "hire a"),
+          ("zoo", "Activity", ["Penguin talk", "Reptile house", "Train ride", "Butterfly dome"], "buy a")]
+def tickets(r, v=None):
+    place, col, items, verb = VENUES[v if v is not None else r.randrange(len(VENUES))]
+    its = r.sample(items, 4)
+    ad = [r.randrange(28, 62) * 10 for _ in its]; ch = [max(150, a - r.randrange(8, 20) * 10) for a in ad]   # pence
+    tbl = f"{col} | Adult | Child\n" + "\n".join(f"{i} | {p2(a / 100)} | {p2(c / 100)}" for i, a, c in zip(its, ad, ch))
+    stem = f"The table shows the prices at a {place}.\n{tbl}"
+    k = r.choice([3, 4]); i0, i1, i2 = 0, 1, 2
+    n = r.choice(NAMES)
+    parts = [dict(q=stem + f"\na) How much do {k} child tickets for the {its[i0]} cost altogether?", a=p2(k * ch[i0] / 100),
+                  s=f"{k} × {p2(ch[i0] / 100)} = {p2(k * ch[i0] / 100)}."),
+             dict(q=stem + f"\nb) One adult and two children buy tickets for the {its[i1]}. They pay with a £20 note. How much change do they get?", a=p2((2000 - ad[i1] - 2 * ch[i1]) / 100),
+                  s=f"{p2(ad[i1] / 100)} + 2 × {p2(ch[i1] / 100)} = {p2((ad[i1] + 2 * ch[i1]) / 100)}. £20.00 − {p2((ad[i1] + 2 * ch[i1]) / 100)} = {p2((2000 - ad[i1] - 2 * ch[i1]) / 100)}.", hint="Find the total cost first."),
+             dict(q=stem + f"\nc) {n} has £10. What is the greatest number of child tickets for the {its[i2]} that {n} can buy?", a=str(1000 // ch[i2]),
+                  s=f"{p2(ch[i2] / 100)} × {1000 // ch[i2]} = {p2(ch[i2] * (1000 // ch[i2]) / 100)}, and one more would cost {p2(ch[i2] * (1000 // ch[i2] + 1) / 100)}, which is more than £10. So {1000 // ch[i2]}.", hint="Keep adding the price until you pass £10.")]
+    return parts
+for _v in range(len(VENUES)):
+    def _f(r, v=_v): return tickets(r, v)
+    _f.__name__ = f"tickets_{VENUES[_v][0].replace(' ', '_')}"; FAM.append((_f.__name__, "money", _f))
+
+@fam("money")
+def family_ticket(r):
+    place = r.choice(["a museum", "a castle", "an aquarium", "a farm park", "a science centre"])
+    a = r.randrange(80, 160) * 10; c = r.randrange(40, a // 10 - 10) * 10; fam_ = 2 * a + 2 * c - r.randrange(2, 9) * 50
+    q = f"At {place}, an adult ticket costs {p2(a / 100)} and a child ticket costs {p2(c / 100)}. A family ticket for 2 adults and 2 children costs {p2(fam_ / 100)}. How much does a family of 2 adults and 2 children save by buying a family ticket?"
+    return [dict(q=q, a=p2((2 * a + 2 * c - fam_) / 100), s=f"Separate tickets: 2 × {p2(a / 100)} + 2 × {p2(c / 100)} = {p2((2 * a + 2 * c) / 100)}. {p2((2 * a + 2 * c) / 100)} − {p2(fam_ / 100)} = {p2((2 * a + 2 * c - fam_) / 100)}.", hint="Work out the cost of four separate tickets.")]
+
+@fam("money")
+def bowling(r):
+    g = r.randrange(45, 75) / 10; shoes = r.choice([1.5, 2, 2.5]); k = r.choice([3, 4, 5]); games = r.choice([2, 3])
+    tot = k * (games * g + shoes)
+    q = f"A game of bowling costs {p2(g)} for each person, and shoe hire is {p2(shoes)} for each person. {k} friends each play {games} games and all hire shoes. How much do they pay altogether?"
+    return [dict(q=q, a=p2(tot), s=f"Each person pays {games} × {p2(g)} + {p2(shoes)} = {p2(games * g + shoes)}. {k} × {p2(games * g + shoes)} = {p2(tot)}.", hint="Work out the cost for one person first.")]
+
+@fam("money")
+def train_fares(r):
+    single = r.randrange(35, 90) * 10; ret = 2 * single - r.randrange(5, 25) * 10; days = r.choice([3, 4, 5])
+    q = f"A single train ticket to town costs {p2(single / 100)}. A return ticket costs {p2(ret / 100)}. Sam goes to town and back on {days} days. How much does Sam save by buying return tickets instead of two singles each day?"
+    return [dict(q=q, a=p2(days * (2 * single - ret) / 100), s=f"Each day, two singles cost {p2(2 * single / 100)}. {p2(2 * single / 100)} − {p2(ret / 100)} = {p2((2 * single - ret) / 100)} saved. {days} × {p2((2 * single - ret) / 100)} = {p2(days * (2 * single - ret) / 100)}.")]
+
+@fam("money")
+def membership(r):
+    fee = r.choice([30, 40, 45, 50]); visit = r.choice([6.5, 7.5, 8, 9]); member = r.choice([2, 2.5, 3])
+    n = int(fee // (visit - member)) + 1
+    q = f"A swimming pool charges {p2(visit)} a visit. Members pay {p2(fee)} a year and then {p2(member)} a visit. What is the smallest number of visits in a year for which being a member is cheaper?"
+    return [dict(q=q, a=str(n), s=f"A member saves {p2(visit)} − {p2(member)} = {p2(visit - member)} each visit. {fee} ÷ {visit - member:g} = {fee / (visit - member):.2f}, so after {n} visits the savings are more than the {p2(fee)} fee.", hint="How much does a member save on each visit?")]
+
+# ---------- mean, in different settings ----------
+@fam("mean")
+def mean_innings(r):
+    n = r.choice([5, 6, 8]); m = r.choice([24, 30, 32, 35]); m2 = m + r.choice([2, 3, 4]); x = (n + 1) * m2 - n * m
+    who = r.choice(["A cricketer", "A darts player", "A goalkeeper", "A basketball player"]); unit = {"A cricketer": "runs", "A darts player": "points", "A goalkeeper": "saves", "A basketball player": "points"}[who]
+    ev = {"A cricketer": "innings", "A darts player": "games", "A goalkeeper": "matches", "A basketball player": "matches"}[who]
+    q = f"{who} has a mean of {m} {unit} after {n} {ev}. After the next one, the mean goes up to {m2}. How many {unit} were there in that last one?"
+    return [dict(q=q, a=str(x), s=f"Total after {n}: {n} × {m} = {n * m}. Total after {n + 1}: {n + 1} × {m2} = {(n + 1) * m2}. {(n + 1) * m2} − {n * m} = {x}.", hint="Use the mean to find the totals.")]
+
+@fam("mean")
+def mean_cakes(r):
+    days = r.choice([5, 6]); m = r.choice([40, 45, 48, 52]); target = m + r.choice([2, 4, 5])
+    x = (days + 1) * target - days * m
+    q = f"A bakery sells a mean of {m} loaves a day from Monday to {['', '', '', '', '', 'Friday', 'Saturday'][days]}. How many must it sell on {['', '', '', '', '', 'Saturday', 'Sunday'][days]} so that the mean for the {days + 1} days is {target}?"
+    return [dict(q=q, a=str(x), s=f"So far: {days} × {m} = {days * m}. Needed for {days + 1} days: {days + 1} × {target} = {(days + 1) * target}. {(days + 1) * target} − {days * m} = {x}.")]
+
+@fam("mean")
+def mean_consecutive(r):
+    k = r.choice([5, 7]); mid = r.randrange(18, 60)
+    q = f"The mean of {k} consecutive whole numbers is {mid}. What is the largest of the numbers?"
+    return [dict(q=q, a=str(mid + k // 2), s=f"For consecutive numbers, the mean is the middle number. The numbers are {', '.join(str(mid + i) for i in range(-(k // 2), k // 2 + 1))}. The largest is {mid + k // 2}.", hint="Where is the mean in a list of consecutive numbers?")]
+
+@fam("mean")
+def mean_card_removed(r):
+    cards = r.sample(range(2, 15), 5); m = sum(cards) / 5
+    if m != int(m): return mean_card_removed(r)
+    out = r.choice(cards); m2 = (sum(cards) - out) / 4
+    if m2 != int(m2): return mean_card_removed(r)
+    q = f"Five number cards have a mean of {int(m)}. One card is taken away and the mean of the other four is {int(m2)}. What number was on the card taken away?"
+    return [dict(q=q, a=str(out), s=f"Total of five: 5 × {int(m)} = {sum(cards)}. Total of four: 4 × {int(m2)} = {sum(cards) - out}. {sum(cards)} − {sum(cards) - out} = {out}.")]
+
+@fam("mean")
+def mean_two_buses(r):
+    a, b = r.choice([(30, 20), (24, 16), (35, 25), (40, 20)]); ma, mb = r.choice([(9, 12), (10, 15), (8, 13), (11, 14)])
+    tot = a * ma + b * mb
+    if tot % (a + b): return mean_two_buses(r)
+    q = f"Two coaches take children to a theme park. On the first coach, the mean age of the {a} children is {ma}. On the second coach, the mean age of the {b} children is {mb}. What is the mean age of all {a + b} children?"
+    return [dict(q=q, a=str(tot // (a + b)), s=f"Ages on coach 1: {a} × {ma} = {a * ma}. Coach 2: {b} × {mb} = {b * mb}. Total {tot}. {tot} ÷ {a + b} = {tot // (a + b)}.", hint="You cannot just take the mean of the two means. Find the totals first.")]
+
+@fam("mean")
+def mean_temps(r):
+    t = [r.randrange(-3, 9) for _ in range(5)]
+    if sum(t) % 5: return mean_temps(r)
+    d = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
+    ts = ", ".join(f"{x}°C".replace("-", "−") for x in t)
+    q = f"The temperatures at 7 a.m. from Monday to Friday were {ts}. What was the mean temperature?"
+    m = sum(t) // 5
+    return [dict(q=q, a=f"{m}°C".replace("-", "−"), s=f"Total: {' + '.join(str(x) for x in t).replace('+ -', '− ')} = {sum(t)}. {sum(t)} ÷ 5 = {m}.".replace("-", "−"), hint="Add the temperatures, taking care with the ones below zero.")]
+
+@fam("mean")
+def mean_wrong_reading(r):
+    k = r.choice([6, 8, 10]); m = r.choice([14, 15, 18, 21]); wrong = r.randrange(20, 40); right = wrong - r.choice([10, 20])
+    q = f"{k} plants were measured and their mean height was {m} cm. Then one height was found to be written down wrongly as {wrong} cm instead of {right} cm. What is the correct mean height?"
+    tot = k * m - wrong + right
+    if tot % k: return mean_wrong_reading(r)
+    return [dict(q=q, a=f"{tot // k} cm", s=f"Total written down: {k} × {m} = {k * m}. Correct total: {k * m} − {wrong} + {right} = {tot}. {tot} ÷ {k} = {tot // k} cm.")]
+
+# ---------- more from the old arithmetic papers ----------
+ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
+def words(n):
+    if n < 20: return ONES[n]
+    if n < 100: return TENS[n // 10] + ("-" + ONES[n % 10] if n % 10 else "")
+    if n < 1000: return ONES[n // 100] + " hundred" + (" and " + words(n % 100) if n % 100 else "")
+    return words(n // 1000) + " thousand" + ((" and " if n % 1000 < 100 else " ") + words(n % 1000) if n % 1000 else "")
+@fam("pv")
+def number_words(r):
+    n = r.choice([r.randrange(100000, 999999), r.randrange(10000, 99999)])
+    if n % 1000 < 100 and n % 1000: n += 200
+    return [dict(q=f"Write this number in figures: {words(n)}.", a=str(n), s=f"{words(n // 1000)} thousand is {n // 1000 * 1000}, and {words(n % 1000)} is {n % 1000}. So the number is {n}." if n % 1000 else f"{n}.")]
+
+@fam("pv")
+def words_sum(r):
+    a, b = r.randrange(40, 99), r.randrange(200, 900)
+    return [dict(q=f"Write in figures the sum of {words(a)} and {words(b)}.", a=str(a + b), s=f"{a} + {b} = {a + b}.")]
+
+@fam("pv")
+def digit_difference(r):
+    n = r.randrange(300, 999)
+    d = [int(x) for x in str(n)]
+    if d[0] <= d[1] or d[1] == 0: return digit_difference(r)
+    return [dict(q=f"In the number {n}, how much greater is the value of the {d[0]} than the value of the {d[1]}?", a=str(d[0] * 100 - d[1] * 10), s=f"The {d[0]} is worth {d[0] * 100} and the {d[1]} is worth {d[1] * 10}. {d[0] * 100} − {d[1] * 10} = {d[0] * 100 - d[1] * 10}.", hint="Write down what each digit is worth.")]
+
+@fam("dec")
+def money_left(r):
+    p = r.choice([0.35, 0.4, 0.15, 0.62, 0.28])
+    return [dict(q=f"Kim spends {p:g} of her money. What decimal fraction of her money does she have left?", a=f"{1 - p:g}", s=f"The whole is 1. 1 − {p:g} = {1 - p:g}.")]
+
+@fam("dec")
+def sum_times_diff(r):
+    a, b = r.choice([(4.5, 2.5), (6.2, 3.8), (7.5, 2.5), (5.6, 4.4)])
+    return [dict(q=f"Multiply the sum of {a:g} and {b:g} by their difference.", a=f"{(a + b) * (a - b):g}", s=f"Sum: {a:g} + {b:g} = {a + b:g}. Difference: {a:g} − {b:g} = {a - b:g}. {a + b:g} × {a - b:g} = {(a + b) * (a - b):g}.")]
+
+@fam("asn")
+def two_thirds_take(r):
+    a = r.randrange(200, 900) * 3; b, c = r.randrange(18, 30), r.randrange(110, 200)
+    if b * c <= 2 * a // 3: return two_thirds_take(r)
+    return [dict(q=f"Take two-thirds of {a} away from {b} times {c}.", a=str(b * c - 2 * a // 3), s=f"Two-thirds of {a}: {a} ÷ 3 = {a // 3}, × 2 = {2 * a // 3}. {b} × {c} = {b * c}. {b * c} − {2 * a // 3} = {b * c - 2 * a // 3}.", hint="Work out each part first.")]
+
+@fam("wp")
+def lettuce_rows(r):
+    rows = r.choice([12, 14, 15, 16]); per = r.randrange(24, 45); left = r.randrange(5, rows); tot = rows * per + left
+    return [dict(q=f"A gardener buys {tot} lettuce plants. After planting {rows} rows with the same number in each row, there are {left} plants left over. How many plants are in each row?", a=str(per), s=f"{tot} − {left} = {rows * per} were planted. {rows * per} ÷ {rows} = {per}.")]
+
+@fam("time")
+def oven_minutes(r):
+    s0 = r.choice([10 * 60 + 45, 11 * 60 + 15, 16 * 60 + 45, 17 * 60 + 30]); m = r.choice([75, 90, 105, 100, 85])
+    say = {645: "a quarter to eleven", 675: "a quarter past eleven", 1005: "a quarter to five", 1050: "half past five"}[s0]
+    e = s0 + m; eh, em = divmod(e, 60); eh12 = eh - 12 if eh > 12 else eh; W = "one two three four five six seven eight nine ten eleven twelve".split(); wn = lambda h: W[(h - 1) % 12]
+    endsay = {0: f"{wn(eh12)} o'clock", 15: f"a quarter past {wn(eh12)}", 30: f"half past {wn(eh12)}", 45: f"a quarter to {wn(eh12 + 1)}"}.get(em, f"{em} minutes past {wn(eh12)}")
+    return [dict(q=f"A rice pudding is put in the oven at {say} and taken out at {endsay} later the same day. For how many minutes is it in the oven?", a=str(m), s=f"{hm(s0)} to {hm(e)} is {dur(m)} = {m} minutes.", hint="Write both times as clock times first.")]
+
+@fam("famt")
+def life_fraction(r):
+    a1, a2 = r.choice([(27, 24), (30, 26), (25, 25), (32, 28)]); d1 = r.randrange(70, 85); d2 = d1 + r.randrange(4, 15) - (a1 - a2)
+    years_after = (d1 - a1) - (d2 - a2)
+    if years_after >= 0: return life_fraction(r)
+    f = F(-years_after, d2)
+    return [dict(q=f"Two friends were born in different years. Ana was {a2} when Ben was {a1}. Ben lived to {d1}. Ana lived to {d2}. For what fraction of her life did Ana live after Ben had died? Give your answer in its simplest form.", a=fs(f),
+                 s=f"Ben died {d1 - a1} years after that, when Ana was {a2} + {d1 - a1} = {a2 + d1 - a1}. Ana lived {d2} − {a2 + d1 - a1} = {-years_after} more years. {-years_after}/{d2} = {fs(f)}.", hint="How old was Ana when Ben died?")]
+
+@fam("pct")
+def spectators(r):
+    prev = r.randrange(300, 900) * 20; p = r.choice([5, 10, 20]); now = prev * (100 + p) // 100
+    return [dict(q=f"{now} people watched a football match. This was {p}% more than the week before. How many people watched the week before?", a=str(prev), s=f"{now} is {100 + p}% of last week's crowd. 1% is {now} ÷ {100 + p} = {prev // 100 if prev % 100 == 0 else prev / 100:g}, so 100% is {prev}.", hint=f"{now} is {100 + p}% of the number you want.")]
+
+@fam("wp")
+def library_two(r):
+    a, b = r.randrange(2000, 3000), r.randrange(4000, 6000); buy, move, lost, lostb = r.randrange(300, 600), r.randrange(200, 400), r.randrange(10, 40), r.randrange(150, 350)
+    stem = f"A library has {a} children's books and {b} adult books. This year it buys {buy} new children's books, moves {move} children's books to the adult section and loses {lost} children's books. It also gives away {lostb} adult books."
+    return [dict(q=stem + "\na) How many children's books are there now?", a=str(a + buy - move - lost), s=f"{a} + {buy} − {move} − {lost} = {a + buy - move - lost}."),
+            dict(q=stem + "\nb) How many adult books are there now?", a=str(b + move - lostb), s=f"{b} + {move} − {lostb} = {b + move - lostb}.", hint="Some children's books moved into the adult section.")]
+
+if __name__ == "__main__":
+    for n, sk, f in FAM:
+        g = f(random.Random(n))
+        print(f"[{sk}] {n}: " + " || ".join(p["q"].replace(chr(10), " / ")[-150:] + " => " + p["a"] for p in g))
+    print(len(FAM))

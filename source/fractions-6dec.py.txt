@@ -1,0 +1,71 @@
+# Fractions subtopic (owner, 6 Dec): only simplest form, fraction of a number, fraction of a fraction of a number,
+# word problems with these, and equivalent fractions. Sums, differences, multiplying and dividing move to their own
+# subtopics; decimal conversions move to "Ordering fractions and decimals". New questions fill the kept kinds.
+import json, re, random
+from fractions import Fraction as F
+from math import gcd
+dec = json.JSONDecoder(); log = {}
+TOP = {"frac": "Adding and subtracting fractions", "fmd": "Multiplying and dividing fractions", "order": "Ordering fractions and decimals"}
+def move(q, sk):
+    q["skill"] = sk
+    for k in ("k", "t", "tab"): q[k] = TOP[sk]
+    if "bp" in q: q["bp"] = TOP[sk]
+    log[sk] = log.get(sk, 0) + 1
+def kind(q):
+    t = q["q"].split("\n")[-1]
+    if re.search(r"\d+/\d+ ?[+−] ?|[+−] ?(\d+ )?\d+/\d+|□ ?[+−]|[+−] ?□", t): return "frac"
+    if re.search(r"[×÷]", t) and "/" in t: return "fmd"
+    if re.search(r"as a decimal|\d\.\d+ as a fraction", t): return "order"
+    return None
+def fix(lst):
+    for q in lst:
+        if isinstance(q, dict) and not q.get("paper") and q.get("skill") == "famt":
+            k = kind(q)
+            if k: move(q, k)
+# ---- new questions of the kinds the owner wants ----
+NAMES = ["Ava", "Ben", "Chloe", "Dev", "Ella", "Finn", "Gina", "Hari", "Isla", "Jack", "Lena", "Musa"]
+def f(n, d): return f"{n}/{d}"
+def simplest(r):
+    d = r.choice([12, 15, 16, 18, 20, 24, 30, 36, 40]); n = r.choice([x for x in range(2, d) if gcd(x, d) > 1]); g = F(n, d)
+    return [dict(q=f"Write {n}/{d} in its simplest form.", a=f(g.numerator, g.denominator), s=f"Divide the top and bottom by {gcd(n, d)}: {n} ÷ {gcd(n, d)} = {g.numerator} and {d} ÷ {gcd(n, d)} = {g.denominator}. So {n}/{d} = {g.numerator}/{g.denominator}.", hint="Find a number that divides both the top and the bottom.")]
+def equivalent(r):
+    a, b = r.choice([(1, 3), (2, 3), (3, 4), (2, 5), (3, 5), (5, 6), (3, 8), (7, 10), (4, 9)]); k = r.choice([3, 4, 5, 6, 7])
+    if r.random() < .5: return [dict(q=f"Fill in the missing number: {a}/{b} = ___/{b * k}", a=str(a * k), s=f"{b} × {k} = {b * k}, so multiply the top by {k} too: {a} × {k} = {a * k}.", hint="What has the bottom number been multiplied by?")]
+    return [dict(q=f"Fill in the missing number: {a * k}/{b * k} = {a}/___", a=str(b), s=f"{a * k} ÷ {k} = {a}, so divide the bottom by {k} too: {b * k} ÷ {k} = {b}.")]
+def frac_of_frac(r):
+    a, b = r.choice([(1, 2), (1, 3), (2, 3), (3, 4), (1, 4)]); c, d = r.choice([(3, 4), (2, 5), (5, 6), (3, 5), (1, 2)]); n = b * d * r.randrange(2, 8)
+    x = n * c // d; y = x * a // b
+    return [dict(q=f"What is {a}/{b} of {c}/{d} of {n}?", a=str(y), s=f"First {c}/{d} of {n}: {n} ÷ {d} × {c} = {x}. Then {a}/{b} of {x}: {x} ÷ {b} × {a} = {y}.", hint="Work from the right: find the second fraction of the number first.")]
+def frac_of_rest(r):
+    n = r.choice(NAMES); tot = r.choice([24, 36, 40, 48, 60, 72, 80, 90, 120]); a = r.choice([F(1, 4), F(1, 3), F(1, 2), F(2, 5), F(1, 6)]); b = r.choice([F(1, 2), F(1, 3), F(2, 3), F(1, 4), F(3, 4)])
+    s1 = tot * a; rest = tot - s1; s2 = rest * b
+    if s1.denominator != 1 or s2.denominator != 1: return frac_of_rest(r)
+    thing, verb = r.choice([("£", "spends"), ("sweets", "eats"), ("stickers", "gives away"), ("pages", "reads")])
+    amt = (lambda v: f"£{int(v)}") if thing == "£" else (lambda v: f"{int(v)} {thing}")
+    q = f"{n} has {amt(tot)}. {n} {verb} {a} of them on Monday and {b} of what is left on Tuesday. How many are left now?" if thing != "£" else f"{n} has £{tot}. {n} spends {a} of it on Monday and {b} of what is left on Tuesday. How much money is left?"
+    left = rest - s2
+    return [dict(q=q, a=(f"£{int(left)}.00" if thing == "£" else str(int(left))), s=f"{a} of {tot} = {int(s1)}, so {int(rest)} are left. {b} of {int(rest)} = {int(s2)}. {int(rest)} − {int(s2)} = {int(left)}.", hint="Find what is left after Monday before you use the second fraction.")]
+def frac_word(r):
+    tot = r.choice([28, 32, 35, 40, 45, 56, 60]); d = r.choice([x for x in (4, 5, 7, 8) if tot % x == 0]); n = r.randrange(1, d)
+    while gcd(n, d) != 1: n = r.randrange(1, d)
+    who, what = r.choice([("A class", "children"), ("A farm", "animals"), ("A box", "pencils"), ("A choir", "singers")])
+    rest_word = {"children": "walk to school", "animals": "are sheep", "pencils": "are blue", "singers": "are girls"}[what]
+    return [dict(q=f"{who} has {tot} {what}. {n}/{d} of them {rest_word}. How many do not?", a=str(tot - tot * n // d), s=f"{n}/{d} of {tot} = {tot} ÷ {d} × {n} = {tot * n // d}. {tot} − {tot * n // d} = {tot - tot * n // d}.")]
+def frac_from_part(r):
+    a, b = r.choice([(2, 5), (3, 4), (3, 8), (5, 6), (2, 3), (4, 7)]); unit = r.randrange(3, 12); part = a * unit
+    thing = r.choice(["of a ribbon is", "of the money is", "of a journey is", "of a tank of water is"])
+    unitw = {"of a ribbon is": " cm", "of the money is": "", "of a journey is": " km", "of a tank of water is": " litres"}[thing]
+    pre = "£" if "money" in thing else ""
+    return [dict(q=f"{a}/{b} {thing} {pre}{part}{unitw}. How much is the whole?", a=f"{pre}{unit * b}{'.00' if pre else ''}{unitw}", s=f"{a}/{b} is {part}, so 1/{b} is {part} ÷ {a} = {unit}. The whole is {unit} × {b} = {unit * b}.", hint=f"Find 1/{b} first.")]
+GENS = [simplest, equivalent, frac_of_frac, frac_of_frac, frac_of_rest, frac_of_rest, frac_word, frac_from_part]
+new = []
+for k in range(64):
+    g = GENS[k % len(GENS)]; part = g(random.Random(f"famt6-{k}"))[0]
+    new.append(dict(part, id=f"SK-famt6-{k:03d}a", set=f"famt6-{k:03d}", skill="famt", k="Fractions", t="Fractions", tab="Fractions", yr=5 if k % 2 else 6,
+                    lv=["Easy", "Medium", "Hard"][k % 3], m=1, wp=g in (frac_of_rest, frac_word, frac_from_part), src="Written for this app in the CSSE style (6 Dec 2026)"))
+for path, var in (("/home/claude/pkg/app/source/questions-cem.js", "window.CEM_Q = "), ("/home/claude/pkg/app/index.html", "const QUESTIONS = ")):
+    s = open(path, encoding="utf-8").read(); i = s.index(var) + len(var); O, e = dec.raw_decode(s, i); fix(O)
+    if "cem" in path: O.extend(new)
+    open(path, "w", encoding="utf-8").write(s[:i] + json.dumps(O, ensure_ascii=False) + s[e:])
+print(log, "new", len(new))
+for x in new[:8]: print(x["q"], "=>", x["a"], "|", x["s"])
