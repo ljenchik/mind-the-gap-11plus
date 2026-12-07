@@ -129,7 +129,10 @@ function init() {
   Object.keys(T).forEach(k => { try { W.twinPaper(k).forEach(x => ALL.push(x)); } catch (e) {} });
   ALL.forEach(q => { q.__sec = sectionOf(q); q.__group = q.id.endsWith("-R") ? "Retakes" : q.paper ? "Papers" : (q.tab || "Other"); });
   const groups = [...new Set(ALL.map(q => q.__group))];
-  $("sec").innerHTML = `<option value="*">Everything (${ALL.length})</option>` + groups.map(g => `<option value="${esc(g)}">${esc(g)} (${ALL.filter(q => q.__group === g).length})</option>`).join("")
+  /* teacher sample (6 Dec): 12 questions from every topic, always the same ones, so a check can be shared out and finished */
+  const hsh = t => { let h = 2166136261; for (const c of String(t)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+  window.SAMPLE = new Set(groups.filter(g => g !== "Papers" && g !== "Retakes").flatMap(g => ALL.filter(q => q.__group === g).sort((x, y) => hsh(x.id) - hsh(y.id)).slice(0, 12).map(q => q.id)));
+  $("sec").innerHTML = `<option value="*">Everything (${ALL.length})</option><option value="S:*">Teacher sample: 12 from each topic (${SAMPLE.size})</option>` + groups.map(g => `<option value="${esc(g)}">${esc(g)} (${ALL.filter(q => q.__group === g).length})</option>`).join("")
     + [...Array(60)].map((_, i) => `<option value="P:PT${i + 1}">Paper ${i + 1} and its retake</option>`).join("");
   $("sizes").innerHTML = SIZES.map(([w, n]) => `<button data-w="${w}" class="${shown.has(w) ? "on" : ""}">${n} ${w}</button>`).join(" ");
   $("sizes").onclick = e => { const w = +e.target.dataset.w; if (!w) return; shown.has(w) ? shown.delete(w) : shown.add(w); e.target.classList.toggle("on"); frames(); };
@@ -142,7 +145,7 @@ const WCACHE = new Map();
 const warnOf = q => { if (!WCACHE.has(q.id)) WCACHE.set(q.id, warnings(q)); return WCACHE.get(q.id); };
 function filter() {
   const sec = $("sec").value, st = $("st").value, f = $("find").value.trim().toLowerCase();
-  LIST = ALL.filter(q => (sec === "*" || (sec.startsWith("P:") ? q.paper === sec.slice(2) : q.__group === sec))
+  LIST = ALL.filter(q => (sec === "*" || (sec === "S:*" ? SAMPLE.has(q.id) : sec.startsWith("P:") ? q.paper === sec.slice(2) : q.__group === sec))
     && (!f || (q.id + " " + (q.stem || "") + " " + q.q + " " + q.a).toLowerCase().includes(f))
     && (st === "all" || (st === "warn" ? warnOf(q).length > 0 : st === "pic" ? !!(q.pic || / \| /.test(q.q)) : st === "new" ? /^SK-x[go]-/.test(q.id) : status(q) === st)));
   counts();

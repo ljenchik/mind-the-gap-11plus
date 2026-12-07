@@ -145,8 +145,7 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 header.top .topright { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }   /* buttons stay on the right when they wrap (owner, 6 Dec) */
 header.top .small { padding: 6px 12px; font-size: .9rem; }
 .planline { margin: 0; color: var(--muted); } .planline b { color: var(--ink); }
-body.plan-papers:not(.show-topics) #home > :not(#topicsToggle) { display: none !important; }
-body.plan-papers #raceBtn { display: none; }
+/* 6 Dec (owner): every child sees the same home page, whatever the plan */
 .pred { border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 4px; } .pred b.big { font-size: 1.6rem; }
 header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .year { font-family: var(--display); background: var(--sun); color: #2b1d00; padding: 2px 10px; border-radius: 999px; font-size: .95rem; }
@@ -376,7 +375,7 @@ sup.pw { font-size: .7em; vertical-align: .6em; line-height: 0; }
 .pvgrid { border-collapse: collapse; font-size: 1.3rem; font-weight: 700; }
 .pvgrid th, .pvgrid td { border: 2px solid var(--line); padding: 4px 14px; text-align: center; min-width: 2em; }
 .pvgrid th { font-size: .9rem; color: var(--muted); }
-.off { display: none !important; }
+.off, .gone { display: none !important; }
 .weekgoal { font-weight: 700; color: var(--muted); width: 100%; }
 .settings-list { display: grid; gap: 8px; }
 .settings-list label { display: flex; gap: 8px; align-items: center; }
@@ -543,7 +542,7 @@ select.year { font: inherit; font-weight: 700; border: 0; border-radius: 999px; 
 #pPlan { border-top: 2px solid var(--line); margin-top: 22px; padding-top: 14px; } #pSettings { margin-top: 14px; }
 
 /* home layout */
-.quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: 100%; }
+.quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
 .qtile { background: var(--surface); color: var(--ink); border: 2px solid var(--line); border-radius: 14px; padding: 12px 8px; display: grid; justify-items: center; gap: 6px; font-weight: 700; font-size: .92rem; text-align: center; min-height: 84px; align-content: center; }
 .qtile svg { width: 28px; height: 28px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .qtile:hover { border-color: var(--accent); }
@@ -612,7 +611,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
   body.kb .seq span { padding: 4px 8px; }
   body.kb .picbox svg, body.kb .picbox img { max-height: 30vh; width: auto; max-width: 100%; }
   .today-btn, .starter-btn, .checkup-btn { margin-bottom: 0; }
-  .quick { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .quick { grid-template-columns: 1fr 1fr; gap: 8px; } .quick #progBtn2 { grid-column: span 2; }
   .qtile { min-height: 72px; grid-template-columns: auto 1fr; justify-items: start; text-align: left; padding: 10px 12px; }
   .topics { grid-template-columns: 1fr 1fr; gap: 8px; }
   .topic { padding: 10px 12px; min-height: 84px; align-content: space-between; }
@@ -691,7 +690,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <span class="weekgoal" id="weekGoal" hidden></span>
     <div class="quick">
       <button class="qtile" id="ptBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>Practice papers</span></button>
-      <button class="qtile" id="pastBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v4H4zM5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/></svg><span>Past papers</span></button>
+      <button class="qtile gone" id="pastBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v4H4zM5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/></svg><span>Past papers</span></button>
       <button class="qtile" id="raceBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span>Times tables</span></button>
       <button class="qtile" id="progBtn2" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>My progress</span></button>
     </div>
@@ -773,6 +772,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
       <div id="pKidSet"></div>
       <div id="pSettings" hidden></div>
       <div id="pPlan" hidden></div>
+      <div id="pPast" hidden><button class="ghost" id="pPastBtn" type="button">Past CSSE papers</button></div>
       <div id="pReports" hidden></div>
       <div id="pSet" hidden></div>
       <div id="pKids"></div>
@@ -3209,9 +3209,9 @@ function parentTab(t) {
   let kid = t && t.startsWith("kid:") ? t.slice(4) : window.__pkid;
   if (!ids.includes(kid)) kid = ids.includes(meKid().id) ? meKid().id : ids[0];
   window.__pkid = kid;
-  const pa = $("parentArea"); ["ptabs", "pKidSet", "pKids", "pPlan", "pSettings"].forEach(id => pa.appendChild($(id)));   /* page order */
+  const pa = $("parentArea"); ["ptabs", "pKidSet", "pKids", "pPlan", "pPast", "pSettings"].forEach(id => pa.appendChild($(id)));   /* page order */
   ["pEdit", "pSet", "pReports", "pProgress"].forEach(id => $(id).hidden = true);
-  ["pKids", "pPlan", "pSettings", "pKidSet"].forEach(id => $(id).hidden = false);
+  ["pKids", "pPlan", "pPast", "pSettings", "pKidSet"].forEach(id => $(id).hidden = false);
   $("ptabs").innerHTML = pStripHTML(kid);
   $("ptabs").querySelectorAll("[data-pk]").forEach(b => b.onclick = () => parentTab("kid:" + b.dataset.pk));
   $("pkAdd").onclick = () => welcome("form", { mode: "add", from: "parents" });
@@ -3471,6 +3471,7 @@ function renderPracticeTests() {
 }
 function openPapers(mode) { $("pvPT").hidden = mode !== "pt"; $("pvPast").hidden = mode !== "past"; renderPast(); renderPracticeTests(); showPanel("pastView"); }
 $("pastBtn").onclick = () => openPapers("past");
+$("pPastBtn").onclick = () => openPapers("past");   /* past papers live on the Parents page (owner, 6 Dec) */
 $("ptBtn").onclick = () => openPapers("pt");
 $("backPast").onclick = () => showPanel("home");
 $("ppSave").onclick = () => {
@@ -3705,7 +3706,7 @@ function renderToday() {
   homeMistakes(!$("todayBtn").hidden);
   if (typeof renderPlanHome === "function") renderPlanHome();
   const day = typeof planToday === "function" && planToday(), g = typeof planGroup === "function" && planGroup();
-  if (day && !day.done && !(g === "papers")) {
+  if (day && !day.done && !(g === "papers" && paperDue(g))) {
     $("todayT1").textContent = day.kind === "rest" ? "Rest day" : "Today: " + day.txt.replace(/ · \d+ min$/, "").replace(/^Practise /, "practise ");
     $("todayT2").textContent = day.kind === "rest" ? "Or practise anyway: about 10 minutes, mixed topics" : (day.carried ? "Missed on " + day.d.toLocaleDateString("en-GB", { weekday: "long" }) + ", so it comes first · " : "From this week's plan · ") + (day.txt.match(/(\d+ min)$/) || ["", "about 10 minutes"])[1];
   }
@@ -4225,19 +4226,18 @@ function planMain() { const g = planGroup(); if (g === "papers" && paperDue(g)) 
 function renderPlanHome() {
   const g = planGroup(), line = $("planLine"), b2 = $("plan2Btn"), t1 = $("todayT1"), t2 = $("todayT2");
   document.body.classList.toggle("plan-papers", g === "papers");
-  $("topicsToggle").hidden = g !== "papers";
+  $("topicsToggle").hidden = true;
   $("topicsToggle").textContent = document.body.classList.contains("show-topics") ? "Hide topics" : "Practise a topic";
   b2.hidden = true;
   $("starterBtn").classList.toggle("off", stAttempts().length > 0);   /* shown until the Initial assessment is done */
+  $("todayBtn").classList.toggle("gone", stAttempts().length === 0);   /* one big box at a time: the assessment first, then Today's practice (owner, 6 Dec) */
   if (!g) { line.hidden = true; return; }
   line.hidden = false; line.innerHTML = `Your plan: <b>${PLANS[g][0]}</b> · ${PLANS[g][1]}`;
   const due = paperDue(g), np = nextPaper(), last = examResults()[0];
   const nextOn = last ? new Date(last.at + PLANS[g][2] * 864e5).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" }) : "";
   const paperT1 = np ? np[1] : "A past paper", paperT2 = np ? "60 minutes · about 55 to 60 marks · no calculator" : "All exam-like papers done · print a real CSSE paper";
   if (g === "papers") {
-    if (due) { t1.textContent = "This week's paper: " + paperT1; t2.textContent = paperT2; }
-    else { t1.textContent = "Go over what went wrong"; t2.textContent = "Practice on the skills you lost marks on · next paper on " + nextOn; }
-    return;
+    if (due) { t1.textContent = "This week's paper: " + paperT1; t2.textContent = paperT2; return; }
   }
   if (due) { b2.hidden = false; $("plan2T1").textContent = "Paper due: " + paperT1; $("plan2T2").textContent = paperT2; b2.onclick = startPaper; }
   else if (g === "topics") {

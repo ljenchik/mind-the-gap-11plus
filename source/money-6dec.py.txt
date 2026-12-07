@@ -1,0 +1,23 @@
+# Money answers and options always with two pence digits (owner rule): £42 -> £42.00, £5.5 -> £5.50.
+# Rounding to the nearest pound keeps whole pounds as written in the question.
+import json, re
+dec = json.JSONDecoder(); n = 0
+def fix_m(x):
+    x = str(x)
+    if re.fullmatch(r"£\d+", x): return x + ".00"
+    if re.fullmatch(r"£\d+\.\d", x): return x + "0"
+    return x
+def fix(lst):
+    global n
+    for q in lst:
+        if not isinstance(q, dict) or "a" not in q or re.search(r"nearest (pound|£)", q.get("q", ""), re.I): continue
+        a2 = fix_m(q["a"])
+        if a2 != q["a"]:
+            q["a"] = a2; n += 1
+            for k in ("wrong", "optOrder"):
+                if q.get(k): q[k] = [fix_m(w) for w in q[k]]
+for path, var in (("/home/claude/pkg/app/source/questions-cem.js", "window.CEM_Q = "), ("/home/claude/pkg/app/source/papers-retake.js", "window.CEM_TWIN = "), ("/home/claude/pkg/app/index.html", "const QUESTIONS = ")):
+    s = open(path, encoding="utf-8").read(); i = s.index(var) + len(var); O, e = dec.raw_decode(s, i)
+    fix(O if isinstance(O, list) else [t for v in O.values() for t in v])
+    open(path, "w", encoding="utf-8").write(s[:i] + json.dumps(O, ensure_ascii=False) + s[e:])
+print("money answers fixed:", n)
