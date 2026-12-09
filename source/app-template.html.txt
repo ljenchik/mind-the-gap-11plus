@@ -838,16 +838,17 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <ol>
       <li><b>Initial assessment.</b> Two short tests, A and B, show which topics your child knows and which need work.</li>
       <li><b>Today's practice.</b> A short mixed set each day, taken from the topics that need it most.</li>
-      <li><b>Practise by topic.</b> Over 5000 questions in 8 topics and 34 smaller parts, from easy to challenge. Pick one, mix several, or do them all.</li>
-      <li><b>Practice papers.</b> 60+ CSSE-style papers with 20 questions in the exam's topic order. Paper 1 is the easiest; each one after it is a little harder.</li>
-      <li><b>Fix my mistakes.</b> After completing a paper, your child gets fresh questions like the ones they got wrong. In practice, a right answer on the second try still earns the mark.</li>
+      <li><b>Practise by topic.</b> Over 9000 questions in 8 topics and 34 smaller parts, from easy to challenge. Pick one, mix several, or do them all.</li>
+      <li><b>Practice papers.</b> 60 CSSE-style papers with 20 questions in the exam's topic order, each with a retake that has new numbers. Paper 1 is the easiest; each one after it is a little harder, and more answers are typed in, as in the real exam.</li>
+      <li><b>Mistakes come back.</b> Questions your child got wrong come back in the next days' practice until they are right. After a paper, every question shows how to work it out.</li>
     </ol>
     <h2>Why parents choose it</h2>
     <ul>
+      <li><b>Made by a teacher.</b> Written by an experienced teacher who has taught in secondary school and at university.</li>
       <li><b>Made for the CSSE maths test.</b> Questions follow its topics and order.</li>
       <li><b>Mistakes are fixed, not just marked.</b> Your child practises the method again with new numbers.</li>
       <li><b>Help when stuck.</b> Every question shows how to work it out, with the methods taught at school. Every part of a topic has a help card.</li>
-      <li><b>Calm and clear.</b> Big buttons and answers you can tap. Bigger text, a dark screen and colour-blind friendly colours are one tap away.</li>
+      <li><b>Calm and clear.</b> Big buttons and simple screens. Bigger text, a dark screen and colour-blind friendly colours are one tap away.</li>
       <li><b>Nothing to distract.</b> No adverts, no prizes, no chat.</li>
       <li><b>Progress you can read.</b> An estimated CSSE exam score, a score for each topic, what to practise next and a short weekly note.</li>
       <li><b>Fair price.</b> £6 a month or £39 a year, with brothers and sisters at half price.</li>
@@ -1357,6 +1358,14 @@ function wrongAnswersRaw(q) {
 
 const TYPEABLE = /^([−-]?£?\d[\d,]*(\.\d+)?(p|°C| ?(m|km|cm|mm|g|kg|ml|l)| minutes?| seconds| days| years| sheets| minibuses)?|\d+ \d+\/\d+|\d+\/\d+|\d{1,2}:\d{2}( [ap]m)?)$/;
 const TYPE_SHARE = 0.5;   // share of questions with a simple answer that ask the child to type it
+/* 9 Dec (owner): in the real exam every answer is written, so papers ask for more typed answers as they go:
+   Papers 1 to 3 half, then a little more each paper, all typed from Paper 50. The same question is always typed or always chosen. */
+function typeChance(q) {
+  const m = String(q.paper || "").match(/^PT(\d+)$/); if (!m) return Math.random() < TYPE_SHARE;
+  const p = +m[1], share = p <= 3 ? TYPE_SHARE : Math.min(1, TYPE_SHARE + (p - 3) * (1 - TYPE_SHARE) / 47);
+  let h = 2166136261; for (const c of String(q.id).replace(/-R$/, "")) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  return (h >>> 0) / 4294967296 < share;
+}
 function norm(s) {
   s = String(s).trim().replace(/^(-?\d+),(\d{1,2})$/, "$1.$2");   /* 0,4 typed for 0.4 */
   s = s.toLowerCase().replace(/[−–]/g, "-").replace(/£|,|°c|°|²/g, "").replace(/\s*(km per hour|km\/h|kph)$/, "").replace(/\(\s*(-?\d+)\s*,\s*(-?\d+)\s*\)/, "($1, $2)");
@@ -1412,7 +1421,7 @@ function buildQuestionBase(q) {
     if (shown.length === items.length && [...shown].sort().join("|") === [...items].sort().join("|")) return { text: q.q.split("\n")[0], order: true, items: shown };
   }
   const listed = (() => { const t = String(q.q), m = t.match(/which (one )?of (these|the following)|which (shape|letter|word|card)s? /i); if (!m) return true; return /\d/.test(t.slice(m.index + m[0].length).replace(/^[^?]*\?/, "")) || /\|/.test(t) || !!q.pic; })();   /* "Which of these is prime?" with the numbers only in the options: always show the options (owner, 5 Dec) */
-  const typed = q.typed === true || (listed && TYPEABLE.test(q.a) && !(q.optOrder && q.optOrder.length >= 3) && Math.random() < TYPE_SHARE);   /* a mix of typing and choosing, as before (owner, 1 Dec); the owner's options always show */
+  const typed = q.typed === true || (listed && TYPEABLE.test(q.a) && !(q.optOrder && q.optOrder.length >= 3) && typeChance(q));   /* a mix of typing and choosing, as before (owner, 1 Dec); the owner's options always show */
   if (!typed && Array.isArray(q.optOrder) && q.optOrder.length >= 3) return { text: q.q, typed: false, options: q.optOrder.slice() };   /* the owner's options, in the owner's order */   /* papers: the child writes the answer, as in the real test (owner, 1 Dec) */
   const ord = o => o.replace(/^(\d+)(st|nd|rd|th)$/, (m, k) => k + (k % 100 >= 10 && k % 100 <= 20 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" })[k % 10] || "th"));   /* 42nd, not 42st */
   { /* coordinates: wrong options are the easy slips (x and y swapped), not random numbers */
@@ -2730,6 +2739,11 @@ function renderQ0() {
   const eqLines = rest.filter(l => /^[A-Z] = \S/.test(l.trim())); for (let k = rest.length - 1; k >= 0; k--) if (/^[A-Z] = \S/.test(rest[k].trim())) rest.splice(k, 1);   /* 4 Dec: letter equations, one to a line */
   const textLines = rest.filter(isText); for (let k = rest.length - 1; k >= 0; k--) if (isText(rest[k])) rest.splice(k, 1);
   $("qtext").innerHTML = recipe + fracHTML(shownText).replace(/\n/g, "<br>") + eqLines.map(l => `<span style="display:block;margin:4px 0 4px 12px">${fracHTML(l.trim())}</span>`).join("") + textLines.map(l => `<span class="qpart">${fracHTML(l.trim())}</span>`).join("") + (tbl ? tableHTML(tbl.rows) + tbl.other.map(l => `<span class="ttafter">${fracHTML(l)}</span>`).join("") : "");
+  if (q.paper && q.pq) {   /* "8 a)" or "8." as on the real paper (owner, 9 Dec) */
+    const el = $("qtext"), n = parseInt(q.pq), L = (q.pq.match(/[a-e]$/) || [""])[0], h = el.innerHTML;
+    const h2 = h.replace(/(^|<br>|<span[^>]*>)([a-e])\) /, (m, a, l) => `${a}${n} ${l}) `);
+    el.innerHTML = h2 !== h ? h2 : `<b>${n}${L ? " " + L + ")" : "."}</b> ` + h;
+  }
   if (run.items[run.i].skipped) $("qtext").insertAdjacentHTML("afterbegin", '<span class="muted" style="display:block;font-size:.85em">You skipped this one earlier – have a go now.</span>');
   const seq = $("qseq"); seq.innerHTML = ""; seq.hidden = !rest.length;
   rest.join("   ").split(/\s{3,}/).filter(Boolean).forEach(t => { const sp = document.createElement("span"); sp.innerHTML = fracHTML(t); if (t === "___") sp.className = "blank"; seq.appendChild(sp); });
