@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Topic review – Mind the Gap 11+</title>
+<meta name="robots" content="noindex">
+<style id="own">
+  :root { --ink: #1d2b36; --mute: #5f6f7a; --line: #dfe6ea; --ok: #2b8a3e; --bad: #c92a2a; --teal: #0b7285; }
+  html, body { margin: 0; background: #f4f7f8 !important; color: var(--ink); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header.rv-top { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid var(--line); padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  header.rv-top h1 { font-size: 18px; margin: 0 12px 0 0; }
+  header.rv-top select, header.rv-top input, header.rv-top button { font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  .rv-count { color: var(--mute); font-size: 14px; }
+  main.rv-main { max-width: 980px; margin: 0 auto; padding: 14px; }
+  .rv-help { color: var(--mute); font-size: 14px; margin: 4px 0 12px; }
+  .kind { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 0 0 10px; }
+  .kind.ok { border-left: 6px solid var(--ok); } .kind.bad { border-left: 6px solid var(--bad); } .kind.changed { border-left: 6px solid #f08c00; }
+  .kind .meta { color: var(--mute); font-size: 13px; display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+  .kind .qq { font-weight: 600; white-space: pre-line; }
+  .kind .ans { margin: 4px 0; } .kind .ans b { color: var(--teal); }
+  .kind details { margin: 4px 0; font-size: 14px; } .kind summary { cursor: pointer; color: var(--teal); }
+  .kind .opts { font-size: 14px; color: var(--mute); }
+  .kind .pic svg { max-width: 300px; height: auto; }
+  .kind .acts { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  .kind .acts button { font: inherit; font-size: 14px; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .kind .acts .bok { border-color: var(--ok); color: var(--ok); } .kind .acts .bbad { border-color: var(--bad); color: var(--bad); }
+  .kind .acts input { flex: 1; min-width: 200px; font: inherit; font-size: 14px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; }
+  .kind .acts a { font-size: 13px; color: var(--teal); }
+  .more { display: block; margin: 14px auto; font: inherit; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--teal); color: var(--teal); background: #fff; cursor: pointer; }
+  .rv-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+</style>
+</head>
+<body>
+<header class="rv-top">
+  <h1>Topic review</h1>
+  <select id="mode" title="How to check">
+    <option value="kinds">Each kind of question once</option>
+    <option value="list">Reading list (every question)</option>
+  </select>
+  <select id="topic" title="Topic"></select>
+  <select id="st" title="Which questions">
+    <option value="todo">Not checked</option>
+    <option value="all">All</option>
+    <option value="bad">Problems</option>
+  </select>
+  <input id="who" placeholder="Your name" size="12">
+  <span class="rv-count" id="rvCount"></span>
+  <button id="exp">Export checks (CSV)</button>
+  <a href="check.html" style="font-size:14px;color:#0b7285">Check page</a>
+</header>
+<main class="rv-main">
+  <p class="rv-help" id="help"></p>
+  <div id="out"><p>Loading the questions…</p></div>
+</main>
+<iframe id="data" src="index.html?check=none" style="display:none" title="data"></iframe>
+<script>
+/* Topic review (9 Dec, owner): check each kind of question once, or read a topic as a list.
+   Uses the same saved checks as the check page, so one CSV export holds everything. */
+const $ = id => document.getElementById(id);
+const KEY = "mtg:review";
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
+const save = r => { try { localStorage.setItem(KEY, JSON.stringify(r)); } catch (e) { alert("Could not save in this browser."); } };
+let REV = load(), W, ALL = [], KINDS = [], shownN = 40;
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const sig = q => { const s = [q.stem || "", q.q, q.a, q.s || "", JSON.stringify(q.parts || ""), q.pic || ""].join("|"); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+const status = q => { const r = REV[q.id]; if (!r) return "todo"; if (r.sig && r.sig !== sig(q)) return "changed"; return r.s; };
+const kindKey = q => (q.skill || "") + "|" + String(q.q).replace(/\d+(\.\d+)?/g, "#").replace(/\b[A-Z][a-z]+\b/g, "X").replace(/\s+/g, " ").trim();
+const topicOf = q => (q.tab || "Other") + (q.t && q.t !== q.tab ? " · " + q.t : "");
+
+function init() {
+  W = $("data").contentWindow;
+  const css = W.document.querySelector("style"); if (css) { const st = document.createElement("style"); st.textContent = css.textContent; document.head.insertBefore(st, $("own")); }
+  ALL = W.eval("QUESTIONS").filter(q => !q.paper);
+  const byK = new Map();
+  ALL.forEach(q => { const k = kindKey(q); if (!byK.has(k)) byK.set(k, []); byK.get(k).push(q); });
+  KINDS = [...byK.values()].sort((a, b) => b.length - a.length);
+  const topics = [...new Set(ALL.map(topicOf))].sort();
+  $("topic").innerHTML = `<option value="*">All topics (${ALL.length})</option>` + topics.map(t => `<option>${esc(t)}</option>`).join("");
+  $("who").value = localStorage.getItem("mtg:reviewer") || ""; $("who").onchange = () => { try { localStorage.setItem("mtg:reviewer", $("who").value.trim()); } catch (e) {} };
+  ["mode", "topic", "st"].forEach(id => $(id).onchange = () => { shownN = 40; render(); });
+  render();
+}
+function picOf(q, list) { const p = q.pic || (list || []).map(x => x.pic).find(Boolean); try { return p ? W.drawPic(p) || "" : ""; } catch (e) { return ""; } }
+function card(q, n, members) {
+  const st = members ? (members.every(m => status(m) === "ok") ? "ok" : members.some(m => status(m) === "bad") ? "bad" : members.some(m => status(m) === "changed") ? "changed" : "todo") : status(q);
+  let opts = ""; try { const o = W.buildQuestion(q).options || []; opts = o.length ? "Options a child may see: " + o.map(esc).join(" · ") : "Typed answer"; } catch (e) {}
+  let hint = ""; try { hint = W.hintFor(q) || ""; } catch (e) {}
+  let work = ""; try { work = W.workHTML(q) || esc(q.s || ""); } catch (e) { work = esc(q.s || ""); }
+  const note = (REV[q.id] && REV[q.id].note) || "";
+  return `<div class="kind ${st}" data-id="${esc(q.id)}">
+    <div class="meta"><span>${esc(topicOf(q))}</span><span>${esc(q.lv || "")}</span>${n > 1 ? `<span><b>${n} questions of this kind</b> (this is one of them)</span>` : ""}<span>${esc(q.id)}</span></div>
+    <div class="qq">${W.fracHTML ? W.fracHTML(q.q) : esc(q.q)}</div>
+    <div class="pic">${picOf(q, members)}</div>
+    <div class="ans">Answer: <b>${W.fracHTML ? W.fracHTML(String(q.a)) : esc(q.a)}</b></div>
+    <div class="opts">${opts}</div>
+    <details><summary>How to work it out</summary><div class="workbody">${work}</div></details>
+    ${hint ? `<details><summary>Hint</summary>${hint}</details>` : ""}
+    <div class="acts"><button class="bok" data-ok>OK${n > 1 ? " (all " + n + ")" : ""}</button><button class="bbad" data-bad>Problem</button><input data-note placeholder="What is wrong, and what it should say" value="${esc(note)}"><a href="index.html?check=${encodeURIComponent(q.id)}" target="_blank">Open on the app screen</a></div>
+  </div>`;
+}
+function render() {
+  const mode = $("mode").value, tp = $("topic").value, st = $("st").value;
+  const inTopic = q => tp === "*" || topicOf(q) === tp;
+  let items;
+  if (mode === "kinds") {
+    items = KINDS.filter(k => inTopic(k[0])).map(k => ({ q: k[0], members: k }));
+    items = items.filter(x => st === "all" || (st === "bad" ? x.members.some(m => status(m) === "bad") : !x.members.every(m => status(m) === "ok")));
+    const covered = KINDS.filter(k => inTopic(k[0])).reduce((s, k) => s + k.length, 0);
+    $("help").textContent = `Each card is one kind of question, shown once with real numbers. The computer has checked the answers for every set of numbers, so OK marks all questions of that kind as checked. Biggest kinds come first. ${items.length} kinds left here, covering ${items.reduce((s, x) => s + x.members.length, 0)} of ${covered} questions.`;
+  } else {
+    items = ALL.filter(inTopic).filter(q => st === "all" || (st === "bad" ? status(q) === "bad" : status(q) !== "ok")).map(q => ({ q, members: null }));
+    $("help").textContent = `Every question in the topic, like a worksheet. ${items.length} to go here.`;
+  }
+  const done = ALL.filter(q => status(q) === "ok").length;
+  $("rvCount").textContent = `${done} of ${ALL.length} topic questions checked`;
+  $("out").innerHTML = items.slice(0, shownN).map(x => card(x.q, x.members ? x.members.length : 1, x.members)).join("") + (items.length > shownN ? `<button class="more" id="more">Show more (${items.length - shownN} left)</button>` : "") || "<p>Nothing left to check here.</p>";
+  if ($("more")) $("more").onclick = () => { shownN += 40; render(); };
+  window.__items = items;
+}
+$("out").addEventListener("click", e => {
+  const c = e.target.closest(".kind"); if (!c) return;
+  const ok = e.target.matches("[data-ok]"), bad = e.target.matches("[data-bad]"); if (!ok && !bad) return;
+  const item = window.__items.find(x => x.q.id === c.dataset.id); if (!item) return;
+  const note = c.querySelector("[data-note]").value.trim(), who = $("who").value.trim(), at = new Date().toISOString();
+  if (bad && !note) { c.querySelector("[data-note]").focus(); c.querySelector("[data-note]").placeholder = "Please write what is wrong, then tap Problem"; return; }
+  const list = item.members || [item.q];
+  if (ok) list.forEach(m => { REV[m.id] = { s: "ok", who, at, sig: sig(m), note: item.members && m !== item.q ? "checked as one kind with " + item.q.id : "" }; });
+  else REV[item.q.id] = { s: "bad", who, at, sig: sig(item.q), note: note + (item.members && item.members.length > 1 ? ` (kind of ${item.members.length} questions)` : "") };
+  save(REV); c.className = "kind " + (ok ? "ok" : "bad");
+  $("rvCount").textContent = `${ALL.filter(q => status(q) === "ok").length} of ${ALL.length} topic questions checked`;
+});
+const csvCell = s => `"${String(s == null ? "" : s).replace(/"/g, '""').replace(/\n/g, " / ")}"`;
+$("exp").onclick = () => {
+  const all = W.eval("QUESTIONS"), byId = new Map(all.map(q => [q.id, q]));
+  const rows = [["id", "section", "status", "note", "checked_by", "checked_at", "sig", "question", "answer"]]
+    .concat(Object.entries(REV).filter(([id, r]) => r.s === "bad" || !/^checked as one kind/.test(r.note || "")).map(([id, r]) => { const q = byId.get(id) || {}; return [id, q.paper ? "Paper " + String(q.paper).slice(2) : topicOf(q), r.s, r.note || "", r.who || "", r.at || "", r.sig || "", q.q || "", q.a || ""]; }))
+    .concat((() => { try { return JSON.parse(localStorage.getItem("y4maths:reports")) || []; } catch (e) { return []; } })().map(x => { const q = byId.get(x.id) || {}; return [x.id || "", "", "reported in app", x.note || "", x.child || "", x.at ? new Date(x.at).toISOString() : "", x.screen || "", q.q || "", q.a || ""]; }));
+  const blob = new Blob(["﻿" + rows.map(r => r.map(csvCell).join(",")).join("\r\n")], { type: "text/csv" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "question-checks-" + ($("who").value.trim() || "checker").replace(/\W+/g, "-") + "-" + new Date().toISOString().slice(0, 10) + ".csv"; a.click();
+};
+(function wait() { try { const w = $("data").contentWindow; if (w && w.QUESTIONS !== undefined || (w && w.eval && w.eval("typeof QUESTIONS") === "object" && w.eval("typeof drawPic") === "function")) return init(); } catch (e) {} setTimeout(wait, 300); })();
+</script>
+</body>
+</html>

@@ -60,6 +60,7 @@
   <span style="flex:1"></span>
   <button id="cov">Pictures: papers vs topics</button>
   <button id="exp">Export checks (CSV)</button>
+  <a href="review.html" style="font-size:14px;margin-right:8px">Topic review (faster)</a>
   <label><input id="imp" type="file" accept=".csv" hidden><span style="text-decoration:underline;cursor:pointer;font-size:14px">Import CSV</span></label>
 </header>
 <main>
@@ -201,7 +202,7 @@ addEventListener("keydown", e => { if (/TEXTAREA|INPUT|SELECT/.test(e.target.tag
 const csvCell = s => `"${String(s == null ? "" : s).replace(/"/g, '""').replace(/\n/g, " / ")}"`;
 $("exp").onclick = () => {
   const byId = new Map(ALL.map(q => [q.id, q]));
-  const rows = [["id", "section", "status", "note", "checked_by", "checked_at", "sig", "question", "answer"]].concat(Object.entries(REV).map(([id, r]) => { const q = byId.get(id) || {}; return [id, q.__sec || "", r.s, r.note || "", r.who || "", r.at || "", r.sig || "", ((q.stem ? q.stem + " " : "") + (q.q || "")), q.a || ""]; }))
+  const rows = [["id", "section", "status", "note", "checked_by", "checked_at", "sig", "question", "answer"]].concat(Object.entries(REV).filter(([id, r]) => r.s === "bad" || !/^checked as one kind/.test(r.note || "")).map(([id, r]) => { const q = byId.get(id) || {}; return [id, q.__sec || "", r.s, r.note || "", r.who || "", r.at || "", r.sig || "", ((q.stem ? q.stem + " " : "") + (q.q || "")), q.a || ""]; }))
     /* 9 Dec: problems sent with "Report a problem" inside the app screens go in the same file */
     .concat((() => { try { return JSON.parse(localStorage.getItem("y4maths:reports")) || []; } catch (e) { return []; } })().map(x => { const q = byId.get(x.id) || {}; return [x.id || "", q.__sec || "", "reported in app", x.note || "", x.child || "", x.at ? new Date(x.at).toISOString() : "", x.screen || "", ((q.stem ? q.stem + " " : "") + (q.q || "")), q.a || ""]; }));
   const blob = new Blob(["﻿" + rows.map(r => r.map(csvCell).join(",")).join("\r\n")], { type: "text/csv" });
