@@ -1,0 +1,29 @@
+# Surface area is not in KS2 (owner asked, 9 Dec). Cube questions now give the area of one face,
+# and "volume" becomes counting 1 cm cubes (Year 5: volume with 1 cm³ blocks).
+import json, re, math
+dec = json.JSONDecoder(); n = 0
+def fix(q):
+    global n
+    m = re.search(r"A cube has a surface area of (\d+) cm²\. What is (its volume|the total length of all its 12 edges)\?", q["q"])
+    if not m: return
+    side = int(round(math.sqrt(int(m[1]) / 6))); face = side * side
+    if m[2] == "its volume":
+        new = f"A cube is built from 1 cm cubes. One face of the cube has an area of {face} cm². How many 1 cm cubes are used?"
+        q["a"] = str(side ** 3)
+        q["s"] = f"One face is {face} cm², and {side} × {side} = {face}, so each edge is {side} cm. The cube is {side} cubes long, {side} wide and {side} high: {side} × {side} × {side} = {side ** 3} cubes."
+        q["hint"] = "First find how long one edge is."
+    else:
+        new = f"One face of a cube has an area of {face} cm². What is the total length of all 12 edges?"
+        q["a"] = f"{12 * side} cm"
+        q["s"] = f"One face is {face} cm², and {side} × {side} = {face}, so each edge is {side} cm. 12 × {side} = {12 * side} cm."
+        q["hint"] = "First find how long one edge is."
+    q["q"] = q["q"][:m.start()] + new + q["q"][m.end():]
+    for k in ("wrong", "optOrder"): q.pop(k, None)
+    n += 1
+P = "/home/claude/pkg/app/source/"
+for path, var in ((P + "questions-cem.js", "window.CEM_Q = "), (P + "papers-retake.js", "window.CEM_TWIN = "), ("/home/claude/pkg/app/index.html", "const QUESTIONS = ")):
+    s = open(path, encoding="utf-8").read(); i = s.index(var) + len(var); O, e = dec.raw_decode(s, i)
+    for q in (O if isinstance(O, list) else [t for v in O.values() for t in v if t and "q" in t]):
+        if isinstance(q, dict) and "q" in q: fix(q)
+    open(path, "w", encoding="utf-8").write(s[:i] + json.dumps(O, ensure_ascii=False) + s[e:])
+print("cube questions rewritten:", n)
