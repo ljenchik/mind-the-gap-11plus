@@ -1358,7 +1358,8 @@ function wrongAnswersRaw(q) {
 const TYPEABLE = /^([−-]?£?\d[\d,]*(\.\d+)?(p|°C| ?(m|km|cm|mm|g|kg|ml|l)| minutes?| seconds| days| years| sheets| minibuses)?|\d+ \d+\/\d+|\d+\/\d+|\d{1,2}:\d{2}( [ap]m)?)$/;
 const TYPE_SHARE = 0.5;   // share of questions with a simple answer that ask the child to type it
 function norm(s) {
-  s = String(s).toLowerCase().replace(/[−–]/g, "-").replace(/£|,|°c|°|²/g, "").replace(/\s*(km per hour|km\/h|kph)$/, "").replace(/\(\s*(-?\d+)\s*,\s*(-?\d+)\s*\)/, "($1, $2)");
+  s = String(s).trim().replace(/^(-?\d+),(\d{1,2})$/, "$1.$2");   /* 0,4 typed for 0.4 */
+  s = s.toLowerCase().replace(/[−–]/g, "-").replace(/£|,|°c|°|²/g, "").replace(/\s*(km per hour|km\/h|kph)$/, "").replace(/\(\s*(-?\d+)\s*,\s*(-?\d+)\s*\)/, "($1, $2)");
   if (/^\s*\d{1,2}[:.]\d{2}/.test(s)) return s.replace(/\s|\./g, (c) => c === "." ? ":" : "").replace(/^0(\d:)/, "$1");
   s = s
     .replace(/\s*(p|m|km|cm|mm|g|kg|ml|l|minutes?|mins?|seconds?|secs?|days?|years?|sheets?|minibuses?)$/, "").trim().replace(/\s+/g, " ");
@@ -1381,7 +1382,7 @@ function unitWord(o) {   /* 1 minute, 2 minutes (owner, 4 Dec) */
 }
 function buildQuestion(q) {   /* every option once only (owner, 1 Dec) */
   const r = buildQuestionBase(q);
-  if (r && r.options) r.options = r.options.map(o => o === q.a ? o : unitWord(o));
+  if (r && r.options) r.options = r.options.map(o => o === q.a ? o : unitWord(o)).filter(o => o === q.a || norm(o) !== norm(q.a));   /* never 0.40 beside 0.4 */
   if (r && r.options && r.options.length > 1) {
     const seen = new Set(), out = [];
     r.options.forEach(o => { const k = String(o).replace(/\s+/g, " ").trim(); const n = norm(k); if (!seen.has(k) && !seen.has("n:" + n)) { seen.add(k); seen.add("n:" + n); out.push(o); } });
@@ -2838,8 +2839,10 @@ function timeOk(c, a) {
 function answer(btn, choice) {
   const { q } = run.items[run.i];
   const typed = btn === null || btn === undefined, ordered = btn === "order";
-  let ok = typed ? norm(choice) === norm(q.a) : choice === q.a;
-  if (typed && q.parts) { const v = String(choice).split(" · "); ok = q.parts.every((p, k) => norm(v[k] || "") === norm(p.a)); }   /* every part must be right */
+  /* 0.4 = 0.40 = 0,4 (owner, 8 Dec): a plain decimal is compared as a number, never read as a time */
+  const decEq = (x, y) => /^-?\d+(\.\d+)?$/.test(String(y).trim()) && /^\s*-?(\d+([.,]\d+)?|[.,]\d+)\s*$/.test(String(x)) && parseFloat(String(x).replace(",", ".")) === parseFloat(y);
+  let ok = typed ? norm(choice) === norm(q.a) || decEq(choice, q.a) : choice === q.a || norm(choice) === norm(q.a);
+  if (typed && q.parts) { const v = String(choice).split(" · "); ok = q.parts.every((p, k) => norm(v[k] || "") === norm(p.a) || decEq(v[k] || "", p.a)); }   /* every part must be right */
   if (!ok && typed && timeOk(choice, q.a)) ok = true;   /* 8:57 pm = 20:57 = 8:57 */
   if (!ok && typed && /^(Adding|Subtracting), same denominator$/.test(q.t) && !/simplest|mixed|improper/i.test(q.q)) {
     const x = String(choice).trim().match(/^(\d+)\/(\d+)$/), y = q.a.match(/^(\d+)\/(\d+)$/);
