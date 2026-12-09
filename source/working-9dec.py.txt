@@ -1,0 +1,68 @@
+# Clearer working (owner, 9 Dec): means show the sum first, codes show the choices and list,
+# time zones show the clock sum, the shared-equally puzzles show the check.
+import json, re, itertools
+dec = json.JSONDecoder(); log = {}
+def hm(m): m %= 1440; return f"{m // 60:02d}:{m % 60:02d}"
+def tm(t): h, m = t.split(":"); return int(h) * 60 + int(m)
+def fix(q):
+    s = q.get("s") or ""; t = q["q"]; last = t.split("\n")[-1]
+    # mean: "75 ÷ 5 = 15."
+    m = re.fullmatch(r"(\d+) ÷ (\d+) = (\d+(?:\.\d+)?)\.?", s.strip())
+    if m and re.search(r"(what is|find|work out) the (\w+ )?mean\b", last, re.I):
+        T, n = int(m[1]), int(m[2]); vals = None
+        rows = [l for l in t.split("\n") if "|" in l] + ([x for x in (q.get("pic") or "").split(";")] if q.get("pic") else [])
+        for r in rows:
+            nums = [int(x) for x in re.findall(r"(?<![\d.])\d+(?![\d.])", r.split("|", 1)[1] if "|" in r else r)]
+            if len(nums) == n and sum(nums) == T: vals = nums; break
+        if not vals and q.get("pic"):
+            nums = [int(x) for x in re.findall(r"=(\d+)", q["pic"])]
+            if len(nums) == n and sum(nums) == T: vals = nums
+        fr = re.findall(r"(?:;|,)(\d+)=(\d+)", ";" + (q.get("pic") or "").split(";", 1)[-1]) if (q.get("pic") or "").startswith("chart") else []
+        if fr and sum(int(c) for _, c in fr) == n and sum(int(k) * int(c) for k, c in fr) == T:
+            q["s"] = f"The chart shows how many children gave each answer. Total = {' + '.join(f'{k} × {c}' for k, c in fr)} = {T}. There are {n} children, so divide by {n}: {T} ÷ {n} = {m[3]}."; log["mean from a chart"] = log.get("mean from a chart", 0) + 1; return
+        if vals:
+            q["s"] = f"Add all the values: {' + '.join(map(str, vals))} = {T}. There are {n} values, so divide by {n}: {T} ÷ {n} = {m[3]}."; log["mean"] = log.get("mean", 0) + 1; return
+        q["s"] = f"The total is {T} and there are {n} values. Mean = total ÷ number of values = {T} ÷ {n} = {m[3]}."; log["mean (total given)"] = log.get("mean (total given)", 0) + 1; return
+    # codes
+    m = re.search(r"A code uses each of the digits ([\d, and]+?) exactly once\. How many different codes are possible\?", last)
+    if m:
+        ds = re.findall(r"\d", m[1]); k = len(ds); fact = 1
+        for i in range(2, k + 1): fact *= i
+        words = ["first", "second", "third", "fourth", "fifth"]
+        txt = " ".join(f"The {words[i]} digit has {k - i} choice{'s' if k - i != 1 else ''}." for i in range(k)) + f" {' × '.join(str(k - i) for i in range(k))} = {fact}."
+        if k <= 3: txt += " The codes are " + ", ".join("".join(p) for p in itertools.permutations(ds)) + "."
+        else: txt += f" For example, the codes starting with {ds[0]} are " + ", ".join(ds[0] + "".join(p) for p in itertools.permutations(ds[1:])) + f": that is 6 codes, and each of the {k} digits can start, so {k} × 6 = {fact}."
+        q["s"] = txt; log["codes"] = log.get("codes", 0) + 1; return
+    # shared equally
+    m = re.search(r"shared equally among (\d+), (\d+) or (\d+) friends, but not equally among (\d+) friends", last)
+    if m and q["a"].isdigit():
+        a, b, c, d = map(int, m.groups()); ans = int(q["a"]); from math import lcm
+        L = lcm(a, b, c); mults = [L * i for i in range(1, ans // L + 1)]
+        txt = f"The number must be in the {a}, {b} and {c} times tables. The smallest number in all three is {L}, so try {', '.join(map(str, mults))}."
+        tried = [f"{x} ÷ {d} = {x // d}, so {x} can be shared among {d}" for x in mults[:-1]]
+        txt += (" " + ". ".join(tried) + "." if tried else "") + f" {ans} ÷ {d} is not a whole number, so the answer is {ans}."
+        q["s"] = txt; log["shared equally"] = log.get("shared equally", 0) + 1; return
+    # time zones
+    m = re.search(r"It is (\d\d:\d\d) in (\w[\w ]*?)\. What time is it in (\w[\w ]*?)\?", last)
+    if m:
+        t0, A, B = m.groups(); ans = q["a"]
+        diff = (tm(ans) - tm(t0)) % 1440
+        if diff > 720: diff -= 1440
+        h = abs(diff) // 60; mm = abs(diff) % 60
+        if mm or not h: return
+        raw = tm(t0) + diff
+        sign = "+" if diff > 0 else "−"
+        who = B if A == "London" else A
+        rel = f"{B} is {h} hour{'s' if h > 1 else ''} {'ahead of' if diff > 0 else 'behind'} {A}"
+        calc = f"{t0} {sign} {h} hour{'s' if h > 1 else ''} = "
+        if raw >= 1440: calc += f"{raw // 60}:{raw % 60:02d}, which is {ans} the next day"
+        elif raw < 0: calc += f"{ans} the day before"
+        else: calc += ans
+        q["s"] = f"{rel}. {calc}."; log["time zones"] = log.get("time zones", 0) + 1
+P = "/home/claude/pkg/app/source/"
+for path, var in ((P + "questions-cem.js", "window.CEM_Q = "), (P + "papers-retake.js", "window.CEM_TWIN = "), ("/home/claude/pkg/app/index.html", "const QUESTIONS = ")):
+    s = open(path, encoding="utf-8").read(); i = s.index(var) + len(var); O, e = dec.raw_decode(s, i)
+    for q in (O if isinstance(O, list) else [t for v in O.values() for t in v if t and "q" in t]):
+        if isinstance(q, dict) and "q" in q: fix(q)
+    open(path, "w", encoding="utf-8").write(s[:i] + json.dumps(O, ensure_ascii=False) + s[e:])
+print(log)

@@ -1534,7 +1534,20 @@ function workHTML(q) {
   const cm = q.paper !== undefined || true ? columnMethod(q.q, q.a) : null;
   let steps = solSteps(q.s).map(t => t.replace(/ · /g, ", "));
   if (cm && steps.length <= 1) steps = [];
-  const li = a => a.map(t => `<div class="li">${fracHTML(t)}</div>`).join("");
+  /* 9 Dec (owner): a written sum or difference of big numbers inside the working is also shown in columns */
+  const colBlock = t => {
+    if (cm) return "";
+    const m = t.match(/(?:^|[^\d.£])(\d{3,}(?: [+−] \d{2,}){1,3}) = (\d{3,})(?![\d.])/); if (!m) return "";
+    const parts = m[1].split(" "), nums = parts.filter((x, i) => i % 2 === 0), ops = parts.filter((x, i) => i % 2 === 1);
+    if (new Set(ops).size > 1 || (ops[0] === "−" && nums.length > 2)) return "";
+    const res = m[2], w = Math.max(res.length, ...nums.map(x => x.length)) + 1;
+    const val = ops[0] === "+" ? nums.reduce((s, x) => s + +x, 0) : +nums[0] - +nums[1]; if (val !== +res) return "";
+    const row = (v, lead = "", cls = "") => `<div class="cmrow ${cls}"><b>${lead}</b>${(Array.isArray(v) ? v : String(v).padStart(w, " ").split("")).map(d => `<span>${d === " " ? "" : d}</span>`).join("")}</div>`;
+    let carry = Array(w).fill("");
+    if (ops[0] === "+") { let c = 0; for (let k = 0; k < w - 1; k++) { const col = nums.reduce((s, x) => s + (+(x[x.length - 1 - k] || 0)), c); c = Math.floor(col / 10); if (c && k < w - 2) carry[w - 2 - k] = String(c); } }
+    return `<div class="colmeth" aria-label="Column method">${row(nums[0])}${nums.slice(1).map(x => row(x, ops[0])).join("")}<div class="cmline"></div>${row(res, "", "ans")}${ops[0] === "+" && carry.some(Boolean) ? row(carry, "", "carry") : ""}</div>`;
+  };
+  const li = a => a.map(t => `<div class="li">${fracHTML(t)}</div>` + colBlock(t)).join("");
   return (cm ? (cm.html || "") + `<div class="steps">${li(cm.steps)}</div>` : "") + (steps.length ? `<div class="steps${cm ? " also" : ""}">${li(steps)}</div>` : "");   /* no 1. 2. even when copied (owner, 4 Dec) */
 }
 function workDetails(q, open) { return q.s ? `<details class="work"${open ? " open" : ""}><summary>How to work it out</summary><div class="workbody">${workHTML(q)}</div></details>` : ""; }

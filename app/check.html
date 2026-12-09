@@ -201,7 +201,9 @@ addEventListener("keydown", e => { if (/TEXTAREA|INPUT|SELECT/.test(e.target.tag
 const csvCell = s => `"${String(s == null ? "" : s).replace(/"/g, '""').replace(/\n/g, " / ")}"`;
 $("exp").onclick = () => {
   const byId = new Map(ALL.map(q => [q.id, q]));
-  const rows = [["id", "section", "status", "note", "checked_by", "checked_at", "sig", "question", "answer"]].concat(Object.entries(REV).map(([id, r]) => { const q = byId.get(id) || {}; return [id, q.__sec || "", r.s, r.note || "", r.who || "", r.at || "", r.sig || "", ((q.stem ? q.stem + " " : "") + (q.q || "")), q.a || ""]; }));
+  const rows = [["id", "section", "status", "note", "checked_by", "checked_at", "sig", "question", "answer"]].concat(Object.entries(REV).map(([id, r]) => { const q = byId.get(id) || {}; return [id, q.__sec || "", r.s, r.note || "", r.who || "", r.at || "", r.sig || "", ((q.stem ? q.stem + " " : "") + (q.q || "")), q.a || ""]; }))
+    /* 9 Dec: problems sent with "Report a problem" inside the app screens go in the same file */
+    .concat((() => { try { return JSON.parse(localStorage.getItem("y4maths:reports")) || []; } catch (e) { return []; } })().map(x => { const q = byId.get(x.id) || {}; return [x.id || "", q.__sec || "", "reported in app", x.note || "", x.child || "", x.at ? new Date(x.at).toISOString() : "", x.screen || "", ((q.stem ? q.stem + " " : "") + (q.q || "")), q.a || ""]; }));
   const blob = new Blob(["﻿" + rows.map(r => r.map(csvCell).join(",")).join("\r\n")], { type: "text/csv" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "question-checks-" + ($("who").value.trim() || "checker").replace(/\W+/g, "-") + "-" + new Date().toISOString().slice(0, 10) + ".csv"; a.click();
 };

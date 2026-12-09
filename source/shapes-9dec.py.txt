@@ -1,0 +1,95 @@
+# Shape puzzles: clear step-by-step working from the rows of the picture (owner, 9 Dec).
+# Paper 4 Q11 becomes three parts: the circle, the star and the question mark.
+import json, re
+from fractions import Fraction as F
+NM = {"cir": "circle", "hex": "hexagon", "star": "star", "tri": "triangle", "sq": "square", "heart": "heart", "pent": "pentagon", "dia": "diamond", "oct": "octagon"}
+PL = lambda w: w + "s"
+def toks(expr): return re.findall(r"[a-z]+|\d+|[+−×]", expr)
+def ev(t, V):
+    vals, ops = [], []
+    for x in t:
+        if x in "+−×": ops.append(x)
+        else: vals.append(F(V[x]) if x in V else F(int(x)))
+    # × first
+    v2, o2 = [vals[0]], []
+    for o, v in zip(ops, vals[1:]):
+        if o == "×": v2[-1] *= v
+        else: v2.append(v); o2.append(o)
+    r = v2[0]
+    for o, v in zip(o2, v2[1:]): r = r + v if o == "+" else r - v
+    return r
+def show(t, V=None):
+    return " ".join((str(V[x]) if V and x in V else NM.get(x, x)) for x in t)
+def solve(pic):
+    rows = [r.split("=") for r in pic[len("shapeq "):].split(";")]
+    V, steps, found = {}, [], {}
+    for i, (lhs, rhs) in enumerate(rows):
+        t = toks(lhs)
+        if rhs.strip() == "?":
+            val = ev(t, V); steps.append(("?", f"? = {show(t, V)} = {val}.")); found["?"] = (len(steps), val); continue
+        R = int(rhs); unk = [x for x in t if x not in "+−×" and not x.isdigit() and x not in V]
+        if len(set(unk)) != 1: return None
+        u = unk[0]; k = unk.count(u); name = NM.get(u, u)
+        simple_sum = all(o == "+" for o in t if o in "+−×") and all(x == u or x in V or x.isdigit() for x in t if x not in "+−×")
+        if simple_sum and "×" not in t:
+            known = [x for x in t if x not in "+−×" and x != u]
+            ksum = sum(F(V[x]) if x in V else F(int(x)) for x in known)
+            rest = F(R) - ksum; val = rest / k
+            txt = f"Row {i + 1}: {show(t)} = {R}."
+            if known: txt += f" Take away the known {'shape' if len(known) == 1 else 'shapes'}: {R} − {' − '.join(str(V.get(x, x)) for x in known)} = {rest}."
+            txt += f" {'One ' + name + ' is' if k == 1 else str(k) + ' ' + PL(name) + ' make ' + str(rest) + ', so one ' + name + ' is ' + str(rest) + ' ÷ ' + str(k) + ' ='} {val}."
+            txt = txt.replace(f"One {name} is {val}.", f"So one {name} is {val}.") if k == 1 and known else txt
+        else:   # one unknown once, with − or ×: try the values that fit
+            if k != 1: return None
+            # solve linear in u: f(u) = a*u + b
+            b = ev(t, dict(V, **{u: 0})); a = ev(t, dict(V, **{u: 1})) - b
+            if a == 0: return None
+            val = (R - b) / a
+            txt = f"Row {i + 1}: {show(t, V)} = {R}, so the {name} is {val}" + (f" ({show(t, dict(V, **{u: val}))} = {R})." if True else ".")
+        if val.denominator != 1 or val < 0: return None
+        V[u] = int(val); steps.append((u, txt)); found[u] = (len(steps), int(val))
+    return V, steps, found
+def explain(q):
+    pic = q.get("pic") or ""
+    if not pic.startswith("shapeq "): return None
+    r = solve(pic)
+    if not r: return None
+    V, steps, found = r
+    last = q["q"].split("\n")[-1]
+    m = re.search(r"value of one (\w+)", last)
+    if m:
+        key = next((k for k, v in NM.items() if v == m[1]), None)
+        if key not in found or str(found[key][1]) != str(q["a"]).strip(): return None
+        return " ".join(s for _, s in steps[:found[key][0]])
+    if "?" in found and str(found["?"][1]) == str(q["a"]).strip():
+        return " ".join(s for _, s in steps)
+    return None
+dec = json.JSONDecoder(); n = bad = 0
+P = "/home/claude/pkg/app/source/"
+files = [(P + "questions-cem.js", "window.CEM_Q = "), (P + "papers-retake.js", "window.CEM_TWIN = ")]
+docs = []
+for path, var in files:
+    s = open(path, encoding="utf-8").read(); i = s.index(var) + len(var); O, e = dec.raw_decode(s, i); docs.append((path, s, i, e, O))
+Q = docs[0][4]; TW = docs[1][4]
+# Paper 4 Q11: three parts
+def three(lst, pre, suf, rows_a, rows_b):
+    idx = next(k for k, x in enumerate(lst) if x.get("id") == f"{pre}11b{suf}")
+    b = lst[idx]; a = lst[idx - 1]
+    stem = "Each shape has a value. Shapes that match have the same value."
+    a["q"] = stem + "\na) What is the value of one circle?"
+    b["q"] = stem + "\nb) What is the value of one star?"
+    c = dict(b); c["id"] = f"{pre}11c{suf}"; c["pq"] = "11c"; c["q"] = stem + "\nc) What number goes in place of the question mark?"
+    c.pop("hint", None); c.pop("optOrder", None); c.pop("wrong", None)
+    V = solve(a["pic"])[0]; c["a"] = str(V["?"] if "?" in V else int(ev(toks(a["pic"].split(";")[-1].split("=")[0]), V)))
+    lst.insert(idx + 1, c)
+three(Q, "PT4-", "", None, None)
+three(TW["PT4"], "PT4-", "-R", None, None)
+for path, s, i, e, O in docs:
+    lst = O if isinstance(O, list) else [t for v in O.values() for t in v if t and "q" in t]
+    for q in lst:
+        if (q.get("pic") or "").startswith("shapeq "):
+            x = explain(q)
+            if x: q["s"] = x; n += 1
+            else: bad += 1
+    open(path, "w", encoding="utf-8").write(s[:i] + json.dumps(O, ensure_ascii=False) + s[e:])
+print("explained", n, "left", bad)
