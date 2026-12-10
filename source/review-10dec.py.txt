@@ -1,0 +1,144 @@
+# Owner's topic review (10 Dec): each fix is applied to every question of the same kind.
+import json, re, math
+from fractions import Fraction as F
+dec = json.JSONDecoder(); log = {}
+def L(k): log[k] = log.get(k, 0) + 1
+def fs(x):
+    x = F(x); w, r = divmod(x.numerator, x.denominator)
+    return (f"{w} " if w else "") + f"{r}/{x.denominator}" if r else str(w)
+def setopts(q, o):
+    if q.get("a") in o: q["optOrder"] = o; q["wrong"] = [x for x in o if x != q["a"]]; q.pop("typed", None)
+OWN = {"FO-Y4-052": ["100", "1000", "10", "0.1"], "EF-Y4-005": ["16/20", "4/20", "5/20", "12/20"], "FO-Y4-072": ["75 r 3", "77 r 4", "75 r 4", "75 r 5"],
+       "SK-pow-01a": ["4", "5", "3", "8"], "FDP-Y4-071": ["1.25", "1.52", "0.125", "12.5"], "SK-fmd-006": ["3/24", "1/2", "5/24", "10/12"],
+       "SK-frac-B002b": ["1 5/8", "15/8", "18/13", "13/5"], "SK-xg-05094b": ["4", "8", "6", "10"]}
+def fix(q):
+    t = q.get("q", ""); last = t.split("\n")[-1]; a = str(q.get("a", ""))
+    if q.get("id") in OWN: setopts(q, OWN[q["id"]]); L("your options")
+    if q.get("paper"): return
+    # comparison signs: the sum stays on the question line
+    if re.search(r"Choose the sign that goes in the gap: .+?\s{3,}<\s{3,}>\s{3,}=$", t):
+        q["q"] = re.sub(r"\s{3,}<\s{3,}>\s{3,}=$", "", t); L("sign questions on one line")
+    # times tables
+    if q.get("t") in ("Times table facts", "Dividing by 6, 7, 9, 11, 12") or q.get("skill") == "tt":
+        m = re.fullmatch(r"(?:Work out )?(\d+) × (\d+)\.?(?: =)?", last.strip())
+        if m and int(m[1]) <= 12 and int(m[2]) <= 12: x, y = int(m[1]), int(m[2]); q["s"] = f"Use your {y} times table: {x} × {y} = {x * y}."; q["hint"] = f"Use your {y} times table."; L("times tables")
+        m = re.fullmatch(r"(?:Work out )?(\d+) ÷ (\d+)\.?(?: =)?", last.strip())
+        if m and int(m[2]) <= 12: x, y = int(m[1]), int(m[2]); q["s"] = f"Use your {y} times table: {x // y} × {y} = {x}, so {x} ÷ {y} = {x // y}."; q["hint"] = f"Use your {y} times table."; L("times tables")
+        m = re.search(r"(?:___|□) × (\d+) = (\d+)", last)
+        if m: y, z = int(m[1]), int(m[2]); q["s"] = f"Use your {y} times table: {z // y} × {y} = {z}."; q["hint"] = f"Use your {y} times table."; L("times tables")
+        m = re.search(r"(\d+) × (?:___|□) = (\d+)", last)
+        if m: y, z = int(m[1]), int(m[2]); q["s"] = f"Use your {y} times table: {y} × {z // y} = {z}."; q["hint"] = f"Use your {y} times table."; L("times tables")
+        m = re.search(r"(?:___|□) ÷ (\d+) = (\d+)", last)
+        if m: y, z = int(m[1]), int(m[2]); q["s"] = f"Use your {y} times table: {z} × {y} = {z * y}, so {z * y} ÷ {y} = {z}."; q["hint"] = f"Use your {y} times table."; L("times tables")
+        m = re.search(r"How many (\d+)s are there in (\d+)\?", last)
+        if m: y, z = int(m[1]), int(m[2]); q["s"] = f"Use your {y} times table: {z // y} × {y} = {z}, so there are {z // y}."; q["hint"] = f"Use your {y} times table."; L("times tables")
+    # improper to mixed, mixed to improper
+    m = re.search(r"Write (\d+)/(\d+) as a mixed number", last)
+    if m:
+        n, d = int(m[1]), int(m[2]); w, r = divmod(n, d)
+        if r and w:
+            q["s"] = f"{n} ÷ {d} = {w} remainder {r}. That is {w} whole{'s' if w > 1 else ''} and {r}/{d} left over, so {n}/{d} = {w} {r}/{d}."
+            o = [f"{w} {r}/{d}", f"{w} {d - r}/{r}" if d - r != r else f"{w} {r}/{d + 1}", f"{w + 1} {d - r}/{d}" if d - r != r else f"{w + 1} {r}/{d}", f"{w} {d}/{r}"]
+            if len(set(o)) == 4 and a == o[0]: setopts(q, o)
+            L("improper to mixed")
+    m = re.search(r"Write (\d+) (\d+)/(\d+) as an improper fraction", last)
+    if m:
+        w, n, d = map(int, m.groups())
+        q["s"] = f"{w} whole{'s' if w > 1 else ''} = {w} × {d} = {w * d} {['', 'halves', 'thirds', 'quarters', 'fifths', 'sixths', 'sevenths', 'eighths', 'ninths', 'tenths', 'elevenths', 'twelfths'][d] if d <= 12 else str(d) + 'ths'}. Add the {n}: {w * d} + {n} = {w * d + n}, so the answer is {w * d + n}/{d}. Check: {w * d + n} ÷ {d} = {w} remainder {n}, which is {w} {n}/{d}."
+        L("mixed to improper")
+    # fraction of an amount
+    m = re.search(r"(?:What is|Find) (\d+)/(\d+) of £?(\d+)\??\.?$", last)
+    if m and a.replace("£", "").replace(".00", "").isdigit():
+        n, d, N = map(int, m.groups())
+        if N % d == 0:
+            one = N // d
+            q["s"] = f"Find 1/{d} first: {N} ÷ {d} = {one}." + (f" Then {n}/{d} is {n} × {one} = {n * one}." if n > 1 else "")
+            q["hint"] = f"Find 1/{d} of {N} first."; L("fraction of an amount")
+    m = re.search(r"1/(\d+) of a bar is shaded\. The bar is cut into (\d+) equal parts", t)
+    if m: q["hint"] = f"Find 1/{m[1]} of {m[2]}."; L("fraction of a bar")
+    # simplest form
+    if re.search(r"Write \d+/\d+ in its simplest form", last): q["hint"] = "Find a number that divides both the top and the bottom number."; L("simplest form")
+    # percentages of an amount
+    m = re.fullmatch(r"Find (\d+)% of £?(\d+)\.", last.strip())
+    if m:
+        p, N = int(m[1]), int(m[2]); v = F(p * N, 100); ten = F(N, 10); vs = f"{float(v):g}"; ts = f"{float(ten):g}"
+        if p % 10 == 0 and p != 10: q["s"] = f"10% of {N} = {N} ÷ 10 = {ts}, so {p}% = {p // 10} × {ts} = {vs}."
+        elif p == 50: q["s"] = f"50% is a half: {N} ÷ 2 = {vs}."
+        elif p == 25: q["s"] = f"25% is a quarter: {N} ÷ 4 = {vs}."
+        elif p == 75: q["s"] = f"25% is a quarter: {N} ÷ 4 = {float(F(N, 4)):g}. 75% = 3 × {float(F(N, 4)):g} = {vs}."
+        elif p % 5 == 0 and p > 10: q["s"] = f"10% of {N} = {ts} and 5% = {ts} ÷ 2 = {float(ten / 2):g}. {p}% = {p // 10} × {ts} + {float(ten / 2):g} = {vs}."
+        if "£" in last and q.get("s"): q["s"] = re.sub(r"(?<![\d.£])(\d+(?:\.\d+)?)(?![\d.%])", r"\1", q["s"])
+        q["hint"] = "Find 10% first by dividing by 10."; L("percent of an amount")
+    m = re.search(r"costs £(\d+(?:\.\d+)?)\. In a sale it is (\d+)% cheaper", last)
+    if m: q["hint"] = f"Find {m[2]}% of £{m[1]} first."; L("sale hint")
+    m = re.search(r"After an? (\d+)% increase, .+? costs £(\d+(?:\.\d+)?)\. What did it cost before\?", last)
+    if m:
+        p, Y = int(m[1]), F(m[2]); g = math.gcd(100, p); k = (100 + p) // g; u = Y / k; inc = u * (p // g)
+        if (u * 100).denominator == 1:
+            q["s"] = f"£{float(Y):.2f} is {100 + p}% of the old price. {100 + p}% is {k} lots of {g}%, so {g}% is £{float(Y):.2f} ÷ {k} = £{float(u):.2f}." + (f" The increase of {p}% is {p // g} × £{float(u):.2f} = £{float(inc):.2f}." if p // g > 1 else "") + f" The old price is £{float(Y):.2f} − £{float(inc):.2f} = £{float(Y - inc):.2f}."
+            q["hint"] = f"The new price is {100 + p}% of the old price."; L("price before an increase")
+    # sequences
+    m = re.search(r"A sequence starts (\d+), (\d+), (\d+), (\d+) …", t)
+    if m:
+        s0, dlt = int(m[1]), int(m[2]) - int(m[1])
+        n = re.search(r"What is the (\d+)(?:st|nd|rd|th) term\?", last)
+        if n and dlt > 0 and int(n[1]) <= 30:
+            N = int(n[1]); terms = [s0 + dlt * i for i in range(N)]
+            q["s"] = f"Keep adding {dlt}: {', '.join(map(str, terms))}. The {N}th term is {terms[-1]}. A quicker way: {N - 1} jumps of {dlt} after {s0}: {s0} + {N - 1} × {dlt} = {terms[-1]}."; L("sequence term")
+        n = re.search(r"Is (\d+) in the sequence\?", last)
+        if n and dlt > 0:
+            X = int(n[1]); terms = [s0 + dlt * i for i in range(0, (X - s0) // dlt + 2)]
+            shown = terms if len(terms) <= 14 else terms[:4] + ["…"] + terms[-4:]
+            if X in terms: q["s"] = f"The numbers go up in {dlt}s from {s0}: {', '.join(map(str, shown))}. {X} is in the list, so the answer is Yes."
+            else:
+                lo = max(x for x in terms if x < X); hi = lo + dlt
+                q["s"] = f"The numbers go up in {dlt}s from {s0}: {', '.join(map(str, shown))}. {X} comes between {lo} and {hi}, so it is not in the sequence. The answer is No."
+            L("in the sequence?")
+    m = re.search(r"starts at (\d+) and doubles each time\. What is the first term bigger than (\d+)\?", last)
+    if m:
+        v, lim = int(m[1]), int(m[2]); terms = [v]
+        while terms[-1] <= lim: terms.append(terms[-1] * 2)
+        q["s"] = f"Double each time: {', '.join(map(str, terms))}. {terms[-1]} is the first number bigger than {lim}."
+        q["hint"] = f"Write the numbers, doubling each time: {v}, {2 * v}, … and stop when you pass {lim}."; L("doubling sequence")
+    # number machine: input = output
+    m = re.search(r"multiplies the input by (\d+), then takes away (\d+)\.", t)
+    if m and re.search(r"output equal to the input", last):
+        k, c = int(m[1]), int(m[2]); x = F(c, k - 1)
+        if x.denominator == 1:
+            x = int(x); q["s"] = f"The output is {k} × the input − {c}. For the output to equal the input, {k} lots of the input take away {c} must be 1 lot of the input. So {k - 1} lots of the input make {c}: the input is {c} ÷ {k - 1} = {x}. Check: {k} × {x} − {c} = {x}."
+            q["hint"] = "Try a few small inputs, or think: how many more lots of the input does the machine make?"; L("machine: same in and out")
+    # fractions times and divided by a whole number
+    m = re.search(r"(\d+)/(\d+) ÷ (\d+)(?![\d/])", last)
+    if m and q.get("skill") == "fmd":
+        n, d, k = map(int, m.groups()); r = F(n, d * k)
+        q["s"] = f"Dividing by {k} is the same as multiplying by 1/{k}: {n}/{d} × 1/{k} = {n}/{d * k}" + (f" = {fs(r)}." if F(n, d * k) != F(n, d * k).limit_denominator(d * k) or fs(r) != f"{n}/{d * k}" else "."); L("fraction ÷ whole number")
+    m = re.search(r"(\d+)/(\d+) × (\d+)(?![\d/])", last)
+    if m and q.get("skill") == "fmd":
+        n, d, k = map(int, m.groups()); r = F(n * k, d)
+        q["s"] = f"{k} is the same as {k}/1: {n}/{d} × {k}/1 = {n * k}/{d}" + (f" = {fs(r)}." if fs(r) != f"{n * k}/{d}" else "."); L("fraction × whole number")
+    # decimals
+    m = re.fullmatch(r"(?:[a-h]\) )?(\d+\.\d+) × (\d+(?:\.\d+)?)", last.strip())
+    if m:
+        A, B = m[1], m[2]; dp = len(A.split(".")[1]) + (len(B.split(".")[1]) if "." in B else 0)
+        ia, ib = int(A.replace(".", "")), int(B.replace(".", ""))
+        if ib < 10 and ia >= 10:
+            tens, ones = ia - ia % 10, ia % 10
+            q["s"] = f"Work out {ia} × {ib} = {tens} × {ib} + {ones} × {ib} = {tens * ib} + {ones * ib} = {ia * ib}. There {'is 1 decimal place' if dp == 1 else f'are {dp} decimal places'} in the question, so the answer is {a}."
+            q["hint"] = f"Work out {ia} × {ib}, then count the decimal places."; L("decimal ×")
+    m = re.fullmatch(r"(?:[a-h]\) )?(\d+(?:\.\d+)?) ÷ (\d*\.\d+)(?: =)?", last.strip())
+    if m:
+        A, B = F(m[1]), F(m[2]); k = 10 ** len(m[2].split(".")[1])
+        q["s"] = f"Multiply both numbers by {k}: {float(A * k):g} ÷ {float(B * k):g} = {a}."; q["hint"] = f"Multiply both numbers by {k}."; L("÷ a decimal")
+    m = re.search(r"Write (\d+) (\d+)/100 as a decimal", last)
+    if m: q["hint"] = f"{m[1]} whole and {m[2]} hundredths."; L("hundredths as a decimal")
+    if re.search(r"net of a dic?e", t, re.I): q["hint"] = "Imagine folding the net into a dice. Faces next to each other on the net cannot be opposite."; L("dice nets")
+    if re.fullmatch(r"(?:Work out )?\d{3} ÷ \d\.?", last.strip()) and " r " in a: q["hint"] = "Use short division."; L("division with remainder")
+    m = re.search(r"Fill in the box: (\d+)\^□ = (\d+)", last)
+    if m: b = int(m[1]); q["hint"] = f"Work out {b} × {b}, then {b} × {b} × {b}, and keep going until you reach {m[2]}."; L("powers")
+P = "/home/claude/pkg/app/source/"
+for path, var in ((P + "questions-cem.js", "window.CEM_Q = "), ("/home/claude/pkg/app/index.html", "const QUESTIONS = ")):
+    s = open(path, encoding="utf-8").read(); i = s.index(var) + len(var); O, e = dec.raw_decode(s, i)
+    for q in O:
+        if isinstance(q, dict) and "q" in q: fix(q)
+    open(path, "w", encoding="utf-8").write(s[:i] + json.dumps(O, ensure_ascii=False) + s[e:])
+print(log)
