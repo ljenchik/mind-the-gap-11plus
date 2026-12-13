@@ -284,6 +284,8 @@ sup.pw { font-size: .7em; vertical-align: .6em; line-height: 0; }
 .colmeth { display: inline-grid; font: 600 1.25rem/1.35 ui-monospace, Menlo, Consolas, monospace; margin: 4px 0 4px 1.6em; }
 .cmrow { display: flex; justify-content: flex-end; } .cmrow span { width: 1ch; text-align: center; } .cmrow i { font-style: normal; width: .6ch; text-align: center; }
 .cmrow.carry { font-size: .7em; color: var(--accent); min-height: 1em; } .cmrow.ans { color: var(--good); }
+.bx { display: inline-block; width: .74em; height: .92em; border: .14em solid currentColor; border-radius: .12em; vertical-align: -.1em; margin: 0 .05em; box-sizing: border-box; }
+.ncards { display: inline-flex; gap: .4em; vertical-align: middle; margin: .2em 0; } .ncard { display: inline-flex; align-items: center; justify-content: center; min-width: 1.9em; height: 2.5em; padding: 0 .35em; border: 2px solid currentColor; border-radius: .35em; font-weight: 800; font-size: 1.1em; background: var(--card, #fff); box-shadow: 2px 2px 0 rgba(0,0,0,.18); }
 .busstop .cmrow span { width: 1.7ch; position: relative; } .busstop .cmrow b { width: 0; padding: 0; } .busstop sup { position: absolute; left: -.1ch; top: -.15em; }
 .cmrow b { width: 1.4ch; text-align: left; } .cmline { border-top: 2px solid currentColor; margin: 2px 0; }
 
@@ -1393,6 +1395,16 @@ function unitWord(o) {   /* 1 minute, 2 minutes (owner, 4 Dec) */
 function buildQuestion(q) {   /* every option once only (owner, 1 Dec) */
   const r = buildQuestionBase(q);
   if (r && r.options) r.options = r.options.map(o => o === q.a ? o : unitWord(o)).filter(o => o === q.a || norm(o) !== norm(q.a));   /* never 0.40 beside 0.4 */
+  /* 13 Dec (owner): a mixed-number answer gets mixed-number options that look right: no 11 2/5 beside 1 2/5, no 0 2/5, 1 2/4, 4 11/9 or 1 0/5 */
+  const mx = r && r.options && !q.optOrder && String(q.a).match(/^(\d+) (\d+)\/(\d+)$/);
+  if (mx) {
+    const [w, n, d] = [+mx[1], +mx[2], +mx[3]], g = (x, y) => y ? g(y, x % y) : x;
+    const okMix = o => { const m = String(o).match(/^(\d+) (\d+)\/(\d+)$/); if (!m) return !/^\d+(\/\d+)?$/.test(String(o)) || o === q.a;
+      const [W, N, D] = [+m[1], +m[2], +m[3]]; return o === q.a || (N > 0 && N < D && g(N, D) === 1 && Math.abs(W - w) <= 2 && W >= 1 && D <= Math.max(12, d + 2) && String(D).length === String(d).length); };
+    r.options = r.options.filter(okMix);
+    const cand = shuffle([`${w + 1} ${n}/${d}`, w > 1 ? `${w - 1} ${n}/${d}` : null, `${w} ${n + 1}/${d}`, n > 1 ? `${w} ${n - 1}/${d}` : null, `${w} ${n}/${d + 1}`, d > 2 ? `${w} ${n}/${d - 1}` : null, `${w} ${d - n}/${d}`, `${w + 1} ${d - n}/${d}`].filter(Boolean)).filter(o => okMix(o) && o !== q.a);
+    for (const c of cand) if (r.options.length < 4 && !r.options.some(o => norm(o) === norm(c))) r.options.splice(Math.floor(Math.random() * (r.options.length + 1)), 0, c);
+  }
   if (r && r.options && r.options.length > 1) {
     const seen = new Set(), out = [];
     r.options.forEach(o => { const k = String(o).replace(/\s+/g, " ").trim(); const n = norm(k); if (!seen.has(k) && !seen.has("n:" + n)) { seen.add(k); seen.add("n:" + n); out.push(o); } });
@@ -1590,7 +1602,9 @@ function workHTML(q) {
 }
 function workDetails(q, open) { return q.s ? `<details class="work"${open ? " open" : ""}><summary>How to work it out</summary><div class="workbody">${workHTML(q)}</div></details>` : ""; }
 function fracHTML(t) {
-  return escH(t).replace(/\^□/g, '<sup class="pw">□</sup>').replace(/(^|[^\d\/])(\d+|___|□)\/(\d+|___|□)(?![\d\/])/g, (m, pre, n, d) => `${pre}<span class="frac" role="math" aria-label="${/\d/.test(n) ? n : "blank"} over ${/\d/.test(d) ? d : "blank"}"><span>${fpart(n)}</span><span>${fpart(d)}</span></span>`);
+  return escH(t).replace(/\^□/g, '<sup class="pw">□</sup>').replace(/(^|[^\d\/])(\d+|___|□)\/(\d+|___|□)(?![\d\/])/g, (m, pre, n, d) => `${pre}<span class="frac" role="math" aria-label="${/\d/.test(n) ? n : "blank"} over ${/\d/.test(d) ? d : "blank"}"><span>${fpart(n)}</span><span>${fpart(d)}</span></span>`)
+    .replace(/(number cards:)\s+(\d+(?:\s+\d+)+)(?=\.)/g, (m, a, b) => `${a} <span class="ncards">${b.split(/\s+/).map(x => `<span class="ncard">${x}</span>`).join("")}</span>`)   /* 13 Dec (owner): number cards look like cards */
+    .replace(/□/g, '<span class="bx" aria-label="box"></span>');   /* 13 Dec (owner): a box the size of the digits beside it */
 }
 function picClock(t) {
   const [h, m] = t.split(":").map(Number);
@@ -2916,6 +2930,22 @@ function answer(btn, choice) {
   { const pm = typed && !q.parts && String(q.a).match(/^£(\d+)\.00$/); if (!ok && pm && String(choice).replace(/[£\s]/g, "") === pm[1]) ok = true; }   /* £8 or 8 is the same as £8.00 */
   if (!paperNav() && !run.mock && !String(q.id).startsWith("gen")) Log.add("attempts", { question_id: String(q.id).slice(0, 60), part: logPart(q), mode: run.fromMistakes ? "mistakes" : run.today ? "today" : "practice",
     answer: String(choice == null ? "" : choice).slice(0, 200), correct: !!ok, try_no: run.items[run.i].tried ? 2 : 1, secs: Math.min(3600, Math.round((Date.now() - run.shownAt) / 1000)) || 0 });
+  if (paperNav() && run.retake) {   /* 13 Dec (owner): on a retake, "Not quite. Try again." after a wrong answer and the explanation after the second; the first go stays exam-like */
+    const it = run.items[run.i];
+    if (!ok && !it.tried) {
+      it.tried = true; renderQ();
+      const fb = $("feedback"); fb.hidden = false; fb.className = "feedback bad retry-note"; fb.innerHTML = "<strong>Not quite. Try again.</strong>" + (S().hints === false ? "" : hintFor(q));
+      [...$("options").children].forEach(b => { if ((b.dataset.value || b.textContent) === choice) { b.disabled = true; b.classList.add("wrong"); } });
+      return;
+    }
+    (run.given = run.given || {})[q.id] = { a: String(choice == null ? "" : choice), ok: ok && !it.tried };
+    if (ok) { run.i++; renderQ(); return; }
+    [...$("options").children].forEach(b => { b.disabled = true; if ((b.dataset.value || b.textContent) === q.a) b.classList.add("right"); });
+    const fb = $("feedback"); fb.hidden = false; fb.className = "feedback bad";
+    fb.innerHTML = `<strong>Not quite.</strong><div>Answer: <b>${fracHTML(String(q.a).split(" · ").join(", "))}</b></div>${workDetails(q, true)}<p><button type="button" class="primary" id="rtNext">Next question</button></p>`;
+    $("rtNext").onclick = () => { run.i++; renderQ(); };
+    return;
+  }
   if (paperNav()) {   /* a paper: keep the answer and move on. Nothing is marked until the end, so any answer can be changed */
     (run.given = run.given || {})[q.id] = { a: String(choice == null ? "" : choice), ok };
     run.i++; renderQ(); return;
@@ -3502,7 +3532,8 @@ function startFix(name, missed) {   /* new questions of the same kinds as the on
 }
 function papersOpenTo() {   /* highest paper number that is open; remembered so it never closes again */
   const list = PRACTICE_TESTS.filter(([c]) => QUESTIONS.some(q => q.paper === c));
-  let n = Math.min(list.length, 2 + list.filter(([, name]) => paperPassed(name)).length);   /* two to start with, one more for each paper passed */
+  const passed = list.filter(([, name]) => paperPassed(name)), top = passed.reduce((m, [c]) => Math.max(m, list.findIndex(([x]) => x === c) + 1), 0);
+  let n = Math.min(list.length, Math.max(2 + passed.length, top + 1));   /* two to start with, one more for each paper passed; 13 Dec (owner): passing a paper always opens the next one */
   n = Math.max(n, store.get("ptOpen") || 1); store.set("ptOpen", n);
   return hasFull() ? n : Math.min(n, FREE.papers);
 }

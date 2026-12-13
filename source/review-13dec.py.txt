@@ -1,0 +1,101 @@
+# Owner 11 Dec: rounding explanations with the actual numbers, "Solve this equation." for one equation,
+# parts that lean on earlier parts get the facts they need (topic questions are met one part at a time), Jay's £0 question redone.
+import json, re
+from fractions import Fraction as F
+dec = json.JSONDecoder(); log = {}
+def L(k): log[k] = log.get(k, 0) + 1
+def m2(x): return f"£{float(x):.2f}"
+def pc(v, p): return F(v) * p / 100
+LOCK = {"PT1", "PT2", "PT3", "PT4"}
+def run(O):
+    groups = {}
+    for q in O:
+        if isinstance(q, dict) and re.match(r".+[a-h]$", str(q.get("id", ""))): groups.setdefault(q["id"][:-1], {})[q["id"][-1]] = q
+    for q in O:
+        if not isinstance(q, dict) or "q" not in q or q.get("paper") in LOCK: continue
+        t = q["q"]; lines = t.split("\n"); last = lines[-1]
+        # one equation
+        if lines[0] == "Solve these equations." and len(lines) == 2: lines[0] = "Solve this equation."; q["q"] = "\n".join(lines); L("one equation"); t = q["q"]
+        # rounding
+        m = re.search(r"Rounded to the nearest 100, X is (\d+)\.", t)
+        if m:
+            X = int(m[1]); lo, hi = X - 50, X + 49
+            my = re.search(r"Another whole number Y rounded to the nearest 100 is (\d+)\.", t); Y = int(my[1]) if my else None
+            if re.search(r"largest X could be", last):
+                q["s"] = f"The numbers that round to {X} go from {lo} up to {hi}. {hi} rounds down to {X}, but {hi + 1} would round up to {X + 100}. So the largest X is {hi}."; L("rounding")
+            elif re.search(r"smallest X could be", last):
+                q["s"] = f"The numbers that round to {X} go from {lo} up to {hi}. {lo} rounds up to {X}, but {lo - 1} would round down to {X - 100}. So the smallest X is {lo}."; L("rounding")
+            elif Y and re.search(r"largest X \+ Y", last):
+                q["s"] = f"X can be any number from {lo} to {hi}, so the largest X is {hi}. Y can be any number from {Y - 50} to {Y + 49}, so the largest Y is {Y + 49}. The largest X + Y is {hi} + {Y + 49} = {hi + Y + 49}."; L("rounding")
+            elif Y and re.search(r"smallest X − Y", last):
+                q["s"] = f"To make X − Y as small as possible, take the smallest X and the largest Y. X can be any number from {lo} to {hi}, so the smallest X is {lo}. Y can be any number from {Y - 50} to {Y + 49}, so the largest Y is {Y + 49}. {lo} − {Y + 49} = {lo - Y - 49}."; L("rounding")
+            elif Y and re.search(r"largest X − Y", last):
+                q["s"] = f"Take the largest X and the smallest Y. X goes from {lo} to {hi} and Y from {Y - 50} to {Y + 49}. {hi} − {Y - 50} = {hi - Y + 50}."; L("rounding")
+            elif Y and re.search(r"smallest X \+ Y", last):
+                q["s"] = f"Take the smallest X and the smallest Y. X goes from {lo} to {hi} and Y from {Y - 50} to {Y + 49}. {lo} + {Y - 50} = {lo + Y - 50}."; L("rounding")
+            q["hint"] = f"Write the smallest and the largest numbers that round to {X}, like {lo} and {hi}."
+        if q.get("paper"): continue   # papers show the parts in order
+        g = groups.get(q["id"][:-1], {})
+        # two tests
+        m = re.match(r"(\w+) took two maths tests, each marked out of (\d+)\.", lines[0])
+        if m and re.search(r"How many more marks did", last):
+            a, b = g.get("a"), g.get("b")
+            pa = re.search(r"scored (\d+)%", a["q"]) if a else None; mb = re.search(r"scored (\d+) marks", b["q"]) if b else None
+            if pa and mb:
+                n, tot, p1, s2 = m[1], int(m[2]), int(pa[1]), int(mb[1]); s1 = tot * p1 // 100
+                lab = re.match(r"([a-h]\) )", last)
+                q["q"] = f"{lines[0]}\n{lab[1] if lab else ''}{n} scored {p1}% in the first test and {s2} marks in the second test. How many more marks did {n} get in the second test?"
+                q["s"] = f"First test: {p1}% of {tot} = {s1} marks. Second test: {s2} marks. {s2} − {s1} = {s2 - s1}."; L("two tests")
+        # pay up then down
+        m = re.match(r"(\w+) earns £(\d+) a week from a paper round\.", lines[0])
+        if m and re.search(r"than the pay at the start", last):
+            a, b = g.get("a"), g.get("b")
+            up = int(re.search(r"goes up by (\d+)%", a["q"])[1]); dn = int(re.search(r"goes down by (\d+)%", b["q"])[1]); P = int(m[2])
+            if q["id"] == "SK-money-P118c":   # was £0.00 (up 25% then down 20%): new numbers
+                up, dn = 20, 10
+                a["q"] = a["q"].replace("goes up by 25%", "goes up by 20%"); a["a"] = m2(pc(P, 120)); a["s"] = f"20% of £{P} = {m2(pc(P, 20))}. £{P} + {m2(pc(P, 20))} = {m2(pc(P, 120))}."
+                v1 = pc(P, 120); b["q"] = b["q"].replace("goes down by 20%", "goes down by 10%"); b["a"] = m2(v1 * F(9, 10)); b["s"] = f"10% of {m2(v1)} = {m2(v1 / 10)}. {m2(v1)} − {m2(v1 / 10)} = {m2(v1 * F(9, 10))}."
+                for x in (a, b): x.pop("wrong", None); x.pop("optOrder", None)
+            v1 = F(P) * (100 + up) / 100; v2 = v1 * (100 - dn) / 100; d = v2 - P
+            word = "more" if d > 0 else "less"; lab = re.match(r"([a-h]\) )", last)
+            q["q"] = f"{lines[0]}\n{lab[1] if lab else ''}The pay goes up by {up}%, then the new pay goes down by {dn}%. How much {word} is the pay now than the £{P} at the start?"
+            q["a"] = m2(abs(d)); q.pop("wrong", None); q.pop("optOrder", None)
+            q["s"] = f"Up {up}%: {up}% of £{P} = {m2(pc(P, up))}, so the pay is {m2(v1)}. Down {dn}%: {dn}% of {m2(v1)} = {m2(v1 * dn / 100)}, so the pay is {m2(v2)}. " + (f"{m2(v2)} − £{P} = {m2(d)}." if d > 0 else f"£{P} − {m2(v2)} = {m2(-d)}."); L("pay up then down")
+        # people grow then fall
+        m = re.match(r"An? (\w+) has (\d+) people\.", lines[0])
+        if m and re.search(r"people are there now than at the start", last):
+            a, b = g.get("a"), g.get("b"); P = int(m[2])
+            up = int(re.search(r"grows by (\d+)%", a["q"])[1]) if a else None
+            dn = re.search(r"falls by (\d+)%", b["q"]) if b and b is not q else None
+            if up is not None:
+                v1 = F(P) * (100 + up) / 100
+                if dn: dn = int(dn[1])
+                else:   # the falling part is missing: work it out from the old explanation
+                    nums = [int(x) for x in re.findall(r"\d+", q.get("s", ""))]; end = nums[0] if nums else None
+                    dn = (v1 - end) * 100 / v1 if end else None
+                    if dn is not None and dn.denominator != 1: dn = None
+                if dn is not None:
+                    dn = int(dn); v2 = v1 * (100 - dn) / 100; d = v2 - P; word = "more" if d > 0 else "fewer"; lab = re.match(r"([a-h]\) )", last)
+                    q["q"] = f"{lines[0]}\n{lab[1] if lab else ''}Over one year the number grows by {up}%. The next year it falls by {dn}%. How many {word} people are there now than at the start?"
+                    q["a"] = str(abs(int(d))); q.pop("wrong", None); q.pop("optOrder", None)
+                    q["s"] = f"Grows {up}%: {up}% of {P} = {int(F(P) * up / 100)}, so there are {int(v1)} people. Falls {dn}%: {dn}% of {int(v1)} = {int(v1 * dn / 100)}, so there are {int(v2)} people. " + (f"{int(v2)} − {P} = {int(d)}." if d > 0 else f"{P} − {int(v2)} = {int(-d)}."); L("people grow then fall")
+        # pocket money: weeks to save
+        m = re.match(r"(\w+) gets £(\d+) pocket money a week\. On a birthday it goes up by (\d+)%\.", lines[0])
+        if m and re.search(r"How many weeks does it take to save", last):
+            b = g.get("b"); sp = re.search(r"spends (\d+)% of the new amount", b["q"]) if b else None; tgt = re.search(r"at least £(\d+)", last)
+            if sp and tgt:
+                n, P, up, s_, T = m[1], int(m[2]), int(m[3]), int(sp[1]), int(tgt[1]); new = F(P) * (100 + up) / 100; left = new * (100 - s_) / 100
+                import math; w = math.ceil(T / left); lab = re.match(r"([a-h]\) )", last)
+                q["q"] = f"{lines[0]}\n{lab[1] if lab else ''}{n} spends {s_}% of the new amount each week and saves the rest. How many weeks does it take to save at least £{T}?"
+                q["s"] = f"New pocket money: £{P} + {up}% = {m2(new)}. {n} spends {s_}%, so {100 - s_}% is left: {m2(left)} a week. After {w - 1} week{'s' if w - 1 != 1 else ''}: {m2(left * (w - 1))}, not enough. After {w} weeks: {m2(left * w)}. So {w} weeks."; L("weeks to save")
+        # bus fare parts b and c
+        m = re.match(r"A bus fare is £(\d+\.\d\d)\. The fare goes up by (\d+)%\.", lines[0])
+        if m and re.search(r"weekly pass costs", last):
+            pass  # c already gives the facts it needs
+    return O
+P = "/home/claude/pkg/app/source/"
+for path, var in ((P + "questions-cem.js", "window.CEM_Q = "), ("/home/claude/pkg/app/index.html", "const QUESTIONS = ")):
+    s = open(path, encoding="utf-8").read(); i = s.index(var) + len(var); O, e = dec.raw_decode(s, i)
+    run(O)
+    open(path, "w", encoding="utf-8").write(s[:i] + json.dumps(O, ensure_ascii=False) + s[e:])
+print(log)
