@@ -1,0 +1,148 @@
+# Owner's topic check (13 Dec CSV). Each fix goes to every question of the same kind.
+import json, re, math
+from fractions import Fraction as F
+dec = json.JSONDecoder(); log = {}
+def L(k): log[k] = log.get(k, 0) + 1
+def m2(x): return f"£{float(x):.2f}"
+def opts(q, o):
+    o = [x for i, x in enumerate(o) if x not in o[:i]]
+    if q.get("a") in o and len(o) >= 3: q["optOrder"] = o; q["wrong"] = [x for x in o if x != q["a"]]; q.pop("typed", None); return True
+LOCK = {"PT1", "PT2", "PT3", "PT4"}
+def coef(k, v): return v if k == 1 else f"{k}{v}"
+def run(O):
+    groups = {}
+    for q in O:
+        if isinstance(q, dict) and re.match(r".+[a-h]$", str(q.get("id", ""))): groups.setdefault(q["id"][:-1], {})[q["id"][-1]] = q
+    for q in O:
+        if not isinstance(q, dict) or "q" not in q or q.get("paper") in LOCK: continue
+        t = q["q"]; lines = t.split("\n"); last = lines[-1].strip(); body = re.sub(r"^[a-h]\) ", "", last); a = str(q.get("a", ""))
+        g = groups.get(str(q.get("id"))[:-1], {})
+        # times-table facts: the working uses the times table
+        m = re.fullmatch(r"(?:Work out |What is )?(\d+) (×|÷|multiplied by|divided by) (\d+)[.?]?(?: =)?", body)
+        if m:
+            x, op, y = int(m[1]), m[2], int(m[3])
+            if op in ("×", "multiplied by") and x <= 12 and y <= 12: q["s"] = f"Use your {y} times table: {x} × {y} = {x * y}."; q["hint"] = f"Use your {y} times table."; L("times-table working")
+            if op in ("÷", "divided by") and y <= 12 and x % y == 0 and x // y <= 12: q["s"] = f"Use your {y} times table: {x // y} × {y} = {x}, so {x} ÷ {y} = {x // y}."; q["hint"] = f"Use your {y} times table."; L("times-table working")
+            if q.get("t") == "Times table facts" and re.match(r"What is", body): q["typed"] = True; q.pop("optOrder", None); q.pop("wrong", None); L("times tables typed")
+        # bigger × and ÷: the column method
+        m = re.fullmatch(r"(?:Work out )?(\d+) ([×÷]) (\d+)\.?(?: =)?", body)
+        if m and q.get("skill") == "md" and (int(m[1]) > 12 and int(m[3]) > 1) and not (m[2] == "÷" and int(m[1]) <= 144 and int(m[3]) <= 12): q["hint"] = "Use the column method." if m[2] == "×" else "Use short division."; L("md column hint")
+        # 4-digit add and take away
+        m = re.fullmatch(r"(?:Work out )?(\d{3,}) ([+−]) (\d{3,})\.?(?: =)?", body)
+        if m and q.get("skill") == "as": q["hint"] = "Use the column method: line up the digits and start from the ones." if m[2] == "−" else "Use the column method: line up the digits and start from the ones."; L("as column hint")
+        # order of operations
+        if re.fullmatch(r"(?:Work out )?\d+ [+−×÷] \d+ [+−×÷] \d+(?: [+−×÷] \d+)?\.?(?: =)?", body) and re.search(r"[×÷]", body) and re.search(r"[+−]", body):
+            q["hint"] = "Multiply or divide first, then work from left to right."; L("order of operations")
+        # percent of an amount: the number in the hint
+        m = re.fullmatch(r"Find (\d+)% of (£?)(\d+)\.", body)
+        if m: q["hint"] = f"Find 10% first by dividing {m[2]}{m[3]} by 10."; L("percent hint")
+        # simplest form
+        if re.search(r"Write \d+/\d+ in its simplest form", body): q["hint"] = "Think: can the top and bottom numbers both be divided by the same number?"; L("simplest form")
+        # mixed to improper: the hint goes the right way
+        m = re.search(r"Write (\d+) (\d+)/(\d+) as an improper fraction", body)
+        if m: q["hint"] = f"Multiply the whole number by the bottom number, then add the top number: {m[1]} × {m[3]} + {m[2]}."; L("improper hint")
+        # choose the fraction equal to a/b
+        m = re.match(r"(Choose the fraction equal to (\d+)/(\d+)\.)\s{3,}(.+)$", last)
+        if m:
+            A, B = int(m[2]), int(m[3]); mm = re.match(r"(\d+)/(\d+)$", a)
+            if mm:
+                k = int(mm[2]) // B
+                if k > 1 and int(mm[1]) == k * A:
+                    o = [a, f"{A}/{k * B}", f"{B}/{k * B}" if B != k * A else f"{A + 1}/{k * B}", f"{k * A - A}/{k * B}" if k * A - A != A else f"{k * A + A}/{k * B}"]
+                    o = [x for i, x in enumerate(o) if x not in o[:i]]
+                    if len(o) == 4 and F(o[2]) != F(a) and F(o[3]) != F(a):
+                        lines[-1] = m[1] + "     " + "     ".join(o); q["q"] = "\n".join(lines); opts(q, o); L("equal fraction options")
+        # whole × fraction and mixed × whole
+        m = re.search(r"(?<![\d/ ])(\d+) × (\d+)/(\d+) = ___", body)
+        if m and q.get("skill") == "fmd":
+            w, n, d = map(int, m.groups()); r = F(w * n, d)
+            q["s"] = f"{w} × {n}/{d} = {w}/1 × {n}/{d} = ({w} × {n})/(1 × {d}) = {w * n}/{d}" + (f" = {fmt(r)}." if fmt(r) != f"{w * n}/{d}" else "."); L("whole × fraction")
+        m = re.search(r"(\d+) (\d+)/(\d+) × (\d+)(?![\d/])", body)
+        if m and q.get("skill") == "fmd":
+            w, n, d, k = map(int, m.groups()); imp = w * d + n; r = F(imp * k, d)
+            if fmt(r) == a:
+                q["s"] = f"Change {w} {n}/{d} to an improper fraction: {w} × {d} + {n} = {imp}, so {w} {n}/{d} = {imp}/{d}. {imp}/{d} × {k}/1 = {imp * k}/{d}. {imp * k} ÷ {d} = {imp * k // d} remainder {imp * k % d}, so the answer is {a}."
+                q["hint"] = f"Change {w} {n}/{d} to an improper fraction first, then multiply."; L("mixed × whole")
+        # powers: options
+        m = re.search(r"(\d+)\^□ = (\d+)", body)
+        if m and a.isdigit() and not q.get("optOrder"):
+            p = int(a); opts(q, [a, str(p - 1), str(p + 1), str(p + 2)] if p > 2 else [a, str(p + 1), str(p + 2), str(p + 3)]); L("power options")
+        # choose the sign
+        if re.match(r"Choose the sign that goes in the gap", body): opts(q, ["<", ">", "="]); L("sign options")
+        # digit cards: largest − smallest
+        m = re.search(r"digit cards show ([\d, ]+)\. Each card is used once", t)
+        if m and re.search(r"largest number take away the smallest", body):
+            ds = sorted(m[1].replace(" ", "").split(",")); big = "".join(reversed(ds)); small = "".join(ds) if ds[0] != "0" else ds[1] + "0" + "".join(ds[2:])
+            if int(big) - int(small) == int(a):
+                q["s"] = f"The largest number is {big} (biggest digit first). The smallest number is {small} (smallest digit first). {big} − {small} = {a}."
+                q["hint"] = "Find the largest and the smallest numbers first."; L("cards largest − smallest")
+        # pool and path
+        m = re.search(r"pool is (\d+) m long and (\d+) m wide\. A path (\d+) m wide goes all the way round it", t)
+        if m and re.search(r"total area of the pool and the path", body):
+            Lg, W, P = map(int, m.groups()); L2, W2 = Lg + 2 * P, W + 2 * P
+            q["s"] = f"The path adds {P} m on both sides. Length: {Lg} + {P} + {P} = {L2} m. Width: {W} + {P} + {P} = {W2} m. Area: {L2} × {W2} = {L2 * W2} m²."
+            q["hint"] = "The path goes on both sides, so add its width twice to the length and to the width."; L("pool and path")
+        m = re.search(r"pool is (\d+) m long and (\d+) m wide\. A path (\d+) m wide goes all the way round it", t)
+        if m and re.search(r"area of the path\?", body):
+            Lg, W, P = map(int, m.groups()); L2, W2 = Lg + 2 * P, W + 2 * P
+            q["s"] = f"Pool and path: ({Lg} + {P} + {P}) × ({W} + {P} + {P}) = {L2} × {W2} = {L2 * W2} m². Pool: {Lg} × {W} = {Lg * W} m². Path: {L2 * W2} − {Lg * W} = {L2 * W2 - Lg * W} m²."; L("pool and path")
+        # school trip money
+        m = re.search(r"raised £(\d+) for a trip\. The coach cost £(\d+) and tickets cost £(\d+)", t)
+        if m:
+            T, C, K = map(int, m.groups())
+            if re.search(r"altogether", body) and a == m2(C + K):
+                v = C + K; opts(q, [m2(v), m2(v + 100), m2(v + 10), m2(v + 110)]); L("trip options")
+            if re.search(r"money was left", body) and a == m2(T - C - K):
+                v = str(T - C - K)
+                o = [a] + ([m2(int(v[2] + v[0] + v[1])), m2(int(v[0] + v[2] + v[1])), m2(int(v[1] + v[0] + v[2]))] if len(v) == 3 and len(set(v)) == 3 and "0" not in v[:2] else [m2(int(v) + 100), m2(int(v) + 10), m2(int(v) - 10)])
+                opts(q, o); q["hint"] = f"Take the cost of the coach and tickets from £{T}. Use the column method if needed."; L("trip options")
+        # weeks to save
+        m = re.match(r"(\w+) gets £(\d+) pocket money a week\. On a birthday it goes up by (\d+)%\.", lines[0])
+        if m and re.search(r"How many weeks does it take to save", body): q["hint"] = f"How many pounds does {m[1]} save each week now?"; L("weeks hint")
+        # pay up then down
+        m = re.match(r"(\w+) earns £(\d+) a week from a paper round\.", lines[0])
+        if m and re.search(r"than the £\d+ at the start", body):
+            up = re.search(r"goes up by (\d+)%", body)
+            if up:
+                q["hint"] = f"Find {up[1]}% of £{m[2]} first."
+                d = F(a.replace("£", "")); opts(q, [a, m2(d + 1), m2(d + F(3, 2)), m2(d + F(5, 2))]); L("pay hint and options")
+        m = re.match(r"(\w+) earns £(\d+) a week from a paper round\.", lines[0])
+        if m and re.search(r"The pay goes up by (\d+)%\. What is the new weekly pay", body): q["hint"] = f"Find {re.search(r'up by (\d+)%', body)[1]}% of £{m[2]} first."; L("pay hint and options")
+        # people grow then fall
+        m = re.match(r"An? (\w+) has (\d+) people\.", lines[0])
+        if m:
+            gr = re.search(r"grows by (\d+)%", body)
+            if gr: q["hint"] = f"Find {gr[1]}% of {m[2]} first."; L("people hint")
+        # two tests
+        m = re.match(r"(\w+) took two maths tests, each marked out of (\d+)\.", lines[0])
+        if m and re.search(r"How many more marks did", body):
+            p1 = re.search(r"scored (\d+)% in the first test", body)
+            if p1: q["hint"] = f"Find {p1[1]}% of {m[2]} and compare it with the second test."; L("tests hint")
+        # equations, one line at a time
+        if lines[0].startswith("Solve this equation"):
+            e = body; v = None; out = None
+            m = re.fullmatch(r"([a-z]) \+ (\d+) = (\d+)", e)
+            if m: v, c, d = m[1], int(m[2]), int(m[3]); out = [f"{v} + {c} = {d}   | − {c} on both sides", f"{v} = {d - c}"]
+            m = re.fullmatch(r"(\d+)([a-z]) ([+−]) (\d+) = (\d+)", e)
+            if m:
+                k, v, op, c, d = int(m[1]), m[2], m[3], int(m[4]), int(m[5]); r = d - c if op == "+" else d + c
+                out = [f"{k}{v} {op} {c} = {d}   | {'−' if op == '+' else '+'} {c} on both sides", f"{k}{v} = {r}   | ÷ {k} on both sides", f"{v} = {r // k}"]
+            m = re.fullmatch(r"(\d+)([a-z]) ([+−]) (\d+) = (\d+)([a-z]) ([+−]) (\d+)", e)
+            if m:
+                k1, v, o1, c1, k2, _, o2, c2 = int(m[1]), m[2], m[3], int(m[4]), int(m[5]), m[6], m[7], int(m[8]); c1s = c1 if o1 == "+" else -c1; c2s = c2 if o2 == "+" else -c2
+                k = k1 - k2; r = c2s - c1s
+                if k > 0 and r % k == 0:
+                    mid = f"{coef(k, v)} {o1} {c1} = {c2s}" if o2 == "+" else f"{coef(k, v)} {o1} {c1} = {-c2}"
+                    out = [f"{e}   | − {coef(k2, v)} on both sides", f"{coef(k, v)} {o1} {c1} = " + (f"{c2}" if o2 == "+" else f"−{c2}") + f"   | {'−' if o1 == '+' else '+'} {c1} on both sides", f"{coef(k, v)} = {r}" + (f"   | ÷ {k} on both sides" if k != 1 else ""), f"{v} = {r // k}"]
+                    if out[-1].split("= ")[1] != a: out = None
+            if out and out[-1].split("= ")[1] == a: q["s"] = ". ".join(out) + "."; q["hint"] = "Do the same to both sides, one step at a time."; L("equation steps")
+    return O
+def fmt(x):
+    x = F(x); w, r = divmod(x.numerator, x.denominator)
+    return ((f"{w} " if w else "") + f"{r}/{x.denominator}") if r else str(w)
+P = "/home/claude/pkg/app/source/"
+for path, var in ((P + "questions-cem.js", "window.CEM_Q = "), ("/home/claude/pkg/app/index.html", "const QUESTIONS = ")):
+    s = open(path, encoding="utf-8").read(); i = s.index(var) + len(var); O, e = dec.raw_decode(s, i)
+    run(O)
+    open(path, "w", encoding="utf-8").write(s[:i] + json.dumps(O, ensure_ascii=False) + s[e:])
+print(log)

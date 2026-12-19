@@ -1410,7 +1410,7 @@ function buildQuestion(q) {   /* every option once only (owner, 1 Dec) */
     r.options.forEach(o => { const k = String(o).replace(/\s+/g, " ").trim(); const n = norm(k); if (!seen.has(k) && !seen.has("n:" + n)) { seen.add(k); seen.add("n:" + n); out.push(o); } });
     for (let k = 0; k < 8 && out.length < r.options.length; k++) numberDistractors(q.a, 6).forEach(w => { if (out.length < r.options.length && !seen.has("n:" + norm(w))) { seen.add("n:" + norm(w)); out.splice(Math.floor(Math.random() * (out.length + 1)), 0, w); } });
     r.options = out;
-    if (!r.listed) {   /* four options whenever the child chooses (owner, 1 Dec) */
+    if (!r.listed && !(q.optOrder && q.optOrder.length < 4)) {   /* four options whenever the child chooses (owner, 1 Dec); 13 Dec: < > = stays three */
       for (let k = 0; k < 10 && r.options.length < 4; k++) numberDistractors(q.a, 6).forEach(w => { if (r.options.length < 4 && !r.options.some(o => norm(o) === norm(w))) r.options.splice(Math.floor(Math.random() * (r.options.length + 1)), 0, w); });
       if (r.options.length > 4) { const right = r.options.find(o => o === q.a), rest = r.options.filter(o => o !== q.a).slice(0, 3); r.options = right ? shuffle([right, ...rest]) : r.options.slice(0, 4); }
     }
@@ -1467,6 +1467,8 @@ function columnMethod(qt, ans = "") {
     const w = line.match(/^(?:Use (?:column multiplication|short division|the column method) to work out |Work out )?(\d+) ([×÷]) (\d+)(?:\.| = ?|\. .*)?$/) || line.match(/^(Multiply|Divide) (\d+) by (\d+)\b/);
     if (w && /^(Multiply|Divide)$/.test(w[1])) line = `${w[2]} ${w[1] === "Multiply" ? "×" : "÷"} ${w[3]}`; else if (w) line = `${w[1]} ${w[2]} ${w[3]}`;
   }
+  { const tt = line.match(/^(\d+) ([×÷]) (\d+)$/);   /* 13 Dec (owner): a times-table fact is worked out from the times table, not in columns */
+    if (tt && (tt[2] === "×" ? +tt[1] <= 12 && +tt[3] <= 12 : +tt[3] <= 12 && +tt[1] % +tt[3] === 0 && +tt[1] / +tt[3] <= 12)) return null; }
   let m = line.match(/^(\d+(?:\.\d+)?) ([+−]) (\d+(?:\.\d+)?)$/);
   if (m) {
     const [A, op, B] = [m[1], m[2], m[3]], dp = Math.max(...[A, B].map(x => (x.split(".")[1] || "").length));
@@ -1590,6 +1592,10 @@ function workHTML(q) {
     if (new Set(ops).size > 1 || (ops[0] === "−" && nums.length > 2)) return "";
     const res = m[2], w = Math.max(res.length, ...nums.map(x => x.length)) + 1;
     const val = ops[0] === "+" ? nums.reduce((s, x) => s + +x, 0) : +nums[0] - +nums[1]; if (val !== +res) return "";
+    { /* 13 Dec (owner): no columns for an easy sum like 480 + 16 or 4140 − 4000: only when something carries or is exchanged */
+      const dg = (x, k) => +(x[x.length - 1 - k] || 0), L = Math.max(...nums.map(x => x.length)); let hard = false;
+      for (let k = 0; k < L; k++) { if (ops[0] === "+" ? nums.reduce((t, x) => t + dg(x, k), 0) >= 10 : dg(nums[0], k) < dg(nums[1], k)) hard = true; }
+      if (!hard) return ""; }
     const row = (v, lead = "", cls = "") => `<div class="cmrow ${cls}"><b>${lead}</b>${(Array.isArray(v) ? v : String(v).padStart(w, " ").split("")).map(d => `<span>${d === " " ? "" : d}</span>`).join("")}</div>`;
     let carry = Array(w).fill("");
     if (ops[0] === "+") { let c = 0; for (let k = 0; k < w - 1; k++) { const col = nums.reduce((s, x) => s + (+(x[x.length - 1 - k] || 0)), c); c = Math.floor(col / 10); if (c && k < w - 2) carry[w - 2 - k] = String(c); } }
@@ -3674,7 +3680,12 @@ function hintForBase(q) {
     if (/halves|thirds|quarters|fifths|sixths|eighths|tenths/.test(flat) && /how many|in quarters/i.test(flat)) return say("", "Each whole has as many parts as the bottom number. Count the parts in the wholes, then add the extra parts.");
     if (q.t === "Fraction of an amount" || (q.t === "Word problems" && /\d+\/\d+ of/.test(flat))) return say("", "Find one part first: divide by the bottom number. Then multiply by the top number.");
     if (q.t === "Missing number in equivalent fractions") return say("", "Whatever you multiply the bottom number by, multiply the top number by the same.");
-    if (q.t === "Comparing fractions" || q.t === "Ordering fractions") return say("", "Same bottom numbers: compare the top numbers. Same top numbers: the smaller bottom number gives the bigger fraction.");
+    if (q.t === "Comparing fractions" || q.t === "Ordering fractions") {   /* 13 Dec (owner): only the rule that fits */
+      const fs = [...flat.matchAll(/(\d+)\/(\d+)/g)];
+      if (fs.length >= 2 && fs.every(f => f[2] === fs[0][2])) return say("", "The bottom numbers are the same, so compare the top numbers.");
+      if (fs.length >= 2 && fs.every(f => f[1] === fs[0][1])) return say("", "The top numbers are the same: the smaller bottom number gives the bigger fraction.");
+      return say("", "Make the bottom numbers the same, then compare the top numbers.");
+    }
     if (q.t === "Fraction sequences") return say("", "Look at how the top number changes each time. The bottom number stays the same.");
     if (q.t === "Simplest form") return say("", "Find a number that divides into both the top and the bottom. Divide both by it, and keep going until you can't.");
   }
