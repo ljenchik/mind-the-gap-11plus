@@ -1,0 +1,61 @@
+# 21 Dec: an independent check of the answers. Every calculation written in a "How to work it out" (for example "4 × £12.00 + £6.00 = £54.00",
+# "1/4 + 7/12 = 5/6") is worked out again here with exact fractions, and the final answer must appear in the working.
+import json, re, sys, collections
+from fractions import Fraction as F
+dec = json.JSONDecoder(); P = "/home/claude/pkg/app/"
+def load(path, var):
+    s = open(path, encoding="utf-8").read(); i = s.index(var) + len(var); return dec.raw_decode(s, i)[0]
+Q = load(P + "index.html", "const QUESTIONS = "); C = load(P + "source/questions-cem.js", "window.CEM_Q = "); T = load(P + "source/papers-retake.js", "window.CEM_TWIN = ")
+rep = set(json.loads(re.search(r"window.CEM_REPLACE = (\[.*?\]);", open(P + "source/questions-cem.js", encoding="utf-8").read(), re.S)[1]))
+ALL = [q for q in Q if q.get("paper") not in rep] + C + [x for v in T.values() for x in v if isinstance(x, dict) and "q" in x]
+UNIT = r"(?:cm²|m²|mm²|km²|cm³|°C|°|%|p\b|cm\b|mm\b|km\b|m\b|kg\b|g\b|ml\b|litres?\b|l\b|hours?\b|minutes?\b|seconds?\b|days?\b|weeks?\b|years?\b|marks?\b|sticks?\b|dots?\b|tiles?\b|cubes?\b|legs\b|wheels\b|parts?\b|miles?\b|pages?\b)"
+TOK = re.compile(r"\s*(?:(\d+) (\d+)/(\d+)|(\d+)/(\d+)|(\d+\.\d+|\d+)|([+\-*/()]))")
+def conv(side):
+    s = side.strip().strip(".,;:").strip()
+    if not re.search(r"\d", s) or re.search(r"\d:\d\d|[²³⁴⁵⁶⁷⁸⁹]|\^|□|\?|___|\bbox\b", s): return None
+    if "£" in s and re.search(r"\dp\b", s): return None                      # pounds and pence mixed
+    s = s.replace("£", "").replace("$", ""); s = re.sub(r"(?<=\d) ?" + UNIT, "", s); s = s.replace("−", "-").replace("×", "*").replace("÷", " / ")
+    out = []; pos = 0; s = s.strip()
+    while pos < len(s):
+        m = TOK.match(s, pos)
+        if not m: return None
+        if m[1]: out.append(f"(F({m[1]})+F({m[2]},{m[3]}))")
+        elif m[4]: out.append(f"F({m[4]},{m[5]})")
+        elif m[6]: out.append(f'F("{m[6]}")')
+        else: out.append(m[7])
+        pos = m.end()
+    try: return F(eval(" ".join(out), {"F": F}))
+    except Exception: return None
+def units(side): return frozenset(re.findall(r"£|\dp\b|%|°|cm²|m²|\bkm\b|\bcm\b|\bmm\b|\bkg\b|\bml\b|litres?", side)) - {""}
+def hasop(side): return bool(re.search(r"\d\s*(?:" + UNIT + r")?\s*[+−×÷]\s*[£(\d]|\)\s*[+−×÷]", side))
+checked = 0; bad = []; noans = []
+for q in ALL:
+    s = str(q.get("s") or "")
+    for sent in re.split(r"(?<=[.:;])\s+|\n", s):
+        if sent.count("=") == 0: continue
+        sides = [x for x in re.split(r"\s=\s|=", sent)]
+        # trim words before the first number/bracket of the first side and after the last number of the last side
+        for a, b in zip(sides, sides[1:]):
+            if re.search(r"remainder|\br \d", b) or re.search(r"remainder|\br \d", a): continue
+            m = re.search(r"((?:[£(−]|\d)[\d\s./£()+−×÷%°²a-zA-Z]*)$", a); a2 = a
+            # keep the longest tail of the left side that is a pure calculation
+            tail = re.search(r"(?:(?<=\s)|^)((?:[£(−]*\d[\d./]*(?: \d+/\d+)?\)*\s*(?:" + UNIT + r")?\s*[+−×÷]\s*)+[£(−]*\d[\d./]*(?: \d+/\d+)?\)*\s*(?:" + UNIT + r")?)\s*$", a)
+            if tail:
+                a2 = tail[1]
+                if re.search(r"[+−×÷]\s*$", a[:tail.start(1)]): continue          # the sum starts earlier, with a word or a letter
+            b2 = re.match(r"\s*([£(−]*\d[\d./]*(?: \d+/\d+)?\)*\s*(?:" + UNIT + r")?(?:\s*[+−×÷]\s*[£(−]*\d[\d./]*(?: \d+/\d+)?\)*\s*(?:" + UNIT + r")?)*)", b)
+            if not b2: continue
+            rest = b[b2.end():]
+            if re.match(r"\s*[+−×÷]", rest): continue                               # the right side carries on with something we cannot read
+            b2 = b2[1]
+            if not (hasop(a2) or hasop(b2)) or not tail and not hasop(b2): continue
+            if not tail: a2 = a.strip()
+            ua, ub = units(a2), units(b2)
+            if ua and ub and ua != ub: continue
+            x, y = conv(a2), conv(b2)
+            if x is None or y is None: continue
+            checked += 1
+            if x != y: bad.append((q.get("id"), sent[:150], str(x), str(y)))
+print("questions", len(ALL), "calculations checked", checked, "wrong", len(bad))
+for b_ in bad[: int(sys.argv[1]) if len(sys.argv) > 1 else 40]: print(b_)
+c = collections.Counter(re.sub(r"\d+", "#", b_[0]) for b_ in bad); print(c.most_common(12))

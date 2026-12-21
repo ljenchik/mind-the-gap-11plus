@@ -1,0 +1,15 @@
+# 21 Dec: a mixed-number option is in its lowest terms and has a bottom number like the answer's (the 13 Dec rule), also after the top-up
+import sys
+FILES = ["/home/claude/pkg/app/index.html", "/home/claude/pkg/source/app-template.html.txt"]
+R = [
+('''      if (wf && fm[1] && wf[1] && Math.abs(+wf[1] - +fm[1]) > 2) return false;''',
+ '''      if (wf && fm[1] && wf[1] && Math.abs(+wf[1] - +fm[1]) > 2) return false;
+      if (wf && fm[1] && wf[1]) { const g = (p, r) => r ? g(r, p % r) : p; if (g(+fm[2], +fm[3]) === 1 && (g(+wf[2], +wf[3]) !== 1 || +wf[3] > Math.max(12, +fm[3] + 2) || wf[3].length !== fm[3].length)) return false; }'''),
+]
+for path in FILES:
+    s = open(path, encoding="utf-8").read()
+    for old, new in R:
+        if s.count(old) != 1: sys.exit(f"{path}: found {s.count(old)}: {old[:60]!r}")
+        s = s.replace(old, new)
+    open(path, "w", encoding="utf-8").write(s)
+    print("patched", path)

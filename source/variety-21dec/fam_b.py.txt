@@ -1,0 +1,289 @@
+from core import *
+
+# ---------------- Q8: ratio and proportion ----------------
+def recipe(r, v, n):
+    dish, unit, base = v.choice([("flapjacks", "flapjacks", 12), ("pancakes", "pancakes", 8), ("muffins", "muffins", 6), ("biscuits", "biscuits", 20), ("soup", "people", 4), ("curry", "people", 6)])
+    ings = v.sample([("Oats", "g"), ("Flour", "g"), ("Butter", "g"), ("Sugar", "g"), ("Milk", "ml"), ("Honey", "g")] if unit != "people" else [("Rice", "g"), ("Stock", "ml"), ("Lentils", "g"), ("Tomatoes", "g"), ("Carrots", "g"), ("Coconut milk", "ml")], 3)
+    amt = [base * r.choice([10, 15, 20, 25, 30, 40]) for _ in ings]
+    while len(set(amt)) < 3: amt = [base * r.choice([10, 15, 20, 25, 30, 40, 50]) for _ in ings]
+    head = f"This recipe makes {base} {unit}." if unit != "people" else f"This recipe makes {dish} for {base} people."
+    stem = head + "\nIngredient | Amount\n" + "\n".join(f"{i} | {a} {u}" for (i, u), a in zip(ings, amt))
+    k = r.choice([x for x in (base * 2 + base // 2, base * 3, base // 2, base * 5 // 2, base * 4) if x != base and x == int(x)]); per = amt[0] // base
+    lab = (lambda q_: f"{q_} {unit}" if unit != "people" else f"{q_} people")
+    a = part(f"How much {ings[0][0].lower()} is needed for {lab(k)}?", f"{per * k} {ings[0][1]}", f"For 1: {amt[0]} ÷ {base} = {per} {ings[0][1]}. For {k}: {per} × {k} = {per * k} {ings[0][1]}.", f"Find the amount for 1 first: divide by {base}.",
+             wr(per * k, [amt[0] * 2 if amt[0] * 2 != per * k else None, per * k + per * 2, per * k - per * 2 if k > 2 else None, amt[0] + per * 2], fmt=lambda x: f"{x} {ings[0][1]}", step=per, lo=per))
+    per1 = amt[1] // base; have = per1 * r.choice([base * 3, base * 5, base * 4 + base // 2]) if base % 2 == 0 else per1 * base * r.choice([3, 4, 5]); can = have // per1
+    b = part(f"How many {unit} can be {'made' if unit != 'people' else 'fed'} with {have} {ings[1][1]} of {ings[1][0].lower()}, if there is plenty of everything else?", can, f"Each one needs {amt[1]} ÷ {base} = {per1} {ings[1][1]}. {have} ÷ {per1} = {can}.", f"How much {ings[1][0].lower()} does 1 need?", wr(can, [have // amt[1], can + base, can - base // 2, can * 2], lo=1))
+    per2 = amt[2] // base; few = r.choice([x for x in (base // 2, base // 4 if base % 4 == 0 else 3, 3 * base // 4 if base % 4 == 0 else 5) if 1 < x < base])
+    c = part(f"How much {ings[2][0].lower()} is needed for {lab(few)}?", f"{per2 * few} {ings[2][1]}", f"For 1: {amt[2]} ÷ {base} = {per2} {ings[2][1]}. For {few}: {per2} × {few} = {per2 * few} {ings[2][1]}.", f"Divide by {base} to find the amount for 1.", wr(per2 * few, [per2, per2 * few + per2, per2 * few * 2 if per2 * few * 2 != amt[2] else None, amt[2] // 2 if amt[2] // 2 != per2 * few else None, per2 * few - per2], fmt=lambda x: f"{x} {ings[2][1]}", step=per2, lo=per2))
+    return Q("rates", stem, [a, b, c][:n], fam="recipe")
+
+def paint(r, v, n):
+    (c1, c2, mix), (p, q) = v.choice([("blue", "yellow", "Green paint"), ("red", "white", "Pink paint"), ("red", "yellow", "Orange paint"), ("black", "white", "Grey paint")]), r.choice([(2, 3), (1, 4), (3, 5), (2, 5), (3, 4), (1, 3)])
+    one = r.choice([2, 3, 4, 5, 6]); tot = (p + q) * one
+    pic = f"bars {c1.capitalize()}:{p}:;{c2.capitalize()}:{q}:|{tot}_litres_altogether"
+    a = part(f"How many litres of {c1} paint are in {tot} litres of the mixture?", f"{p * one} litres", f"There are {p} + {q} = {p + q} equal parts. One part is {tot} ÷ {p + q} = {one} litres. {c1.capitalize()}: {p} × {one} = {p * one} litres.", "How many equal parts are there altogether? Find one part first.",
+             wr(p * one, [q * one, tot // p if tot % p == 0 else None, one, tot - p], fmt=lambda x: f"{x} litres", lo=1), pic=pic)
+    k = r.choice([4, 5, 6, 7, 8]); need = F(k * q, p) * p / p; k = k * p; need = k // p * q
+    b = part(f"How many litres of {c2} paint are needed to mix with {k} litres of {c1} paint?", f"{need} litres", f"{k} litres of {c1} is {p} parts, so one part is {k} ÷ {p} = {k // p} litres. {c2.capitalize()}: {q} × {k // p} = {need} litres.", f"The {k} litres are {p} parts. Find one part.",
+             wr(need, [k + (q - p), k * q, k // p, need + q], fmt=lambda x: f"{x} litres", lo=1))
+    c = part(f"What fraction of the mixture is {c2} paint?", frac(F(q, p + q)), f"{q} of the {p + q} equal parts are {c2}, so the fraction is {frac(F(q, p + q))}.", "Count all the parts. How many of them are this colour?", opts=sorted({frac(F(q, p + q)), frac(F(p, p + q)), f"{q}/{p}" if p > 1 else f"1/{q}", f"{p}/{q}"}, key=lambda s: (len(s), s)))
+    return Q("ratio", f"{mix} is made by mixing {c1} and {c2} paint in the ratio {p} : {q}.", [a, b, c][:n], pic=pic, fam="paint")
+
+def sharediff(r, v, n):
+    A, B = nm(r, 2); p, q = r.choice([(5, 3), (7, 4), (3, 1), (5, 2), (7, 5), (4, 1), (8, 5)]); one = r.choice([3, 4, 5, 6, 8, 12]); d = (p - q) * one
+    thing, cur = v.choice([("some prize money", True), ("a bag of marbles", False), ("some stickers", False), ("some pocket money", True)])
+    f_ = (lambda x: money(x)) if cur else str; dtxt = f"£{d}" if cur else str(d)
+    pic = f"bars {A}:{p}:;{B}:{q}:|{A}_gets_{dtxt}_more"
+    a = part(f"How {'much' if cur else 'many'} does {B} get?", f_(q * one), f"{A} has {p} parts and {B} has {q} parts, so the difference is {p - q} parts. {p - q} parts = {dtxt}, so one part is {d} ÷ {p - q} = {one}. {B}: {q} × {one} = {f_(q * one)}.", f"The extra {dtxt} is the difference between the two shares. How many parts is that?",
+             wr(q * one, [p * one, d * q, one, d + q], fmt=f_, lo=1), pic=pic)
+    b = part(f"How {'much' if cur else 'many'} do they share altogether?", f_((p + q) * one), f"One part is {one}. There are {p} + {q} = {p + q} parts. {p + q} × {one} = {f_((p + q) * one)}.", "Find one part, then multiply by the total number of parts.", wr((p + q) * one, [d * (p + q), p * one, (p + q) * one + d, (p + q) * one - one], fmt=f_, lo=1))
+    return Q("ratio", f"{A} and {B} share {thing} in the ratio {p} : {q}. {A} gets {dtxt} more than {B}.", [a, b][:n], pic=pic, fam="sharediff")
+
+def scalemodel(r, v, n):
+    thing, lo, hi = v.choice([("car", 36, 48), ("bus", 90, 120), ("boat", 60, 150), ("plane", 240, 360)]); s = r.choice([20, 25, 40, 50])
+    real_m = F(r.randrange(lo, hi + 1, 2), 10)
+    while (real_m * 100 / s * 10).denominator != 1: real_m += F(1, 5)
+    model = real_m * 100 / s
+    a = part(f"The real {thing} is {dec(real_m)} m long. How long is the model, in centimetres?", f"{dec(model)} cm", f"{dec(real_m)} m = {dec(real_m * 100)} cm. {dec(real_m * 100)} ÷ {s} = {dec(model)}.", f"Change to centimetres, then divide by {s}.", wr(model, [real_m * s if real_m * s < 1000 else None, model * 10, model + 2, real_m * 100 / (s * 2)], fmt=lambda x: f"{dec(x)} cm", step=F(1, 2), lo=F(1, 2)))
+    mw = F(r.choice([6, 7, 8, 9, 12, 14, 15]), 1) if s in (20, 25, 50) else F(r.choice([5, 6, 7, 8]), 1); rw = mw * s / 100
+    b = part(f"The model is {dec(mw)} cm wide. How wide is the real {thing}, in metres?", f"{dec(rw)} m", f"{dec(mw)} × {s} = {dec(mw * s)} cm. {dec(mw * s)} cm = {dec(rw)} m.", f"Multiply by {s}, then change centimetres to metres.", wr(rw, [mw * s, rw * 10, rw + F(1, 2), mw / s * 100 if (mw / s * 1000).denominator == 1 else None], fmt=lambda x: f"{dec(x)} m", step=F(1, 10), lo=F(1, 10)))
+    return Q("rates", f"A model {thing} is made to a scale of 1 : {s}. This means 1 cm on the model stands for {s} cm on the real {thing}.", [a, b][:n], fam="scalemodel")
+
+def squash(r, v, n):
+    w = r.choice([4, 5, 6, 9]); drink = v.choice(["Squash", "Cordial", "Fruit syrup"]); sq = r.choice([50, 150, 200, 250, 300])
+    a = part(f"How much water is needed for {sq} ml of {drink.lower()}?", f"{sq * w} ml", f"There is {w} times as much water as {drink.lower()}. {sq} × {w} = {sq * w}.", f"For every 1 part of {drink.lower()} there are {w} parts of water.", wr(sq * w, [sq + w, sq * (w + 1), sq * w - sq, sq * w + 100], fmt=lambda x: f"{x} ml", step=50, lo=50))
+    L = r.choice([1, 2, 3]) if (1000 % (w + 1) == 0) else (w + 1) * r.choice([1, 2]) / 10 * 5; totml = int(L * 1000) if 1000 % (w + 1) == 0 else None
+    if totml is None: totml = (w + 1) * r.choice([150, 200, 250, 300]); Ltxt = f"{totml} ml"
+    else: Ltxt = f"{L} litre{'s' if L > 1 else ''}"
+    b = part(f"How much {drink.lower()} is in {Ltxt} of the mixed drink?", f"{totml // (w + 1)} ml", (f"{Ltxt} = {totml} ml. " if "litre" in Ltxt else "") + f"There are 1 + {w} = {w + 1} equal parts. {totml} ÷ {w + 1} = {totml // (w + 1)}.", "Count the parts altogether: the squash part and the water parts.".replace("squash", drink.lower()),
+             wr(totml // (w + 1), [totml // w if totml % w == 0 else None, totml - totml // (w + 1), totml // (w + 1) + 50, totml // 10 if totml // 10 != totml // (w + 1) else None], fmt=lambda x: f"{x} ml", step=25, lo=25))
+    glass = r.choice([200, 250]); k = r.choice([6, 8, 10, 12]); need = F(glass * k, (w + 1))
+    while need.denominator != 1: k += 1; need = F(glass * k, (w + 1))
+    c = part(f"How much {drink.lower()} is needed to make {k} glasses of {glass} ml each?", f"{int(need)} ml", f"{k} × {glass} = {glass * k} ml of drink. One part is {glass * k} ÷ {w + 1} = {int(need)} ml of {drink.lower()}.", "Work out the total amount of drink first.", wr(int(need), [glass * k // w if glass * k % w == 0 else None, glass * k, int(need) + 100, int(need) // 2], fmt=lambda x: f"{x} ml", step=50, lo=50))
+    return Q("ratio", f"{drink} is mixed with water in the ratio 1 : {w}.", [a, b, c][:n], fam="squash")
+
+# ---------------- Q9: puzzles ----------------
+def balance(r, v, n):
+    x = r.randint(3, 12); L = r.choice([2, 3, 4]); R_ = 1; a_ = r.randint(1, 9); b_ = (L - R_) * x + a_
+    unit = v.choice(["kg", "g"]); thing = v.choice(["box", "tin", "parcel"])
+    pic = f"balance {','.join(['x'] * L + [str(a_)])}|{','.join(['x'] * R_ + [str(b_)])};{unit}"
+    a = part(f"What is the weight of one {thing}?", f"{x} {unit}", f"Take {plural(R_, thing, thing + ('es' if thing == 'box' else 's'))} off each side. Now {L - R_} {thing}{'es' if thing == 'box' else 's'} and {a_} balance {b_}. Take {a_} off each side: {L - R_} {thing}{'es' if thing == 'box' else 's'} weigh {b_ - a_}. {b_ - a_} ÷ {L - R_} = {x}.", f"Take the same things off both sides until the {thing}{'es' if thing == 'box' else 's'} are on one side only.",
+             wr(x, [(b_ - a_) // L if (b_ - a_) % L == 0 else None, b_ // L if b_ % L == 0 else None, x + 1, x - 1, b_ - a_], fmt=lambda t: f"{t} {unit}", lo=1), pic=pic)
+    k = r.choice([5, 6, 7, 8])
+    b = part(f"What is the total weight of everything on the left-hand side?", f"{L * x + a_} {unit}", f"One {thing} weighs {x} {unit}. {L} × {x} = {L * x}. {L * x} + {a_} = {L * x + a_}.", f"Use the weight of one {thing} from part a.", wr(L * x + a_, [L * x, R_ * x + b_ + a_, L * x + a_ + x, b_], fmt=lambda t: f"{t} {unit}", lo=1))
+    c = part(f"How much do {k} of these {thing}{'es' if thing == 'box' else 's'} weigh?", f"{k * x} {unit}", f"One {thing} weighs {x} {unit}. {k} × {x} = {k * x}.", f"Multiply the weight of one {thing} by {k}.", wr(k * x, [k * x + a_, k + x, (k + 1) * x, (k - 1) * x], fmt=lambda t: f"{t} {unit}", lo=1))
+    plur = thing + ("es" if thing == "box" else "s")
+    return Q("eq", f"The scales balance. Each {thing} marked ? weighs the same.", [a, b, c][:n], pic=pic, fam="balance")
+
+def wall(r, v, n):
+    a_, b_, c_ = r.randint(4, 19), r.randint(4, 19), r.randint(4, 19); m1, m2, top = a_ + b_, b_ + c_, a_ + 2 * b_ + c_
+    pic = f"pyramid ?;{m1},_;{a_},_,{c_}"
+    a = part("What number goes in the empty brick in the bottom row?", b_, f"The brick marked {m1} is the sum of the two bricks below it. {m1} − {a_} = {b_}.", f"The brick {m1} is the sum of the two bricks under it.", wr(b_, [m1 + a_, c_ - a_ if c_ > a_ else None, b_ + 1, b_ - 1], lo=1), pic=pic)
+    b = part("What number goes in the top brick, marked with a question mark?", top, f"The bottom row is {a_}, {b_}, {c_}. The middle row is {m1} and {b_} + {c_} = {m2}. The top brick is {m1} + {m2} = {top}.", "Fill in the bottom row first, then the middle row.", wr(top, [a_ + b_ + c_, m1 + c_, top + b_, top - 1]))
+    return Q("puz1", "In this number wall, each brick is the sum of the two bricks just below it.", [a, b][:n], pic=pic, fam="wall")
+
+def venn(r, v, n):
+    A, B, what = v.choice([("Play_football", "Play_tennis", "children in a club"), ("Have_a_cat", "Have_a_dog", "children in a class"), ("Like_apples", "Like_pears", "children in a class"), ("Speak_French", "Speak_Spanish", "pupils in a year group"), ("Can_swim", "Can_ride_a_bike", "children in a class")])
+    oa, both, ob, nei = r.randint(4, 12), r.randint(2, 8), r.randint(3, 11), r.randint(1, 6); tot = oa + both + ob + nei
+    pic = f"venn {A};{B};{oa};{both};{ob};{nei}"; la = A.replace("_", " "); la = la[0].lower() + la[1:]
+    a = part(f"How many {what.split(' in ')[0]} {la}?", oa + both, f"Count everyone inside the \"{A.replace('_', ' ')}\" circle, including the overlap: {oa} + {both} = {oa + both}.", "Include the number in the overlap: those children are in both circles.", wr(oa + both, [oa, both, oa + both + ob, tot]), pic=pic)
+    b = part(f"How many {what.split(' in ')[0]} are there altogether?", tot, f"Add all four numbers, including the one outside the circles: {oa} + {both} + {ob} + {nei} = {tot}.", "Do not forget the number outside the circles.", wr(tot, [oa + both + ob, tot + both, oa + ob + nei, tot - 1]))
+    c = part(f"How many {what.split(' in ')[0]} are in exactly one of the two circles?", oa + ob, f"Leave out the overlap and the number outside: {oa} + {ob} = {oa + ob}.", "Exactly one circle means not in the overlap.", wr(oa + ob, [oa + ob + both, both, oa + ob + nei, max(oa, ob)]))
+    return Q("chart", f"The Venn diagram shows information about the {what}.", [a, b, c][:n], pic=pic, fam="venn")
+
+def twoway(r, v, n):
+    rows = v.choice([("Boys", "Girls"), ("Year 5", "Year 6"), ("Adults", "Children")]); cols = v.choice([("Walk", "Bus"), ("Packed lunch", "School dinner"), ("Swimming", "Tennis"), ("Cinema", "Bowling")])
+    a11, a12, a21, a22 = r.randint(5, 16), r.randint(4, 14), r.randint(5, 15), r.randint(4, 16); r1, r2, c1, c2 = a11 + a12, a21 + a22, a11 + a21, a12 + a22; T = r1 + r2
+    stem = f"Some numbers are missing from this table.\n | {cols[0]} | {cols[1]} | Total\n{rows[0]} | {a11} | ? | {r1}\n{rows[1]} | ? | {a22} | {r2}\nTotal | ? | ? | {T}"
+    a = part(f"How many are in the box for {rows[0]} and {cols[1]}?", a12, f"The {rows[0]} row adds up to {r1}. {r1} − {a11} = {a12}.", f"Use the total at the end of the {rows[0]} row.", wr(a12, [r1 + a11, a22, a12 + 1, T - r1]))
+    b = part(f"How many are in the box for {rows[1]} and {cols[0]}?", a21, f"The {rows[1]} row adds up to {r2}. {r2} − {a22} = {a21}.", f"Use the total at the end of the {rows[1]} row.", wr(a21, [r2 + a22, a11, a21 + 1, a21 - 1], lo=1))
+    c = part(f"What is the total for the {cols[0]} column?", c1, f"{rows[1]} and {cols[0]}: {r2} − {a22} = {a21}. The {cols[0]} column is {a11} + {a21} = {c1}.", "Find the missing number in that column first.", wr(c1, [c2, a11 + a22, c1 + 1, T - c1 + 2]))
+    return Q("chart", stem, [a, b, c][:n], fam="twoway")
+
+def heights(r, v, n):
+    P = nm(r, 4); order = P[:]; r.shuffle(order)       # order[0] is the tallest (or oldest, fastest)
+    adj, opp, top, bot = v.choice([("taller", "shorter", "tallest", "shortest"), ("older", "younger", "oldest", "youngest"), ("faster", "slower", "fastest", "slowest")])
+    clues = [f"{order[0]} is {adj} than {order[1]}.", f"{order[2]} is {opp} than {order[1]}.", f"{order[3]} is {opp} than {order[2]}."]
+    cl = [clues[i] for i in v.sample(range(3), 3)]
+    a = part(f"Who is the {top}?", order[0], f"In order, {top} first: {', '.join(order)}. The {top} is {order[0]}.", "Write the four names in order, one clue at a time.", opts=sorted(P))
+    b = part(f"Who is the second {bot}?", order[2], f"In order, {top} first: {', '.join(order)}. The {bot} is {order[3]}, so the second {bot} is {order[2]}.", "Put all four in order first.", opts=sorted(P))
+    return Q("puz2", f"Four children compare themselves. {' '.join(cl)}", [a, b][:n], fam="heights")
+
+def legs(r, v, n):
+    (two, four, place) = v.choice([("hens", "sheep", "A farmer"), ("ducks", "goats", "A farmer"), ("bikes", "cars", "A car park"), ("stools with 3 legs", "chairs with 4 legs", "A café")])
+    if "stools" in two:
+        s3, c4 = r.randint(3, 9), r.randint(3, 9); N = s3 + c4; Lg = 3 * s3 + 4 * c4
+        a = part("How many chairs are there?", c4, f"If all {N} were stools there would be {N} × 3 = {3 * N} legs. There are {Lg} − {3 * N} = {Lg - 3 * N} more legs. Each chair has 1 more leg than a stool, so there are {c4} chairs.", "Pretend they are all stools. How many legs are missing?", wr(c4, [s3, c4 + 1, c4 - 1, Lg // 4], lo=1))
+        b = part("How many stools are there?", s3, f"There are {c4} chairs. {N} − {c4} = {s3} stools. Check: {s3} × 3 + {c4} × 4 = {Lg}.", "Use your answer to part a.", wr(s3, [c4, s3 + 1, s3 - 1, Lg // 3], lo=1))
+        return Q("puz2", f"A café has stools with 3 legs and chairs with 4 legs. There are {N} seats altogether and they have {Lg} legs in total.", [a, b][:n], fam="legs")
+    h, s = r.randint(4, 14), r.randint(3, 12); N = h + s; Lg = 2 * h + 4 * s; w = "wheels" if two == "bikes" else "legs"
+    have = "has" if place != "A car park" else "has"
+    a = part(f"How many {four} are there?", s, f"If all {N} were {two} there would be {N} × 2 = {2 * N} {w}. There are {Lg} − {2 * N} = {Lg - 2 * N} more {w}. Each of the {four} has 2 more {w}, so there are {Lg - 2 * N} ÷ 2 = {s} {four}.", f"Pretend they are all {two}. How many {w} are missing?", wr(s, [h, Lg // 4, s + 1, s - 1], lo=1))
+    b = part(f"How many {two} are there?", h, f"There are {s} {four}. {N} − {s} = {h} {two}. Check: {h} × 2 + {s} × 4 = {Lg}.", "Use your answer to part a.", wr(h, [s, h + 1, h - 1, Lg // 2 - N if Lg // 2 - N != h else None], lo=1))
+    return Q("puz2", f"{place} has {two} and {four}. There are {N} altogether and they have {Lg} {w} in total.", [a, b][:n], fam="legs")
+
+def fruit(r, v, n):
+    x, y, z = r.randint(4, 15), r.randint(2, 9), r.randint(3, 12)
+    while len({x, y, z}) < 3: x, y, z = r.randint(4, 15), r.randint(2, 9), r.randint(3, 12)
+    pic = f"fruit lemon+lemon+lemon={3 * x};lemon+banana+banana={x + 2 * y};banana+apple+apple={y + 2 * z}"
+    a = part("What is one lemon worth?", x, f"Three lemons make {3 * x}. {3 * x} ÷ 3 = {x}.", "Start with the line that has only one kind of fruit.", wr(x, [3 * x, x + 1, x - 1, x * 2], lo=1), pic=pic)
+    b = part("What is one banana worth?", y, f"A lemon is {x}. {x + 2 * y} − {x} = {2 * y}, and that is two bananas. {2 * y} ÷ 2 = {y}.", "Take the lemon away from the second line. What do two bananas make?", wr(y, [2 * y, x + 2 * y - x * 2 if x + 2 * y - 2 * x > 0 else None, y + 1, y - 1], lo=1))
+    c = part("What is one apple worth?", z, f"A banana is {y}. {y + 2 * z} − {y} = {2 * z}, and that is two apples. {2 * z} ÷ 2 = {z}.", "Use the banana from part b in the third line.", wr(z, [2 * z, y + 2 * z - 2 * y if z > y / 2 and y + 2 * z - 2 * y > 0 else None, z + 1, z - 1], lo=1))
+    return Q("puz1", "Each fruit stands for a whole number. The same fruit always stands for the same number.", [a, b, c][:n], pic=pic, fam="fruit")
+
+def magic(r, v, n):
+    base = [[2, 7, 6], [9, 5, 1], [4, 3, 8]]; k, add = r.choice([1, 2, 3]), r.randint(0, 9); g = [[k * x + add for x in row] for row in base]
+    for _ in range(r.randint(0, 3)): g = [list(x) for x in zip(*g[::-1])]
+    if r.random() < .5: g = [row[::-1] for row in g]
+    T = sum(g[0]); hide = [(0, 0), (1, 0), (2, 2)]; show = lambda i, j: "_" if (i, j) in hide else str(g[i][j])
+    pic = "magic " + ";".join(",".join(show(i, j) for j in range(3)) for i in range(3))
+    a = part("What does every row, column and diagonal add up to?", T, f"The middle column has all three numbers: {g[0][1]} + {g[1][1]} + {g[2][1]} = {T}.", "Find a row, column or diagonal with all three numbers.", wr(T, [T - 1, T + 3, g[0][1] + g[1][1], T + k]), pic=pic)
+    b = part("What number goes in the top left square?", g[0][0], f"The top row adds up to {T}. {T} − {g[0][1]} − {g[0][2]} = {g[0][0]}.", "Use the top row and the total from part a.", wr(g[0][0], [g[1][0], g[2][2], g[0][0] + 1, g[0][0] - 1], lo=0))
+    c = part("What number goes in the bottom right square?", g[2][2], f"The bottom row adds up to {T}. {T} − {g[2][0]} − {g[2][1]} = {g[2][2]}.", "Use the bottom row and the total from part a.", wr(g[2][2], [g[0][0], g[1][0], g[2][2] + 1, g[2][2] - 1], lo=0))
+    return Q("puz1", "This is a magic square. Every row, every column and both diagonals add up to the same total.", [a, b, c][:n], pic=pic, fam="magic")
+
+# ---------------- Q10 (and Q4): sequences and patterns ----------------
+def border(r, v, n):
+    k1 = r.choice([4, 5, 6]); k2 = r.choice([7, 8, 9, 10, 12]); k3 = r.choice([10, 11, 13, 15, 20]); dark = lambda k: 4 * k + 4
+    a = part(f"How many dark tiles are in pattern {k1}?", dark(k1), f"The dark tiles go up by 4 each time: 8, 12, 16 and so on. Pattern {k1} has 4 × {k1} + 4 = {dark(k1)} dark tiles.", "Count the dark tiles in patterns 1, 2 and 3. How much do they go up by each time?", wr(dark(k1), [4 * k1, (k1 + 2) ** 2, dark(k1) + 4, dark(k1) - 2]), pic="border 1,2,3")
+    b = part(f"How many light tiles are in pattern {k2}?", k2 * k2, f"The light tiles make a square: 1 × 1, 2 × 2, 3 × 3. Pattern {k2} has {k2} × {k2} = {k2 * k2} light tiles.", "The light tiles make a square.", wr(k2 * k2, [dark(k2), k2 * 2, (k2 + 2) ** 2, k2 * k2 + k2]))
+    c = part(f"Which pattern has {dark(k3)} dark tiles?", k3, f"Dark tiles = 4 × pattern number + 4. {dark(k3)} − 4 = {4 * k3}. {4 * k3} ÷ 4 = {k3}.", "Work backwards: take away 4, then divide by 4.", wr(k3, [k3 + 1, dark(k3) // 4, k3 - 1, k3 + 2]))
+    return Q("seq", "Square patterns are made from light tiles with a border of dark tiles. Here are the first three patterns.", [a, b, c][:n], pic="border 1,2,3", fam="border")
+
+def sticks(r, v, n):
+    shape, first, step, pic = v.choice([("squares", 4, 3, "pattern sq"), ("triangles", 3, 2, None), ("houses", 6, 5, None), ("hexagons", 6, 5, None)])
+    f_ = lambda k: first + step * (k - 1)
+    stem = f"Sticks are used to make a row of {shape}. {'Here are the first three patterns.' if pic else ''}\nNumber of {shape} | 1 | 2 | 3 | 4\nNumber of sticks | {f_(1)} | {f_(2)} | {f_(3)} | {f_(4)}".replace(". \n", ".\n")
+    k1 = r.choice([6, 7, 8]); k2 = r.choice([15, 20, 25, 30]); k3 = r.choice([12, 14, 18, 22, 26])
+    a = part(f"How many sticks are needed for {k1} {shape}?", f_(k1), f"Each new one adds {step} sticks. Carry on the table: {', '.join(str(f_(k)) for k in range(1, k1 + 1))}. {k1} {shape} need {f_(k1)} sticks.", "How many sticks does each new one add?", wr(f_(k1), [first * k1, f_(k1) + step, f_(k1) - step, f_(k1) + 1]), pic=pic)
+    b = part(f"How many sticks are needed for {k2} {shape}?", f_(k2), f"The first one uses {first} sticks and each of the other {k2 - 1} adds {step}. {first} + {k2 - 1} × {step} = {f_(k2)}.", f"The first one needs {first} sticks. How many more are added, and how many times?", wr(f_(k2), [first * k2, step * k2, f_(k2) + step, first + k2 * step]))
+    c = part(f"How many {shape} can be made in a row with exactly {f_(k3)} sticks?", k3, f"Take away the {first} sticks for the first one: {f_(k3)} − {first} = {f_(k3) - first}. {f_(k3) - first} ÷ {step} = {k3 - 1} more. {k3 - 1} + 1 = {k3}.", f"Take away the first {first} sticks, then divide by {step}.", wr(k3, [k3 - 1, f_(k3) // first, k3 + 1, f_(k3) // step if f_(k3) // step != k3 else None], lo=1))
+    return Q("seq", stem, [a, b, c][:n], pic=pic, fam="sticks")
+
+def seqmixed(r, v, n):
+    s0 = F(r.randint(2, 9), 10); d = F(r.choice([3, 4, 6, 7]), 10); t = [s0 + d * i for i in range(5)]
+    p1 = part(f"What is the next number in this sequence?  {', '.join(dec(x) for x in t[:4])}, ___", dec(t[4]), f"The numbers go up by {dec(d)} each time. {dec(t[3])} + {dec(d)} = {dec(t[4])}.", "Find the difference between two numbers that are next to each other.", wr(t[4], [t[3] + d / 10, t[4] + F(1, 10), t[4] - F(1, 10), t[3] + d * 10 if t[3] + d * 10 < 50 else None], fmt=dec, step=F(1, 10)))
+    st = F(r.randint(4, 7)) + F(r.choice([1, 2, 3]), 4); dq = F(3, 4) if st.denominator != 1 else F(1, 2); u = [st - dq * i for i in range(5)]
+    p2 = part(f"What is the next number in this sequence?  {', '.join(frac(x) for x in u[:4])}, ___", frac(u[4]), f"The numbers go down by {frac(dq)} each time. {frac(u[3])} − {frac(dq)} = {frac(u[4])}.", "How much smaller does each number get?", opts=sorted({frac(u[4]), frac(u[4] + F(1, 4)), frac(u[4] - F(1, 4)), frac(u[4] + F(1, 2))}, key=lambda s_: float(sum(F(x) for x in s_.split(" ")))))
+    n0 = r.randint(5, 12); dn = r.choice([3, 4, 5, 6]); w = [n0 - dn * i for i in range(5)]
+    while w[4] >= 0 or w[2] < 0: n0 = r.randint(5, 12); dn = r.choice([3, 4, 5, 6]); w = [n0 - dn * i for i in range(5)]
+    p3 = part(f"What is the next number in this sequence?  {', '.join(neg(x) for x in w[:4])}, ___", neg(w[4]), f"The numbers go down by {dn} each time. {neg(w[3])} − {dn} = {neg(w[4])}.", "Keep taking away the same amount. The numbers go below zero.", opts=[neg(x) for x in sorted({w[4], -w[4], w[4] + 1, w[4] - dn})])
+    return Q("seq", None, v.sample([p1, p2, p3], 3)[:n], fam="seqmixed")
+
+def growth(r, v, n):
+    kind = v.choice(["plant", "savings", "candle", "tank"])
+    if kind == "plant":
+        s0, d, unit = r.randint(8, 20), F(r.choice([15, 25, 35, 45]), 10), "cm"; k = r.choice([4, 6, 8]); lim = int(s0 + d * r.choice([9, 11, 13])) + 1
+        stem = f"A sunflower is {s0} cm tall. It grows {dec(d)} cm every week."; q1 = f"How tall is it after {k} weeks?"; q2 = f"After how many whole weeks is it first taller than {lim} cm?"
+    elif kind == "savings":
+        s0, d, unit = r.randint(12, 40), F(r.choice([350, 450, 650, 750]), 100), "£"; k = r.choice([4, 6, 8]); lim = int(s0 + d * r.choice([9, 11, 13])) + 1
+        who = nm(r); stem = f"{who} has £{s0} and saves another {money(d)} every week."; q1 = f"How much does {who} have after {k} weeks?"; q2 = f"After how many whole weeks does {who} first have more than £{lim}?"
+    elif kind == "candle":
+        s0, d, unit = r.randint(24, 36), -F(r.choice([15, 25]), 10), "cm"; k = r.choice([4, 6]); lim = int(s0 + d * r.choice([9, 11])) - 1
+        stem = f"A candle is {s0} cm tall. It burns down {dec(-d)} cm every hour."; q1 = f"How tall is it after {k} hours?"; q2 = f"After how many whole hours is it first shorter than {lim} cm?"
+    else:
+        s0, d, unit = r.choice([400, 500, 600]), -F(r.choice([35, 45, 55]), 1), "litres"; k = r.choice([4, 6]); lim = int(s0 + d * r.choice([7, 9])) - 5
+        stem = f"A tank holds {s0} litres of water. {int(-d)} litres drain out every minute."; q1 = f"How much water is left after {k} minutes?"; q2 = f"After how many whole minutes is there first less than {lim} litres left?"
+    fm = (lambda x: money(x)) if unit == "£" else (lambda x: f"{dec(x)} {unit}")
+    per = {"plant": "Week", "savings": "Week", "candle": "Hour", "tank": "Minute"}[kind]; cellv = (lambda x: dec(x, 2)) if unit == "£" else dec
+    stem += f"\n{per} | 0 | 1 | 2 | 3\n{'Amount (£)' if unit == '£' else 'Height (cm)' if unit == 'cm' else 'Water (litres)'} | " + " | ".join(cellv(s0 + d * i) for i in range(4))
+    v1 = s0 + d * k; sgn = "+" if d > 0 else "−"; ad = abs(d); shown = dec(ad) if unit != "£" else money(ad)
+    a = part(q1, fm(v1), f"{k} × {shown} = {dec(ad * k) if unit != '£' else money(ad * k)}. {s0} {sgn} {dec(ad * k) if unit != '£' else dec(ad * k, 2)} = {dec(v1) if unit != '£' else dec(v1, 2)}.", f"Multiply the change by {k} first.", wr(v1, [s0 + d, s0 + d * (k + 1), s0 + d * (k - 1), F(s0 * k) if s0 * k < 2000 else None], fmt=fm, step=ad, lo=0))
+    kk = 1
+    while (s0 + d * kk <= lim) if d > 0 else (s0 + d * kk >= lim): kk += 1
+    prev = s0 + d * (kk - 1); now = s0 + d * kk; f2 = (lambda x: money(x)) if unit == "£" else (lambda x: f"{dec(x)} {unit}")
+    b = part(q2, kk, f"After {kk - 1}: {f2(prev)}, which is not enough. After {kk}: {f2(now)}. So the answer is {kk}.", f"How far is it from {s0} to {lim}? How many steps of {shown} is that?", wr(kk, [kk - 1, kk + 1, kk + 2, kk - 2], lo=1))
+    return Q("seq", stem, [a, b][:n], fam="growth")
+
+def trinum(r, v, n):
+    kind = v.choice(["tri", "dotL"])
+    if kind == "tri":
+        T = lambda k: k * (k + 1) // 2; stem = "The triangular numbers start 1, 3, 6, 10, 15. Each time, the amount added goes up by 1."; k1 = r.choice([7, 8, 9]); k2 = r.choice([12, 15, 20])
+        a = part(f"What is the {ordn(k1)} triangular number?", T(k1), f"Carry on adding 6, 7, 8 and so on: {', '.join(str(T(k)) for k in range(1, k1 + 1))}. The {ordn(k1)} is {T(k1)}.", "The differences are 2, 3, 4, 5. Keep the pattern going.", wr(T(k1), [T(k1 - 1), T(k1 + 1), k1 * k1, T(k1) + 1]))
+        b = part(f"What is the difference between the {ordn(k2)} and the {ordn(k2 - 1)} triangular numbers?", k2, f"To get the 2nd you add 2, to get the 3rd you add 3, and so on. To get the {ordn(k2)} you add {k2}.", "Look at what is added each time: to get the 4th number you add 4.", wr(k2, [k2 - 1, k2 + 1, 2 * k2, 1]))
+        return Q("seq", stem, [a, b][:n], fam="trinum")
+    d = lambda k: 2 * k + 1; k1 = r.choice([6, 7, 9]); k2 = r.choice([20, 25, 40, 50]); k3 = r.choice([11, 14, 17, 23])
+    a = part(f"How many dots are in pattern {k1}?", d(k1), f"The patterns have 3, 5 and 7 dots, going up by 2 each time. Pattern {k1} has 2 × {k1} + 1 = {d(k1)} dots.", "Count the dots in each pattern. How many are added each time?", wr(d(k1), [3 * k1, 2 * k1, d(k1) + 2, d(k1) - 2]), pic="pattern dotL")
+    b = part(f"How many dots are in pattern {k2}?", d(k2), f"Each pattern has 2 lots of its number, plus 1 for the corner. 2 × {k2} + 1 = {d(k2)}.", "Each arm of the L has the same number of dots as the pattern number.", wr(d(k2), [3 * k2, 2 * k2, d(k2) + 2, k2 + 2]))
+    c = part(f"Which pattern has {d(k3)} dots?", k3, f"Take away the corner dot: {d(k3)} − 1 = {2 * k3}. Halve it: {2 * k3} ÷ 2 = {k3}.", "Work backwards: take away 1, then halve.", wr(k3, [k3 + 1, k3 - 1, d(k3) // 3, (d(k3) + 1) // 2 if (d(k3) + 1) // 2 != k3 else None], lo=1))
+    return Q("seq", "Dots are arranged in L-shaped patterns. Here are the first three patterns.", [a, b, c][:n], pic="pattern dotL", fam="trinum")
+
+def fib(r, v, n):
+    a0, a1 = r.randint(1, 6), r.randint(2, 8); s = [a0, a1]
+    while len(s) < 7: s.append(s[-1] + s[-2])
+    p1 = part(f"What is the next number in this sequence?  {', '.join(map(str, s[:5]))}, ___", s[5], f"{s[3]} + {s[4]} = {s[5]}.", "Add the last two numbers.", wr(s[5], [s[4] + (s[4] - s[3]), s[4] * 2, s[5] + 1, s[5] - s[2]]))
+    b0, b1 = r.randint(2, 7), r.randint(3, 9); t = [b0, b1]
+    while len(t) < 6: t.append(t[-1] + t[-2])
+    p2 = part(f"In another sequence made with the same rule, the 4th number is {t[3]} and the 5th number is {t[4]}. What is the 3rd number?", t[2], f"The 5th is the 3rd plus the 4th. {t[4]} − {t[3]} = {t[2]}.", "The 5th number is the sum of the 3rd and the 4th. Work backwards.", wr(t[2], [t[3] + t[4], t[3] - 1, t[2] + 1, t[1]], lo=1))
+    p3 = part("What is the 2nd number of that sequence?", t[1], f"The 3rd is {t[2]}. The 4th is the 2nd plus the 3rd: {t[3]} − {t[2]} = {t[1]}.", "Use your answer to part b, and work backwards again.", wr(t[1], [t[0], t[2] - 1, t[1] + 1, t[3] - t[1]], lo=1))
+    return Q("seq", "In this kind of sequence, each number is the sum of the two numbers before it.", [p1, p2, p3][:n], fam="fib")
+
+# ---------------- Q11: machines, formulas and equations ----------------
+def taxi(r, v, n):
+    kind = v.choice(["taxi", "bikehire", "plumber", "bowling"])
+    if kind == "taxi": fixed, per = F(r.choice([250, 300, 350, 450]), 100), F(r.choice([150, 200, 250]), 100); stem = f"A taxi charges {money(fixed)} for every journey, plus {money(per)} for each mile."; u, U = "mile", "miles"; q1 = "How much does a journey of {k} miles cost?"; q2 = "A journey costs {c}. How many miles long is it?"
+    elif kind == "bikehire": fixed, per = F(r.choice([400, 500, 600]), 100), F(r.choice([150, 250, 350]), 100); stem = f"To hire a bike costs {money(fixed)}, plus {money(per)} for each hour."; u, U = "hour", "hours"; q1 = "How much does it cost to hire a bike for {k} hours?"; q2 = "Hiring a bike costs {c}. For how many hours is it hired?"
+    elif kind == "plumber": fixed, per = F(r.choice([2000, 2500, 3000]), 100), F(r.choice([1200, 1500, 1800]), 100); stem = f"A plumber charges {money(fixed)} to come out, plus {money(per)} for each hour of work."; u, U = "hour", "hours"; q1 = "How much does a job of {k} hours cost?"; q2 = "A job costs {c}. How many hours does it take?"
+    else: fixed, per = F(r.choice([300, 350, 400]), 100), F(r.choice([425, 475, 525]), 100); stem = f"At a bowling alley, shoe hire costs {money(fixed)} and each game costs {money(per)}."; u, U = "game", "games"; q1 = "How much does it cost to hire shoes and play {k} games?"; q2 = "One visit costs {c} altogether. How many games are played?"
+    k = r.choice([3, 4, 6, 7]); c1 = fixed + per * k
+    a = part(q1.format(k=k), money(c1), f"{k} × {money(per)} = {money(per * k)}. {money(per * k)} + {money(fixed)} = {money(c1)}.", f"Multiply first, then add the {money(fixed)}.", wr(c1, [(fixed + per) * k, per * k, c1 + per, c1 - fixed + 1], fmt=money, step=F(1, 2), lo=1))
+    k2 = r.choice([x for x in (5, 8, 9, 11, 12) if x != k]); c2 = fixed + per * k2
+    b = part(q2.format(c=money(c2)), k2, f"Take off the {money(fixed)}: {money(c2)} − {money(fixed)} = {money(c2 - fixed)}. {money(c2 - fixed)} ÷ {money(per)} = {k2}.", f"Work backwards: take off the {money(fixed)} first, then divide.", wr(k2, [k2 + 1, k2 - 1, int(c2 / per), k2 + 2], lo=1))
+    return Q("mach", stem, [a, b][:n], fam="taxi")
+
+def flow(r, v, n):
+    lim = r.choice([12, 15, 20, 25, 30]); sub = r.randint(3, 9); mul = r.choice([2, 3, 4])
+    pic = f"flow Is_it_more_than_{lim}?;−_{sub};×_{mul}"
+    hi = lim + r.randint(4, 30); lo = r.randint(3, lim - 1)
+    f_ = lambda x: x - sub if x > lim else x * mul
+    a = part(f"What comes OUT when {hi} goes IN?", f_(hi), f"{hi} is more than {lim}, so follow Yes: {hi} − {sub} = {hi - sub}.", f"Is the number more than {lim}? Follow the Yes arrow or the No arrow.", wr(f_(hi), [hi * mul, hi + sub, f_(hi) - 1, hi - sub - sub]), pic=pic)
+    b = part(f"What comes OUT when {lo} goes IN?", f_(lo), f"{lo} is not more than {lim}, so follow No: {lo} × {mul} = {lo * mul}.", f"Is the number more than {lim}?", wr(f_(lo), [lo - sub if lo > sub else lo + sub, lo + mul, lo * mul + mul, lo * mul - sub if lo * mul - sub > 0 else None], lo=0))
+    # a number that could come from either branch is avoided: ask for an input that must use Yes
+    out = lim * mul + r.randint(2, 15); inn = out + sub
+    c = part(f"A number goes IN and {out} comes OUT. What number went IN?", inn, f"If the answer was No, the number would be {lim} or less, and the biggest OUT would be {lim} × {mul} = {lim * mul}. {out} is bigger, so the answer was Yes: the number − {sub} = {out}. {out} + {sub} = {inn}.", f"Which arrow did it follow? Then work backwards.", wr(inn, [out - sub, out // mul if out % mul == 0 else None, inn + 1, out * mul]))
+    return Q("mach", "A number goes IN at the top of this flowchart and follows the arrows.", [a, b, c][:n], pic=pic, fam="flow")
+
+def triside(r, v, n):
+    x = r.randint(6, 25); add = r.randint(2, 9); form = v.choice(["iso", "double"])
+    if form == "iso": sides = ["x", "x", f"x_+_{add}"]; P = 3 * x + add; work = f"The three sides add up to 3 lots of x and {add} more. {P} − {add} = {3 * x}. {3 * x} ÷ 3 = {x}."; longest = x + add; lw = f"x + {add} = {x} + {add} = {longest}"
+    else: sides = ["x", f"x_+_{add}", "2x"]; P = 4 * x + add; work = f"The three sides add up to 4 lots of x and {add} more. {P} − {add} = {4 * x}. {4 * x} ÷ 4 = {x}."; longest = max(2 * x, x + add); lw = f"2x = 2 × {x} = {2 * x}" if 2 * x >= x + add else f"x + {add} = {x + add}"
+    pic = "trisides " + ";".join(sides)
+    a = part("What is x?", x, work, "Add the three sides: how many lots of x are there, and how much extra?", wr(x, [P // 3 if form == "iso" and P % 3 == 0 else None, (P + add) // (3 if form == "iso" else 4), x + 1, x - 1, x + add]), pic=pic)
+    b = part("How long is the longest side?", f"{longest} cm", f"x = {x}. The longest side is {lw} cm.", "Put your value of x into each side.", wr(longest, [x, longest + add, P - longest, longest + 1], fmt=lambda t: f"{t} cm", lo=1))
+    return Q("eq", f"The perimeter of this triangle is {P} cm. All lengths are in centimetres.", [a, b][:n], pic=pic, fam="triside")
+
+def subst(r, v, n):
+    a_, b_, c_ = r.randint(2, 6), r.randint(4, 9), r.choice([10, 12, 15, 20])
+    k = r.randint(2, 5); v1 = k * a_ + b_
+    p1 = part(f"{k}a + b", v1, f"{k}a means {k} × a. {k} × {a_} = {k * a_}. {k * a_} + {b_} = {v1}.", f"{k}a means {k} times a.", wr(v1, [k * 10 + a_ + b_, k + a_ + b_, k * (a_ + b_), v1 + 1]))
+    v2 = b_ * c_ - a_
+    p2 = part("bc − a", v2, f"bc means b × c. {b_} × {c_} = {b_ * c_}. {b_ * c_} − {a_} = {v2}.", "bc means b times c.", wr(v2, [b_ + c_ - a_, b_ * (c_ - a_), b_ * 10 + c_ - a_, v2 + a_ * 2]))
+    v3 = a_ * a_ + c_
+    p3 = part("a² + c", v3, f"a² means a × a. {a_} × {a_} = {a_ * a_}. {a_ * a_} + {c_} = {v3}.", "a² means a times a, not a times 2.", wr(v3, [2 * a_ + c_, (a_ + c_) ** 2 if (a_ + c_) ** 2 < 400 else None, a_ * a_ * c_ if a_ * a_ * c_ < 400 else None, v3 + 1]))
+    return Q("eq", f"a = {a_}, b = {b_} and c = {c_}. Find the value of each of these.", [p1, p2, p3][:n], fam="subst")
+
+def thinknum(r, v, n):
+    A, B = nm(r, 2); x = r.randint(3, 12); m1 = 2; m2 = r.choice([4, 5, 6]); s2 = r.randint(2, 12); a1 = (m2 - m1) * x - s2
+    while a1 <= 0: s2 = r.randint(1, 6); x = r.randint(4, 12); a1 = (m2 - m1) * x - s2
+    res = m1 * x + a1
+    a = part("What number are they both thinking of?", x, f"{A}: 2 lots of the number plus {a1}. {B}: {m2} lots of the number minus {s2}. The answers are equal, so the {m2 - 2} extra lots make up {a1} + {s2} = {a1 + s2}. {a1 + s2} ÷ {m2 - 2} = {x}.", f"{B} has {m2 - 2} more lots of the number than {A}. What must those extra lots be worth?", wr(x, [x + 1, x - 1, a1 + s2, (a1 + s2) // m2 or None], lo=1))
+    b = part("What answer do they both get?", res, f"The number is {x}. {A}: 2 × {x} + {a1} = {res}. Check with {B}: {m2} × {x} − {s2} = {res}.", "Put your number from part a into either rule.", wr(res, [m2 * x + s2, 2 * x - a1 if 2 * x > a1 else None, res + 2, res - 1], lo=1))
+    return Q("eq", f"{A} thinks of a number, doubles it and adds {a1}. {B} thinks of the same number, multiplies it by {m2} and subtracts {s2}. They both get the same answer.", [a, b][:n], fam="thinknum")
+
+def inout(r, v, n):
+    m, c = r.choice([2, 3, 4, 5]), r.randint(1, 9); sign = v.choice(["+", "−"]); f_ = (lambda x: m * x + c) if sign == "+" else (lambda x: m * x - c)
+    xs = sorted(r.sample(range(3, 10), 2)); x3 = r.choice([10, 11, 12]); x4 = r.choice([15, 20, 25])
+    stem = f"A number machine uses the same rule every time.\nIN | OUT\n{xs[0]} | {f_(xs[0])}\n{xs[1]} | {f_(xs[1])}\n{x3} | ?\n? | {f_(x4)}"
+    rule = f"× {m}, then {sign} {c}"
+    d_ = f_(xs[0]) - (m + 1) * xs[0]; d2 = f_(xs[0]) - (m - 1) * xs[0]
+    alt = f"× {m + 1}, then {'+' if d_ > 0 else '−'} {abs(d_)}" if d_ != 0 else f"× {m - 1}, then + {d2}"
+    wrongrules = [alt, f"+ {f_(xs[0]) - xs[0]}", f"× {m}, then {'−' if sign == '+' else '+'} {c}"]
+    a = part("Which rule does the machine use?", rule, f"Try it: {xs[0]} × {m} = {m * xs[0]}, then {sign} {c} gives {f_(xs[0])}. {xs[1]} × {m} = {m * xs[1]}, then {sign} {c} gives {f_(xs[1])}. Both rows fit.", "Test each rule on both rows of the table. It must work for both.", opts=sorted([rule] + wrongrules))
+    b = part(f"What comes OUT when {x3} goes IN?", f_(x3), f"{x3} × {m} = {m * x3}. {m * x3} {sign} {c} = {f_(x3)}.", "Use the rule from part a.", wr(f_(x3), [m * x3, x3 + (f_(xs[0]) - xs[0]), f_(x3) + m, f_(x3) - 1]))
+    back = f"{f_(x4)} {'−' if sign == '+' else '+'} {c} = {m * x4}"
+    c_ = part(f"What went IN when {f_(x4)} comes OUT?", x4, f"Work backwards. {back}. {m * x4} ÷ {m} = {x4}.", "Do the opposite steps in the opposite order.", wr(x4, [x4 + 1, x4 - 1, f_(x4) // m if f_(x4) // m != x4 else None], lo=1))
+    return Q("mach", stem, [a, b, c_][:n], fam="inout")
+
+FAMS_B = {"8": [recipe, paint, sharediff, scalemodel, squash], "9": [balance, venn, twoway, heights, legs], "20": [fruit, magic, wall],
+          "10": [border, sticks, seqmixed, growth, trinum, fib], "11": [taxi, flow, triside, subst, thinknum, inout]}

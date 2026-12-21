@@ -1,0 +1,503 @@
+from core import *
+import itertools
+deg = lambda x: f"{x}°"
+
+# ---------------- Q12: angles and shapes ----------------
+def angpoint(r, v, n):
+    while True:
+        A, B, C = r.randrange(60, 150, 5), r.randrange(50, 130, 5), r.randrange(40, 110, 5); x = 360 - A - B - C
+        if 30 <= x <= 150 and len({A, B, C, x}) == 4: break
+    pic1 = f"angpoint {A}°,{B}°,{C}°,x"
+    a = part("What is the size of angle x?", deg(x), f"Angles round a point add up to 360°. {A} + {B} + {C} = {A + B + C}. 360 − {A + B + C} = {x}.", "Angles round a point add up to 360°.", wr(x, [180 - A if 180 - A > 0 else None, 360 - A - B, x + 10, x - 10, 180 - x], fmt=deg, step=5, lo=5), pic=pic1)
+    k = r.choice([2, 3]); y = r.choice([30, 35, 40, 45, 50, 55, 60, 65, 70]); D = 360 - (k + 1) * y
+    while D <= 20 or D == 180 or D == k * y or D == y: y -= 5; D = 360 - (k + 1) * y
+    pic2 = f"angpoint {D}°,{k}y,y"
+    b = part(f"In this second diagram, one angle is y and another is {k} times as big. What is the size of angle y?", deg(y), f"360 − {D} = {360 - D}. That is shared between y and {k}y, which is {k + 1} lots of y. {360 - D} ÷ {k + 1} = {y}.", f"How many lots of y are there altogether?", wr(y, [(360 - D) // k if (360 - D) % k == 0 else None, (360 - D) // 2, y + 5, y - 5, k * y], fmt=deg, step=5, lo=5), pic=pic2)
+    return Q("ang", "The diagrams are not drawn to scale.", [a, b][:n], pic=pic1, fam="angpoint")
+
+def quad(r, v, n):
+    while True:
+        A, B, C = r.randrange(60, 130, 5), r.randrange(70, 140, 5), r.randrange(50, 120, 5); D = 360 - A - B - C
+        if 40 <= D <= 150: break
+    shape = v.choice(["a field with four straight sides", "a four-sided kite", "a four-sided garden", "a quadrilateral"])
+    a = part(f"Three angles of {shape} are {A}°, {B}° and {C}°. What is the fourth angle?", deg(D), f"{A} + {B} + {C} = {A + B + C}. 360 − {A + B + C} = {D}.", "Add the three angles you know, then take the total from 360°.", wr(D, [180 - A if 180 > A else None, 360 - A - B, D + 10, D - 10], fmt=deg, step=5, lo=5))
+    r1 = r.randrange(50, 85, 5)
+    b = part(f"A four-sided shape has two right angles and one angle of {r1}°. What is its fourth angle?", deg(180 - r1), f"Two right angles make 180°. 180 + {r1} = {180 + r1}. 360 − {180 + r1} = {180 - r1}.", "A right angle is 90°.", wr(180 - r1, [270 - r1, 90 - r1 if r1 < 90 else None, 360 - r1 - 90, 180 - r1 + 10], fmt=deg, step=5, lo=5))
+    e = r.randrange(65, 115, 5)
+    while (360 - 2 * e) % 2: e += 5
+    c = part(f"A four-sided shape has two angles of {e}°. Its other two angles are equal to each other. What is the size of each of them?", deg((360 - 2 * e) // 2), f"2 × {e} = {2 * e}. 360 − {2 * e} = {360 - 2 * e}. {360 - 2 * e} ÷ 2 = {(360 - 2 * e) // 2}.", "Take away the two angles you know, then halve what is left.", wr((360 - 2 * e) // 2, [360 - 2 * e, 180 - e if 180 - e != (360 - 2 * e) // 2 else None, (360 - e) // 2, (360 - 2 * e) // 2 + 10], fmt=deg, step=5, lo=5))
+    return Q("ang", "The four angles of any four-sided shape add up to 360°.", [a, b, c][:n], fam="quad")
+
+def cubestack(r, v, n):
+    while True:
+        h = sorted([r.randint(1, 3) for _ in range(3)], reverse=True); h2 = [min(x, r.randint(1, 3)) for x in h]
+        tot = sum(h) + sum(h2)
+        if 7 <= tot <= 15 and h[0] == 3 and tot != 18: break
+    cells = [f"{x},{y},{z}" for y, row in enumerate([h, h2]) for x, hh in enumerate(row) for z in range(hh)]
+    pic = "cubes " + ";".join(cells)
+    a = part("How many cubes are in the model?", tot, f"Count the cubes in each stack. The back row has stacks of {', '.join(map(str, h))} and the front row has stacks of {', '.join(map(str, h2))}. {' + '.join(map(str, h + h2))} = {tot}.", "Count one stack at a time. Remember the cubes underneath that you cannot see.", wr(tot, [tot - 2, tot + 2, 6, tot - 1], lo=3), pic=pic)
+    b = part("How many more cubes are needed to make the model into a solid block 3 cubes long, 2 cubes wide and 3 cubes high?", 18 - tot, f"The full block has 3 × 2 × 3 = 18 cubes. 18 − {tot} = {18 - tot}.", "How many cubes are in the full block?", wr(18 - tot, [27 - tot, 12 - tot if 12 > tot else None, 18 - tot + 1, 18 - tot - 1], lo=1))
+    return Q("shape", "This model is made from 1 cm cubes. Every stack stands on the table, with no gaps.", [a, b][:n], pic=pic, fam="cubestack")
+
+SOLIDS = [("Cube", 6, 12, 8), ("Square-based pyramid", 5, 8, 5), ("Triangular prism", 5, 9, 6), ("Triangle-based pyramid", 4, 6, 4), ("Pentagonal prism", 7, 15, 10), ("Hexagonal prism", 8, 18, 12), ("Cuboid", 6, 12, 8)]
+def solids(r, v, n):
+    S = r.sample([s for s in SOLIDS if s[0] != "Cuboid"], 3); hid = [(1, 2), (2, 1), (0, 3)]   # (row, column) left out
+    cell = lambda i, j: "?" if (i, j) in hid else str(S[i][j])
+    stem = "Some numbers are missing from this table about 3D shapes.\nShape | Faces | Edges | Corners\n" + "\n".join(f"{S[i][0]} | {cell(i, 1)} | {cell(i, 2)} | {cell(i, 3)}" for i in range(3))
+    def why(s):
+        nme = s[0].lower()
+        if "prism" in nme: k = s[1] - 2; return f"A {nme} has 2 ends with {k} sides each, joined by {k} rectangles: {s[1]} faces, {s[2]} edges and {s[3]} corners."
+        if "pyramid" in nme: k = s[1] - 1; return f"A {nme} has a base with {k} sides and {k} triangles that meet at a point: {s[1]} faces, {s[2]} edges and {s[3]} corners."
+        return "A cube has 6 square faces, 12 edges and 8 corners."
+    a = part(f"How many edges does the {S[1][0].lower()} have?", S[1][2], why(S[1]), "Picture the shape. Count the edges of the base first, then the others.", wr(S[1][2], [S[1][1], S[1][3] if S[1][3] != S[1][2] else None, S[1][2] + 1, S[1][2] + 2, S[1][2] - 1], lo=3))
+    b = part(f"How many faces does the {S[2][0].lower()} have?", S[2][1], why(S[2]), "Count the ends first, then the faces round the sides.", wr(S[2][1], [S[2][1] - 1, S[2][1] + 1, S[2][3] if S[2][3] != S[2][1] else None, S[2][1] + 2], lo=3))
+    c = part(f"How many corners does the {S[0][0].lower()} have?", S[0][3], why(S[0]), "Count the corners of the base first.", wr(S[0][3], [S[0][1] if S[0][1] != S[0][3] else None, S[0][3] + 2, S[0][3] - 1, S[0][3] + 1], lo=3))
+    return Q("shape", stem, [a, b, c][:n], fam="solids")
+
+def clockturn(r, v, n):
+    h1 = r.randint(1, 7); gap = r.choice([2, 3, 4, 5]); h2 = h1 + gap
+    a = part(f"Through how many degrees does the hour hand turn between {h1} o'clock and {h2} o'clock?", deg(30 * gap), f"A full turn is 360° and there are 12 hours, so the hour hand turns 360 ÷ 12 = 30° each hour. {gap} × 30 = {30 * gap}.", "How far does the hour hand turn in one hour?", wr(30 * gap, [6 * gap, 60 * gap if 60 * gap <= 360 else None, 30 * gap + 30, 15 * gap], fmt=deg, step=30, lo=5))
+    m = r.choice([25, 35, 40, 50, 55])
+    b = part(f"The minute hand turns through {6 * m}°. How many minutes have passed?", m, f"The minute hand turns 360° in 60 minutes, which is 6° each minute. {6 * m} ÷ 6 = {m}.", "The minute hand turns 6° every minute.", wr(m, [6 * m // 30, m + 5, m - 5, 6 * m // 5 if 6 * m // 5 != m else None], lo=1))
+    H = r.choice([1, 2, 3, 4, 8, 9, 10]); ang = abs(30 * H + 15 - 180)
+    c = part(f"What is the smaller angle between the hands of a clock at half past {H}?", deg(ang), f"At half past, the minute hand points at 6. The hour hand is halfway between {H} and {H + 1}. From {H + 1} to 6 is {abs(6 - (H + 1))} hour spaces: {abs(6 - (H + 1))} × 30 = {abs(6 - (H + 1)) * 30}°. Half a space more is 15°. {abs(6 - (H + 1)) * 30} + 15 = {ang}." if H < 6 else f"At half past, the minute hand points at 6. The hour hand is halfway between {H} and {H + 1}. From 6 to {H} is {H - 6} hour spaces: {H - 6} × 30 = {(H - 6) * 30}°. Half a space more is 15°. {(H - 6) * 30} + 15 = {ang}.",
+             "At half past, the hour hand is halfway between two numbers.", wr(ang, [abs(30 * H - 180), ang + 15, ang - 15 if ang > 15 else None, ang + 30], fmt=deg, step=15, lo=15), pic=f"clock {H}:30")
+    return Q("ang", None, [a, b, c][:n], fam="clockturn")
+
+# ---------------- Q13: coordinates ----------------
+def pt(x, y): return f"({neg(x)}, {neg(y)})"
+def translate(r, v, n):
+    ax, ay = r.randint(-4, 2), r.randint(-3, 4); dx, dy = r.choice([2, 3, 4]), r.choice([2, 3, 4, 5]); right = r.random() < .6; up = r.random() < .4
+    nx, ny = ax + (dx if right else -dx), ay + (dy if up else -dy)
+    while abs(nx) > 6 or abs(ny) > 6: ax, ay = r.randint(-2, 2), r.randint(-2, 2); nx, ny = ax + (dx if right else -dx), ay + (dy if up else -dy)
+    pic = f"cgrid A:{ax},{ay}"
+    a = part(f"Point A is moved {dx} squares {'right' if right else 'left'} and {dy} squares {'up' if up else 'down'}. What are its new coordinates?", pt(nx, ny), f"Moving {'right adds' if right else 'left takes'} {dx} {'to' if right else 'from'} the first number: {neg(ax)} {'+' if right else '−'} {dx} = {neg(nx)}. Moving {'up adds' if up else 'down takes'} {dy} {'to' if up else 'from'} the second number: {neg(ay)} {'+' if up else '−'} {dy} = {neg(ny)}.", "Left and right change the first number. Up and down change the second number.",
+             opts=sorted({pt(nx, ny), pt(ny, nx) if ny != nx else pt(nx + 1, ny), pt(ax - (dx if right else -dx), ay + (dy if up else -dy)) if dx else None, pt(ax + (dx if right else -dx), ay - (dy if up else -dy))} - {None}), pic=pic)
+    bx, by = ax + 2 * r.choice([1, 2, 3]), ay + 2 * r.choice([-2, -1, 1, 2])
+    while abs(bx) > 6 or abs(by) > 6: bx, by = ax + 2, ay + 2 * r.choice([-1, 1])
+    mx, my = (ax + bx) // 2, (ay + by) // 2
+    b = part(f"Point B is at {pt(bx, by)}. What are the coordinates of the point exactly halfway between A and B?", pt(mx, my), f"Halfway between {neg(ax)} and {neg(bx)} is {neg(mx)}. Halfway between {neg(ay)} and {neg(by)} is {neg(my)}. So the point is {pt(mx, my)}.", "Find the number halfway between the two first numbers, then halfway between the two second numbers.",
+             opts=sorted({pt(mx, my), pt(my, mx) if mx != my else pt(mx + 1, my), pt(bx - ax, by - ay), pt(mx + 1, my - 1)}))
+    return Q("coord", f"Point A is at {pt(ax, ay)}.", [a, b][:n], pic=pic, fam="translate")
+
+def trigrid(r, v, n):
+    ax, ay = r.randint(-5, 0), r.randint(-4, 1); w, h = r.choice([2, 3, 4, 5, 6]), r.choice([2, 4, 6] if True else [3]);
+    while ax + w > 6 or ay + h > 6 or (w * h) % 2 or 0 in (ax, ay, ax + w, ay + h): ax, ay = r.randint(-5, 1), r.randint(-4, 1); w, h = r.choice([2, 3, 4, 5, 6]), r.choice([2, 4])
+    B = (ax + w, ay); C = (ax + w, ay + h); pic = f"cgrid A:{ax},{ay} B:{B[0]},{B[1]} C:{C[0]},{C[1]} poly"
+    a = part("How many squares long is the side AB?", w, f"A and B are on the same level. From {neg(ax)} to {neg(B[0])} is {w} squares.", "Count the squares from A across to B.", wr(w, [w + 1, w - 1, h if h != w else None, abs(ax) + abs(B[0]) if abs(ax) + abs(B[0]) != w else None], lo=1), pic=pic)
+    b = part("Each square on the grid is 1 cm wide. What is the area of triangle ABC?", f"{w * h // 2} cm²", f"The triangle is half of a rectangle {w} cm long and {h} cm tall. {w} × {h} = {w * h}. {w * h} ÷ 2 = {w * h // 2}.", "The triangle is half of a rectangle.", wr(w * h // 2, [w * h, w + h, w * h // 2 + 1, 2 * (w + h)], fmt=lambda t: f"{t} cm²", lo=1))
+    c = part("Point C is reflected in the y-axis. What are the coordinates of its image?", pt(-C[0], C[1]), f"Reflecting in the y-axis changes the sign of the first number. C is {pt(*C)}, so its image is {pt(-C[0], C[1])}.", "The y-axis is the upright axis. The point moves straight across to the other side.", opts=sorted({pt(-C[0], C[1]), pt(C[0], -C[1]), pt(-C[0], -C[1]), pt(C[1], C[0]) if C[1] != C[0] else pt(C[0] + 1, C[1])}))
+    if C[0] == 0: return Q("coord", "A, B and C are the corners of a right-angled triangle.", [a, b][:n], pic=pic, fam="trigrid")
+    return Q("coord", "A, B and C are the corners of a right-angled triangle.", [a, b, c][:n], pic=pic, fam="trigrid")
+
+def pointpattern(r, v, n):
+    m, c = r.choice([2, 3, 4]), r.randint(-2, 5); f_ = lambda x: m * x + c
+    stem = "The points in this table follow a pattern.\nx | 1 | 2 | 3 | 4\ny | " + " | ".join(neg(f_(x)) for x in range(1, 5))
+    a = part("What is y when x is 5?", neg(f_(5)), f"y goes up by {m} each time. {neg(f_(4))} + {m} = {neg(f_(5))}.", "How much does y go up by each time?", wr(f_(5), [f_(5) + 1, f_(4), f_(5) + m, 5 * m], fmt=neg, lo=-5))
+    X = r.choice([10, 12, 20])
+    b = part(f"What is y when x is {X}?", neg(f_(X)), f"y is {m} times x, {'plus' if c >= 0 else 'minus'} {abs(c)}. {m} × {X} = {m * X}. {m * X} {'+' if c >= 0 else '−'} {abs(c)} = {f_(X)}." if c else f"y is {m} times x. {m} × {X} = {m * X}.", f"Compare each y with {m} times its x.", wr(f_(X), [m * X if c else m * X + m, f_(X) + m, X + f_(1) - 1 if X + f_(1) - 1 != f_(X) else None, f_(X) - 1], fmt=neg, lo=-5))
+    Y = f_(r.choice([15, 25, 30]))
+    c_ = part(f"What is x when y is {Y}?", (Y - c) // m, f"Work backwards. {Y} {'−' if c >= 0 else '+'} {abs(c)} = {Y - c}. {Y - c} ÷ {m} = {(Y - c) // m}." if c else f"{Y} ÷ {m} = {Y // m}.", "Work backwards from y to x.", wr((Y - c) // m, [(Y - c) // m + 1, (Y - c) // m - 1, Y // m if Y // m != (Y - c) // m else None, Y - c if c else None], lo=1))
+    return Q("coord", stem, [a, b, c_][:n], fam="pointpattern")
+
+# ---------------- Q14: rounding ----------------
+def crowds(r, v, n):
+    what, col = v.choice([("crowd at four football matches", "Crowd"), ("number of visitors to a museum in four months", "Visitors"), ("number of runners in four city races", "Runners")]); labs = {"Crowd": ["Match A", "Match B", "Match C", "Match D"], "Visitors": ["May", "June", "July", "August"], "Runners": ["Leeds", "York", "Bath", "Hull"]}[col]
+    while True:
+        base = r.randint(12, 38) * 1000; vals = [base + r.randint(-2400, 2400) for _ in range(4)]
+        rd = [int(x / 1000 + .5) * 1000 for x in vals]
+        if len(set(rd)) >= 3 and all(x % 1000 not in (0, 500) for x in vals) and rd.count(rd[1]) == 1: break
+    stem = f"The table shows the {what}.\n{labs[0].split(' ')[0] if col == 'Crowd' else ('Month' if col == 'Visitors' else 'City')} | {col}\n" + "\n".join(f"{l} | {x}" for l, x in zip(labs, vals))
+    h = int(vals[0] / 100 + .5) * 100
+    a = part(f"Round the number for {labs[0]} to the nearest 100.", h, f"The tens digit of {vals[0]} is {vals[0] // 10 % 10}, so round {'up' if vals[0] // 10 % 10 >= 5 else 'down'}: {h}.", "Look at the tens digit: 5 or more rounds up.", wr(h, [h + 100 if vals[0] // 10 % 10 < 5 else h - 100, rd[0] if rd[0] != h else None, vals[0] // 10 * 10 if vals[0] // 10 * 10 != h else None, h + 1000]))
+    b = part(f"Which one rounds to {rd[1]} to the nearest 1000?", labs[1], f"To the nearest 1000: {', '.join(f'{l} {x}' for l, x in zip(labs, rd))}. The one that rounds to {rd[1]} is {labs[1]}.", "Round each number to the nearest 1000. Look at the hundreds digit.", opts=labs)
+    c = part("Round each number to the nearest 1000 and add your four answers. What is the total?", sum(rd), f"{' + '.join(map(str, rd))} = {sum(rd)}.", "Round all four first, then add.", wr(sum(rd), [sum(rd) + 1000, sum(rd) - 1000, int(sum(vals) / 1000) * 1000 if int(sum(vals) / 1000) * 1000 != sum(rd) else None, sum(rd) + 2000]))
+    return Q("round", stem, [a, b, c][:n], fam="crowds")
+
+def lineround(r, v, n):
+    lo = r.randint(12, 88) * 100; k = r.choice([2, 3, 4, 6, 7, 8]); val = lo + 10 * k; pic = f"line {lo} {lo + 100} 10 mark={k} labels={lo},,,,,,,,,,{lo + 100}"
+    a = part("What number is the arrow pointing to?", val, f"There are 10 steps from {lo} to {lo + 100}, so each step is 10. The arrow is {k} steps after {lo}: {val}.", "What is each small step worth?", wr(val, [lo + k, val + 10, val - 10, lo + 100 - 10 * k if k != 5 else None]), pic=pic)
+    h = lo if k < 5 else lo + 100
+    b = part("Round that number to the nearest 100.", h, f"{val} is {'less than' if k < 5 else 'more than'} halfway between {lo} and {lo + 100}, so it rounds {'down' if k < 5 else 'up'} to {h}.", "Is the arrow nearer the left end or the right end of the line?", wr(h, [lo + 100 if k < 5 else lo, val, h + 100, h - 100]))
+    th = int(val / 1000 + .5) * 1000
+    c = part("Round that number to the nearest 1000.", th, f"The hundreds digit of {val} is {val // 100 % 10}, so round {'up' if val // 100 % 10 >= 5 else 'down'}: {th}.", "Look at the hundreds digit.", wr(th, [th + 1000 if val // 100 % 10 < 5 else th - 1000, h if h != th else None, th + 2000, val // 1000 * 1000 + 500], lo=0))
+    return Q("round", "Look at this number line.", [a, b, c][:n], pic=pic, fam="lineround")
+
+def cards4(r, v, n):
+    ds = sorted(r.sample(range(1, 10), 4))
+    while all(d % 2 for d in ds) or not any(d % 2 for d in ds): ds = sorted(r.sample(range(1, 10), 4))
+    nums = [int("".join(map(str, p))) for p in itertools.permutations(ds)]
+    stem = f"Here are four number cards: {'  '.join(map(str, ds))}. Use all four cards each time to make a 4-digit number."
+    ev = max(x for x in nums if x % 2 == 0); last = ev % 10
+    a = part("What is the largest even number you can make?", ev, f"An even number ends in an even digit. Put the smallest even digit, {last}, at the end, then the other digits from largest to smallest: {ev}." if last == min(d for d in ds if d % 2 == 0) else f"An even number ends in an even digit. The only even digit is {last}. Put the other digits from largest to smallest in front: {ev}.", "The last digit must be even. Make the first digits as big as you can.", wr(ev, [max(nums), max(x for x in nums if x % 2 == 0 and x != ev), min(x for x in nums if x % 2 == 0)]))
+    od = min(x for x in nums if x % 2)
+    b = part("What is the smallest odd number you can make?", od, f"An odd number ends in an odd digit. Use the smallest digits first, and keep an odd digit for the end: {od}.", "The last digit must be odd. Make the first digits as small as you can.", wr(od, [min(nums) if min(nums) != od else None, min(x for x in nums if x % 2 and x != od), max(x for x in nums if x % 2)]))
+    tgt = r.choice([3000, 4000, 5000, 6000, 7000]); best = sorted(nums, key=lambda x: abs(x - tgt))
+    while abs(best[0] - tgt) == abs(best[1] - tgt): tgt += 500; best = sorted(nums, key=lambda x: abs(x - tgt))
+    below = max([x for x in nums if x < tgt], default=None); above = min([x for x in nums if x > tgt], default=None)
+    c = part(f"Which number that you can make is closest to {tgt}?", best[0], f"The nearest number below {tgt} is {below}, which is {tgt - below} away. The nearest above is {above}, which is {above - tgt} away. The closest is {best[0]}." if below and above else f"Every number you can make is on the same side of {tgt}. The nearest one is {best[0]}.", f"Find the nearest number below {tgt} and the nearest number above it. Which is closer?", wr(best[0], [best[1], best[2], best[3]]))
+    return Q("round", stem, [a, b, c][:n], fam="cards4")
+
+def estimate(r, v, n):
+    who = nm(r); items = v.sample(["a book", "a football", "a kite", "a torch", "a puzzle", "a cap", "a game"], 3)
+    while True:
+        pr = [F(r.randint(2, 18) * 100 + r.choice([49, 25, 35, 45, 55, 65, 75, 80, 85, 95, 99, 20, 15]), 100) for _ in range(3)]
+        rd = [int(p + F(1, 2)) for p in pr]
+        if len(set(pr)) == 3 and sum(rd) != sum(pr): break
+    stem = f"{who} buys {items[0]} for {money(pr[0])}, {items[1]} for {money(pr[1])} and {items[2]} for {money(pr[2])}."
+    a = part(f"{who} rounds each price to the nearest pound and adds them to estimate the total. What is the estimate?", money(sum(rd)), f"{', '.join(f'{money(p)} rounds to £{x}' for p, x in zip(pr, rd))}. {' + '.join(f'£{x}' for x in rd)} = {money(sum(rd))}.", "50p or more rounds up to the next pound.", wr(sum(rd), [sum(rd) + 1, sum(rd) - 1, sum(int(p) for p in pr) if sum(int(p) for p in pr) != sum(rd) else None, sum(rd) + 2], fmt=money, lo=1))
+    b = part("What is the exact total?", money(sum(pr)), f"{money(pr[0])} + {money(pr[1])} = {money(pr[0] + pr[1])}. {money(pr[0] + pr[1])} + {money(pr[2])} = {money(sum(pr))}.", "Add two prices first, then add the third.", wr(sum(pr), [sum(pr) + 1, sum(pr) - 1, sum(pr) + F(1, 10), F(sum(rd))], fmt=money, step=F(1, 10), lo=1))
+    d = abs(sum(pr) - sum(rd))
+    c = part("What is the difference between the estimate and the exact total?", money(d) if d >= 1 else f"{int(d * 100)}p", f"The estimate is {money(sum(rd))} and the exact total is {money(sum(pr))}. The difference is {money(d) if d >= 1 else str(int(d * 100)) + 'p'}.", "Take the smaller amount from the bigger one.", wr(d, [d + F(1, 10), d + F(1, 2), d + F(1, 5), d + F(1, 20)], fmt=(lambda x: money(x) if d >= 1 else f"{int(x * 100)}p"), step=F(1, 20), lo=F(1, 100)))
+    return Q("round", stem, [a, b, c][:n], fam="estimate")
+
+# ---------------- Q15: charts and graphs ----------------
+DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"]; DAYL = {"Mon": "Monday", "Tue": "Tuesday", "Wed": "Wednesday", "Thu": "Thursday", "Fri": "Friday"}
+def pictogram(r, v, n):
+    key = r.choice([2, 4, 6, 10, 20]); title, noun, sold = v.choice([("Books borrowed", "books", "borrowed"), ("Ice creams sold", "ice creams", "sold"), ("Cars washed", "cars", "washed"), ("Trees planted", "trees", "planted"), ("Parcels delivered", "parcels", "delivered")])
+    vals = [F(r.randint(2, 11), 2) for _ in range(4)]
+    while len(set(vals)) < 4 or all(x.denominator == 1 for x in vals): vals = [F(r.randint(2, 11), 2) for _ in range(4)]
+    days = DAYS[:4]; pic = f"pictogram {title.replace(' ', '_')};" + ",".join(f"{d}={dec(x)}" for d, x in zip(days, vals)) + f";{key};{noun.replace(' ', '_')}"
+    i = next(k for k, x in enumerate(vals) if x.denominator != 1); n1 = int(vals[i] * key)
+    a = part(f"How many {noun} were {sold} on {DAYL[days[i]]}?", n1, f"Each full circle is {key} and a half circle is {key // 2}. {DAYL[days[i]]} has {int(vals[i])} full circles and a half: {int(vals[i])} × {key} + {key // 2} = {n1}.", "What is a half circle worth?", wr(n1, [int(vals[i]) * key, (int(vals[i]) + 1) * key, int(vals[i]) + 1, n1 + key]), pic=pic)
+    tot = int(sum(vals) * key)
+    b = part(f"How many {noun} were {sold} altogether in the four days?", tot, f"There are {dec(sum(vals))} circles altogether. {dec(sum(vals))} × {key} = {tot}.", "Count all the circles, with the halves, then multiply by the key.", wr(tot, [int(sum(vals)), tot + key, tot - key, int(sum(int(x) for x in vals) * key)], lo=1))
+    hi, lo = vals.index(max(vals)), vals.index(min(vals)); d = int((vals[hi] - vals[lo]) * key)
+    c = part(f"How many more were {sold} on {DAYL[days[hi]]} than on {DAYL[days[lo]]}?", d, f"{DAYL[days[hi]]} has {dec(vals[hi] - vals[lo])} more circles than {DAYL[days[lo]]}. {dec(vals[hi] - vals[lo])} × {key} = {d}.", "Find the difference in circles first, then use the key.", wr(d, [int(vals[hi] - vals[lo]) or None, d + key // 2, d + key, int(vals[hi] * key)], lo=1))
+    return Q("chart", f"The pictogram shows the number of {noun} {sold} on four days.", [a, b, c][:n], pic=pic, fam="pictogram")
+
+def chart2(r, v, n):
+    title, A, B, what = v.choice([("School lunches", "School_dinner", "Packed_lunch", "children who had each kind of lunch"), ("Club members", "Boys", "Girls", "boys and girls at a club each day"), ("Tickets sold", "Adult", "Child", "adult and child tickets sold each day"), ("Library visits", "Morning", "Afternoon", "visits to a library each day")])
+    step = r.choice([2, 5, 10]); days = DAYS[:4]
+    while True:
+        va = [step * r.randint(2, 8) for _ in days]; vb = [step * r.randint(2, 8) for _ in days]; diffs = [b - a for a, b in zip(va, vb)]
+        if diffs.count(max(diffs)) == 1 and max(diffs) > 0 and sum(va) != sum(vb): break
+    pic = f"chart2 {title.replace(' ', '_')};{A},{B};" + ",".join(f"{d}={x}:{y}" for d, x, y in zip(days, va, vb)) + f";{step}"
+    la, lb = A.replace("_", " ").lower(), B.replace("_", " ").lower(); i = r.randrange(4)
+    a = part(f"What is the total of the two bars for {DAYL[days[i]]}?", va[i] + vb[i], f"{DAYL[days[i]]}: {va[i]} and {vb[i]}. {va[i]} + {vb[i]} = {va[i] + vb[i]}.", "Read the height of each bar from the scale at the side.", wr(va[i] + vb[i], [abs(va[i] - vb[i]) or None, va[i] + vb[i] + step, va[i] + vb[i] - step, max(va[i], vb[i])], lo=1), pic=pic)
+    j = diffs.index(max(diffs))
+    b = part(f"On which day was the \"{B.replace('_', ' ')}\" bar the most above the \"{A.replace('_', ' ')}\" bar?", DAYL[days[j]], f"The differences are {', '.join(f'{DAYL[d]} {neg(x)}' for d, x in zip(days, diffs))}. The biggest is on {DAYL[days[j]]}.", "For each day, take one bar from the other.", opts=[DAYL[d] for d in days])
+    c = part(f"What is the total for \"{A.replace('_', ' ')}\" over the four days?", sum(va), f"{' + '.join(map(str, va))} = {sum(va)}.", "Add the four bars of that colour.", wr(sum(va), [sum(vb), sum(va) + step, sum(va) - step, sum(va) + sum(vb)]))
+    return Q("chart", f"The bar chart shows the number of {what}.", [a, b, c][:n], pic=pic, fam="chart2")
+
+def tempgraph(r, v, n):
+    title, unit, times = v.choice([("Temperature_in_a_garden", "°C", ["8am", "10am", "12pm", "2pm", "4pm"]), ("Depth_of_water_in_a_tank", " cm", ["Mon", "Tue", "Wed", "Thu", "Fri"]), ("Height_of_a_plant", " cm", ["Week_1", "Week_2", "Week_3", "Week_4", "Week_5"])])
+    while True:
+        if "plant" in title: vals = sorted(r.sample(range(4, 24, 2), 5))
+        else: vals = [2 * r.randint(1, 9) for _ in range(5)]
+        ch = [vals[k + 1] - vals[k] for k in range(4)]
+        if len(set(vals)) >= 4 and ch.count(max(ch)) == 1 and max(ch) > 0: break
+    top = (max(vals) // 4 + 1) * 4; pic = f"linegraph {title};" + ",".join(f"{t}={x}" for t, x in zip(times, vals)) + f";0;{top};{2 if top <= 16 else 4};"
+    T = [DAYL.get(t, t.replace("_", " ")) for t in times]; i = r.randrange(1, 4); what = title.replace("_", " ").lower()
+    a = part(f"What is the reading for {T[i]}?", f"{vals[i]}{unit}", f"Go up from {T[i]} to the line, then across to the scale: {vals[i]}.", "Go up from the label to the point, then straight across to the scale.", wr(vals[i], [vals[i] + 1, vals[i] - 1, vals[i] + 2, vals[i - 1] if vals[i - 1] != vals[i] else None], fmt=lambda x: f"{x}{unit}", lo=0), pic=pic)
+    j = ch.index(max(ch))
+    b = part("Between which two readings next to each other was the rise the biggest?", f"{T[j]} to {T[j + 1]}", f"The changes are {', '.join(neg(x) for x in ch)}. The biggest rise is {max(ch)}, from {T[j]} to {T[j + 1]}.", "The steepest part of the line going up shows the biggest rise.", opts=[f"{T[k]} to {T[k + 1]}" for k in range(4)])
+    d = max(vals) - min(vals)
+    c = part("What is the difference between the highest and the lowest readings?", f"{d}{unit}", f"The highest is {max(vals)} and the lowest is {min(vals)}. {max(vals)} − {min(vals)} = {d}.", "Find the highest point and the lowest point on the line.", wr(d, [d + 2, d - 2 if d > 2 else None, max(vals), abs(vals[-1] - vals[0]) if abs(vals[-1] - vals[0]) != d else None], fmt=lambda x: f"{x}{unit}", lo=1))
+    return Q("chart", f"The line graph shows the {what}.", [a, b, c][:n], pic=pic, fam="tempgraph")
+
+def travelgraph(r, v, n):
+    who = v.choice(["a cyclist", "a coach", "a boat", "a delivery van"]); speed = r.choice([12, 16, 20, 30, 40, 48, 60]) if who != "a cyclist" and who != "a boat" else r.choice([12, 16, 20, 24]); hours = r.choice([2, 3] if speed <= 24 else [2, 3, 4]); st = r.choice([8, 9, 10, 12, 13]) * 60
+    dist = speed * hours; pic = f"travel {hm(st)} {hm(st + hours * 60)} {dist}"
+    a = part(f"How many kilometres does it travel each hour?", f"{speed} km", f"It travels {dist} km in {hours} hours. {dist} ÷ {hours} = {speed}.", "Read the total distance and the total time from the graph, then divide.", wr(speed, [dist, speed + 4, speed - 4, dist // (hours + 1) if dist // (hours + 1) != speed else None], fmt=lambda x: f"{x} km", lo=1), pic=pic)
+    mins = r.choice([30, 90, 150]) if hours >= 3 else r.choice([30, 90]); d1 = speed * mins // 60
+    b = part(f"How far has it travelled by {hm(st + mins)}?", f"{d1} km", f"{hm(st + mins)} is {dur(mins)} after the start. It travels {speed} km each hour and {speed // 2} km each half hour, so it has gone {d1} km.", "How long after the start is this time?", wr(d1, [d1 + speed // 2, d1 - speed // 4 if d1 > speed // 4 else None, mins, speed], fmt=lambda x: f"{x} km", lo=1))
+    d2 = speed * r.choice([3, 5 if hours >= 3 else 3]) // 4 if speed % 4 == 0 else speed // 2; t2 = d2 * 60 // speed
+    c = part(f"At what time has it travelled {d2} km?", hm(st + t2), f"{d2} km is {frac(F(d2, speed))} of the distance for one hour, so it takes {t2} minutes. {hm(st)} + {t2} minutes = {hm(st + t2)}.", f"It travels {speed} km in 60 minutes. What fraction of {speed} is {d2}?", wr(st + t2, [st + t2 + 15, st + t2 - 15, st + d2, st + 60], fmt=hm, step=5, lo=0))
+    return Q("chart", f"The graph shows the journey of {who} travelling at a steady speed.", [a, b, c][:n], pic=pic, fam="travelgraph")
+
+def freqtable(r, v, n):
+    thing, who = v.choice([("pets", "children in a class"), ("brothers and sisters", "children in a class"), ("goals scored", "football matches"), ("books read last month", "children in a club")])
+    f = [r.randint(2, 9) for _ in range(5)]; col = "Number of matches" if "goals" in thing else "Number of children"
+    head = {"pets": "Number of pets", "brothers and sisters": "Brothers and sisters", "goals scored": "Goals in a match", "books read last month": "Books read"}[thing]
+    stem = f"The table shows information about {who}.\n{head} | {col}\n" + "\n".join(f"{i} | {x}" for i, x in enumerate(f))
+    N = sum(f); what = "matches" if "goals" in thing else "children"
+    a = part(f"How many {what} are in the table altogether?", N, f"Add the second column: {' + '.join(map(str, f))} = {N}.", "Add up the numbers in the second column.", wr(N, [N + 1, N - 2, 10, sum(i * x for i, x in enumerate(f)) if sum(i * x for i, x in enumerate(f)) != N else None]))
+    tot = sum(i * x for i, x in enumerate(f)); obj = {"pets": "pets", "brothers and sisters": "brothers and sisters", "goals scored": "goals", "books read last month": "books"}[thing]
+    b = part(f"How many {obj} is that altogether?", tot, f"Multiply each row and add: {' + '.join(f'{i} × {x}' for i, x in enumerate(f) if i)} = {' + '.join(str(i * x) for i, x in enumerate(f) if i)} = {tot}.", f"A row that says 3 | 4 means 4 {what} with 3 each: 12 altogether.", wr(tot, [N, tot + f[1], 10, tot - f[1] if tot - f[1] != N else None], lo=1))
+    more = f[3] + f[4]
+    c = part(f"How many {what} have more than 2 {obj}?", more, f"More than 2 means 3 or 4. {f[3]} + {f[4]} = {more}.", "More than 2 does not include 2.", wr(more, [f[2] + f[3] + f[4], f[4], more + 1, N - more]))
+    return Q("chart", stem, [a, b, c][:n], fam="freqtable")
+
+def journeys(r, v, n):
+    A, B = v.choice([("Cyclist", "Motorist"), ("Walker", "Cyclist"), ("Barge", "Speedboat"), ("Tractor", "Van")])
+    while True:
+        vc = r.choice([4, 5, 10, 12, 15, 20]); d = r.choice([1, F(1, 2), F(3, 2)]); vm = vc * r.choice([2, 3, 4]); t = F(vm * d, vm - vc); D = vc * r.choice([3, 4])
+        if (t * 4).denominator == 1 and vc * t < D and (F(D, vm) * 4).denominator == 1 and d + F(D, vm) <= F(D, vc) and D % 10 == 0 or (D % 4 == 0 and (t * 4).denominator == 1 and vc * t < D and (F(D, vm) * 4).denominator == 1 and d + F(D, vm) <= F(D, vc)): break
+    st = r.choice([8, 9, 10, 13]) * 60; endA = st + int(F(D, vc) * 60); stB = st + int(d * 60); endB = stB + int(F(D, vm) * 60)
+    pic = f"journeys {A},{hm(st)},{hm(endA)},{D};{B},{hm(stB)},{hm(endB)},{D}"; a_, b_ = A.lower(), B.lower()
+    a = part(f"How fast does the {a_} travel, in kilometres per hour?", f"{vc} km per hour", f"The {a_} travels {D} km in {dur(endA - st)}. {D} ÷ {dec(F(endA - st, 60))} = {vc}.", "Read the whole distance and the whole time for that line.", opts=[f"{x} km per hour" for x in sorted({vc, vm, D, vc * 2 if vc * 2 not in (vm, D) else vc + 2})], pic=pic)
+    meet = st + int(t * 60)
+    b = part(f"At what time does the {b_} catch up with the {a_}?", hm(meet), f"The two lines cross at {hm(meet)}, when both have travelled {dec(vc * t)} km.", "Look for the place where the two lines cross.", wr(meet, [stB, endB, meet + 30, meet - 15], fmt=hm, step=15, lo=0))
+    c = part(f"How many minutes before the {a_} does the {b_} finish?", endA - endB, f"The {b_} finishes at {hm(endB)} and the {a_} at {hm(endA)}. From {hm(endB)} to {hm(endA)} is {endA - endB} minutes.", "Read the finishing time of each line.", wr(endA - endB, [endA - endB + 30, stB - st, endA - endB - 15 if endA - endB > 15 else None, endA - endB + 15], lo=5))
+    if endA == endB: return Q("chart", f"The graph shows two journeys along the same road.", [a, b][:n], pic=pic, fam="journeys")
+    return Q("chart", f"The graph shows two journeys along the same road.", [a, b, c][:n], pic=pic, fam="journeys")
+
+# ---------------- Q16: time ----------------
+MONTHS = [("January", 31), ("March", 31), ("April", 30), ("May", 31), ("June", 30), ("July", 31), ("September", 30), ("October", 31), ("November", 30)]
+WD = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+def calendar(r, v, n):
+    (mname, days), first = r.choice(MONTHS), r.randrange(7); pic = f"calendar {mname} {days} {first}"
+    wd = lambda d: WD[(first + d - 1) % 7]
+    d1 = r.randint(9, 27); day = r.choice(WD); k = r.choice([2, 3, 4]); kth = [d for d in range(1, days + 1) if wd(d) == day][k - 1]
+    a = part(f"What is the date of the {['', 'first', 'second', 'third', 'fourth'][k]} {day} in {mname}?", f"{kth} {mname}", f"Look down the {day} column. The {day}s are {', '.join(str(d) for d in range(1, days + 1) if wd(d) == day)}. The {['', 'first', 'second', 'third', 'fourth'][k]} is the {ordn(kth)}.", f"Find the {day} column and count down.", opts=[f"{x} {mname}" for x in sorted({kth, kth + 7 if kth + 7 <= days else kth - 7, kth + 1 if kth + 1 <= days else kth - 1, kth - 7 if kth - 7 >= 1 and kth + 7 <= days else (kth + 14 if kth + 14 <= days else kth - 1 if kth - 1 >= 1 and kth + 1 <= days else kth + 2)})], pic=pic)
+    who = nm(r); start = r.randint(days - 9, days - 3); add = r.choice([10, 12, 14, 16]); land = start + add - days
+    nxt = {"January": "February", "March": "April", "April": "May", "May": "June", "June": "July", "July": "August", "September": "October", "October": "November", "November": "December"}[mname]
+    b = part(f"{who} goes on holiday on {start} {mname} and comes home {add} days later. On what date does {who} come home?", f"{land} {nxt}", f"{mname} has {days} days, so there are {days - start} days left in {mname}. {add} − {days - start} = {land}, so the date is {land} {nxt}.", f"How many days are left in {mname} after the {ordn(start)}?", opts=[f"{x} {nxt}" for x in sorted({land, land + 1, land - 1 if land > 1 else land + 2, start + add - 30 if start + add - 30 not in (land, land + 1, land - 1) and start + add - 30 > 0 else land + 3})])
+    c = part(f"What day of the week is that?", WD[(first + start - 1 + add) % 7], f"{start} {mname} is a {wd(start)}. {add} days is {add // 7} week{'s' if add // 7 > 1 else ''} and {add % 7} days. {add % 7} days after {wd(start)} is {WD[(first + start - 1 + add) % 7]}." if add % 7 else f"{start} {mname} is a {wd(start)}. {add} days is exactly {add // 7} weeks, so it is a {wd(start)} again.", "Every 7 days is the same day of the week again.", opts=WD)
+    return Q("time", f"Here is the calendar for {mname}.", [a, b, c][:n], pic=pic, fam="calendar")
+
+def clocks(r, v, n):
+    st = r.choice([1, 2, 3, 4, 5]) * 60 + r.choice([10, 15, 20, 35, 40, 50]); length = r.choice([85, 95, 105, 110, 125, 135, 145]); en = st + length
+    thing = v.choice(["a film", "a football match", "a school play", "a swimming gala"])
+    pic = f"clocks {st // 60}:{st % 60:02d} {en // 60}:{en % 60:02d}"
+    a = part(f"How long does it last?", dur(length), f"From {st // 60}:{st % 60:02d} to {st // 60 + 1}:00 is {60 - st % 60} minutes. From {st // 60 + 1}:00 to {en // 60}:{en % 60:02d} is {dur(en - (st // 60 + 1) * 60)}. Altogether that is {dur(length)}.", "Count on to the next o'clock first, then to the finishing time.", opts=[dur(x) for x in sorted({length, length + 60, length - 10, length + 20 if (length + 20) % 60 else length + 25})], pic=pic)
+    l2 = r.choice([75, 100, 115, 130, 140]); e2 = r.choice([17, 18, 19, 20]) * 60 + r.choice([5, 10, 25, 40]); s2 = e2 - l2
+    b = part(f"Another event lasts {dur(l2)} and finishes at {hm(e2)}. At what time does it start?", hm(s2), f"Go back {l2 // 60} hour{'s' if l2 // 60 > 1 else ''} from {hm(e2)}: {hm(e2 - l2 // 60 * 60)}. Then go back {l2 % 60} minutes: {hm(s2)}.", "Go back the hours first, then the minutes.", wr(s2, [e2 - l2 // 60 * 60, s2 + 60, s2 - 10, e2 + l2 - 1440 if e2 + l2 > 1440 else s2 + 20], fmt=hm, step=5, lo=0))
+    k = r.choice([3, 4, 5]); each = r.choice([35, 45, 50, 55]); tot = k * each
+    c = part(f"{k} lessons of {each} minutes follow each other with no breaks. How long do they last altogether?", dur(tot), f"{k} × {each} = {tot} minutes. {tot} minutes = {dur(tot)}.", "Multiply, then change the minutes into hours and minutes.", opts=[dur(x) for x in sorted({tot, tot + 60, tot - 15, k * 60 + each if k * 60 + each != tot else tot + 20})])
+    return Q("time", f"The two clocks show when {thing} starts and finishes. Both times are in the afternoon.", [a, b, c][:n], pic=pic, fam="clocks")
+
+def tvguide(r, v, n):
+    progs = v.sample(["News", "Quiz", "Cartoons", "Wildlife", "Cooking", "Sport", "Music", "Drama"], 4); t = r.choice([16, 17]) * 60 + r.choice([5, 15, 20, 30, 45]); starts = []
+    for _ in progs: starts.append(t); t += r.choice([25, 35, 40, 45, 55, 65, 80, 95])
+    end = t
+    stem = "Here is part of a television guide.\nProgramme | Starts\n" + "\n".join(f"{p} | {hm(s)}" for p, s in zip(progs, starts)) + f"\nEnd of programmes | {hm(end)}"
+    L = [starts[1] - starts[0], starts[2] - starts[1], starts[3] - starts[2], end - starts[3]]
+    a = part(f"How many minutes long is {progs[1]}?", L[1], f"{progs[1]} starts at {hm(starts[1])} and the next programme starts at {hm(starts[2])}. From {hm(starts[1])} to {hm(starts[2])} is {L[1]} minutes.", "A programme ends when the next one starts.", wr(L[1], [L[1] + 10, L[1] - 10 if L[1] > 10 else None, L[0] if L[0] != L[1] else None, L[1] + 40 if L[1] < 60 else L[1] - 40], lo=5))
+    lon = L.index(max(L));
+    b = part("Which programme is the longest?", progs[lon], f"The lengths are {', '.join(f'{p} {x} minutes' for p, x in zip(progs, L))}. The longest is {progs[lon]}.", "Work out how long each programme lasts.", opts=progs) if L.count(max(L)) == 1 else None
+    who = nm(r); late = r.choice([10, 15, 20]); on = starts[3] + late; left = end - on
+    c = part(f"{who} turns on the television at {hm(on)}. How many minutes of {progs[3]} are left?", left, f"{progs[3]} ends at {hm(end)}. From {hm(on)} to {hm(end)} is {left} minutes.", "When does the last programme end?", wr(left, [late, L[3], left + 10, left - 5 if left > 5 else None], lo=1))
+    return Q("time", stem, [p for p in [a, b, c] if p][:n], fam="tvguide")
+
+def timezones(r, v, n):
+    cities = v.sample([("Paris", 1), ("Athens", 2), ("Dubai", 4), ("Delhi", 5), ("Tokyo", 9), ("New York", -5), ("Chicago", -6), ("Lima", -5), ("Sydney", 10)], 3)
+    while not (any(o > 0 for _, o in cities) and any(o < 0 for _, o in cities)): cities = v.sample([("Paris", 1), ("Athens", 2), ("Dubai", 4), ("Delhi", 5), ("Tokyo", 9), ("New York", -5), ("Chicago", -6), ("Lima", -5), ("Sydney", 10)], 3)
+    stem = "The table shows the time in three cities when it is 12:00 in London.\nCity | Time\n" + "\n".join(f"{c} | {hm(720 + o * 60)}" for c, o in cities)
+    east = next(c for c in cities if c[1] > 0); west = next(c for c in cities if c[1] < 0)
+    t1 = r.choice([7, 8, 9, 10]) * 60 + r.choice([15, 30, 45]); ans1 = t1 + east[1] * 60
+    a = part(f"What time is it in {east[0]} when it is {hm(t1)} in London?", hm(ans1), f"{east[0]} is {east[1]} hour{'s' if east[1] > 1 else ''} ahead of London. {hm(t1)} + {east[1]} hour{'s' if east[1] > 1 else ''} = {hm(ans1)}.", f"Use the table: how many hours ahead of London is {east[0]}?", wr(ans1, [t1 - east[1] * 60, ans1 + 60, ans1 - 60, t1], fmt=hm, step=30, lo=0))
+    t2 = r.choice([9, 10, 11]) * 60 + r.choice([10, 20, 40, 50]); ans2 = t2 - west[1] * 60
+    b = part(f"What time is it in London when it is {hm(t2)} in {west[0]}?", hm(ans2), f"{west[0]} is {-west[1]} hours behind London, so London is {-west[1]} hours ahead. {hm(t2)} + {-west[1]} hours = {hm(ans2)}.", f"{west[0]} is behind London, so London's clocks show a later time.", wr(ans2, [t2 + west[1] * 60, ans2 + 60, ans2 - 60, t2], fmt=hm, step=30, lo=0))
+    fl = r.choice([7, 8, 9]); dep = r.choice([8, 9, 10]) * 60 + r.choice([0, 30]); arr = dep + fl * 60 + west[1] * 60
+    c = part(f"A plane leaves London at {hm(dep)} and flies for {fl} hours to {west[0]}. What is the time in {west[0]} when it lands?", hm(arr), f"In London time the plane lands at {hm(dep)} + {fl} hours = {hm(dep + fl * 60)}. {west[0]} is {-west[1]} hours behind: {hm(dep + fl * 60)} − {-west[1]} hours = {hm(arr)}.", "Find the landing time on a London clock first, then change it.", wr(arr, [dep + fl * 60, dep + fl * 60 - west[1] * 60 if dep + fl * 60 - west[1] * 60 < 1440 else None, arr + 60, arr - 60], fmt=hm, step=30, lo=0))
+    return Q("time", stem, [a, b, c][:n], fam="timezones")
+
+def sunrise(r, v, n):
+    days = ["Monday", "Wednesday", "Friday"]; sr = r.choice([5, 6, 7]) * 60 + r.choice([12, 25, 38, 47]); ss = r.choice([17, 18, 19, 20]) * 60 + r.choice([8, 16, 33, 51]); d = v.choice([2, 3, 4])
+    R = [sr - d * i for i in range(3)]; S = [ss + (d + 1) * i for i in range(3)]
+    stem = "The table shows the times of sunrise and sunset on three days.\nDay | Sunrise | Sunset\n" + "\n".join(f"{dy} | {hm(a)} | {hm(b)}" for dy, a, b in zip(days, R, S))
+    L0 = S[0] - R[0]
+    a = part("How long is it from sunrise to sunset on Monday?", dur(L0), f"From {hm(R[0])} to {hm(R[0] // 60 * 60 + 60)} is {60 - R[0] % 60} minutes. From {hm(R[0] // 60 * 60 + 60)} to {hm(S[0])} is {dur(S[0] - R[0] // 60 * 60 - 60)}. Altogether: {dur(L0)}.", "Count on to the next whole hour, then to the sunset time.", opts=[dur(x) for x in sorted({L0, L0 + 60, L0 - 60, (S[0] // 60 - R[0] // 60) * 60 + S[0] % 60 + R[0] % 60 if (S[0] // 60 - R[0] // 60) * 60 + S[0] % 60 + R[0] % 60 not in (L0, L0 + 60, L0 - 60) else L0 + 20})])
+    more = (S[2] - R[2]) - L0
+    b = part("How many minutes more daylight is there on Friday than on Monday?", more, f"Sunrise is {R[0] - R[2]} minutes earlier and sunset is {S[2] - S[0]} minutes later. {R[0] - R[2]} + {S[2] - S[0]} = {more}.", "Compare the two sunrise times, then the two sunset times.", wr(more, [S[2] - S[0], R[0] - R[2], more + 2, abs((S[2] - S[0]) - (R[0] - R[2])) or None], lo=1))
+    nxt = S[2] + (d + 1)
+    c = part("The pattern carries on. What time is sunset on Sunday?", hm(nxt), f"Sunset gets {d + 1} minutes later every two days. {hm(S[2])} + {d + 1} minutes = {hm(nxt)}.", "How much later is sunset each time in the table?", wr(nxt, [S[2] + d, S[2] + 2 * (d + 1), S[2] - (d + 1), nxt + 1], fmt=hm, lo=0))
+    return Q("time", stem, [a, b, c][:n], fam="sunrise")
+
+# ---------------- Q17: mean ----------------
+def meantable(r, v, n):
+    what, unit, labs = v.choice([("the temperature at midday on five days", "°C", ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]), ("the number of laps five children swam", "", None), ("the height of five sunflowers", " cm", ["A", "B", "C", "D", "E"]), ("the points scored by five teams in a quiz", "", ["Red", "Blue", "Green", "Yellow", "Orange"])])
+    labs = labs or nm(r, 5); m = r.randint(9, 28) if unit != " cm" else r.randint(80, 140)
+    while True:
+        vals = [m + r.randint(-8, 8) for _ in range(4)]; vals.append(5 * m - sum(vals))
+        if abs(vals[4] - m) <= 9 and len(set(vals)) == 5 and min(vals) > 0: break
+    r.shuffle(vals); col = {"°C": "Temperature (°C)", " cm": "Height (cm)", "": "Points" if labs[0] == "Red" else "Laps"}[unit]
+    stem = f"The table shows {what}.\n{'Day' if labs[0] == 'Monday' else 'Sunflower' if labs[0] == 'A' else 'Team' if labs[0] == 'Red' else 'Name'} | {col}\n" + "\n".join(f"{l} | {x}" for l, x in zip(labs, vals))
+    a = part("What is the mean?", f"{m}{unit}", f"Add the five numbers: {' + '.join(map(str, vals))} = {5 * m}. Divide by 5: {5 * m} ÷ 5 = {m}.", "Add all five numbers, then divide by 5.", wr(m, [sorted(vals)[2] if sorted(vals)[2] != m else None, m + 1, m - 1, 5 * m // 4 if 5 * m // 4 != m else None], fmt=lambda x: f"{x}{unit}", lo=1))
+    new = m + 6 * r.choice([-1, 1, 2]); m2 = m + (new - m) // 6
+    b = part(f"A sixth number, {new}, is added to the table. What is the new mean?", f"{m2}{unit}", f"The new total is {5 * m} + {new} = {5 * m + new}. Divide by 6: {5 * m + new} ÷ 6 = {m2}.", "Add the new number to the old total, then divide by 6.", wr(m2, [m, (m + new) // 2 if (m + new) // 2 != m2 else None, m2 + 1, m2 - 1], fmt=lambda x: f"{x}{unit}", lo=1))
+    above = sum(1 for x in vals if x > m)
+    c = part("How many of the first five numbers are above their mean?", above, f"The mean is {m}. The numbers above {m} are {', '.join(str(x) for x in vals if x > m)}. That is {above}.", "Compare each number with the mean from part a.", wr(above, [5 - above if 5 - above != above else None, above + 1, above - 1, 5], lo=0))
+    return Q("mean", stem, [a, b, c][:n], fam="meantable")
+
+def meanmissing(r, v, n):
+    who = nm(r); k = r.choice([4, 5, 6]); m = r.randint(11, 19); thing = v.choice(["spelling tests", "maths quizzes", "games of darts", "rounds of a quiz"])
+    while True:
+        vals = [m + r.randint(-5, 5) for _ in range(k - 1)]; last = k * m - sum(vals)
+        if 0 < last <= m + 8 and abs(last - m) >= 2: break
+    a = part(f"What is the total of all {k} scores?", k * m, f"Total = mean × how many. {m} × {k} = {k * m}.", "Multiply the mean by the number of scores.", wr(k * m, [sum(vals), k * m + m, k * m - k, m + k]))
+    b = part(f"What is the missing score?", last, f"The total must be {k * m}. The {k - 1} scores add up to {' + '.join(map(str, vals))} = {sum(vals)}. {k * m} − {sum(vals)} = {last}.", f"Take the {k - 1} scores you know from the total.", wr(last, [m, last + 1, last - 1 if last > 1 else None, sum(vals) // (k - 1) if sum(vals) // (k - 1) != last else None, last + k], lo=0))
+    tgt = m + 1; need = (k + 1) * tgt - k * m
+    c = part(f"{who} plays once more and the mean goes up to {tgt}. What is the new score?", need, f"For a mean of {tgt} over {k + 1} scores, the total must be {tgt} × {k + 1} = {(k + 1) * tgt}. {(k + 1) * tgt} − {k * m} = {need}.", f"What must the new total be for {k + 1} scores?", wr(need, [tgt, need - 1, need + 1, m + k], lo=1))
+    return Q("mean", f"{who}'s mean score in {k} {thing} is {m}. {plural(k - 1, 'score')} are {', '.join(map(str, vals[:-1]))} and {vals[-1]}, and one score is missing.", [a, b, c][:n], fam="meanmissing")
+
+def meanscores(r, v, n):
+    P = nm(r, 2); game = v.choice(["Game", "Round", "Test"])
+    while True:
+        m1, m2 = r.randint(12, 24), r.randint(12, 24); A = [m1 + r.randint(-6, 6) for _ in range(2)]; A.append(3 * m1 - sum(A)); B = [m2 + r.randint(-6, 6) for _ in range(2)]; B.append(3 * m2 - sum(B))
+        if m1 != m2 and min(A + B) > 3 and max(A + B) < 40 and abs(A[2] - m1) < 9 and abs(B[2] - m2) < 9: break
+    stem = f"The table shows two children's scores in three {game.lower()}s.\nName | {game} 1 | {game} 2 | {game} 3\n{P[0]} | {A[0]} | {A[1]} | {A[2]}\n{P[1]} | {B[0]} | {B[1]} | {B[2]}"
+    a = part(f"What is {P[0]}'s mean score?", m1, f"{A[0]} + {A[1]} + {A[2]} = {3 * m1}. {3 * m1} ÷ 3 = {m1}.", "Add the three scores, then divide by 3.", wr(m1, [sorted(A)[1] if sorted(A)[1] != m1 else None, m1 + 1, m1 - 1, 3 * m1 // 2 if 3 * m1 // 2 != m1 else None]))
+    hi = P[0] if m1 > m2 else P[1]
+    b = part("Who has the higher mean score, and by how much?", f"{hi} by {abs(m1 - m2)}", f"{P[0]}: {3 * m1} ÷ 3 = {m1}. {P[1]}: {B[0]} + {B[1]} + {B[2]} = {3 * m2}, and {3 * m2} ÷ 3 = {m2}. {hi} is higher by {abs(m1 - m2)}.", "Work out both means, then compare.", opts=sorted({f"{hi} by {abs(m1 - m2)}", f"{P[1] if hi == P[0] else P[0]} by {abs(m1 - m2)}", f"{hi} by {abs(m1 - m2) * 3}", f"{P[1] if hi == P[0] else P[0]} by {abs(m1 - m2) + 1}"}))
+    lo_i = 0 if m1 < m2 else 1; lo_m, hi_m = min(m1, m2), max(m1, m2); need = 4 * hi_m - 3 * lo_m
+    c = part(f"{P[lo_i]} plays a fourth {game.lower()}. What score would make {P[lo_i]}'s mean equal to {hi_m}?", need, f"For a mean of {hi_m} over 4 scores the total must be 4 × {hi_m} = {4 * hi_m}. The total so far is {3 * lo_m}. {4 * hi_m} − {3 * lo_m} = {need}.", "What must the total of four scores be?", wr(need, [hi_m, need + 1, need - 1, hi_m + (hi_m - lo_m)], lo=1))
+    return Q("mean", stem, [a, b, c][:n], fam="meanscores")
+
+# ---------------- Q19: perimeter and area ----------------
+def lshape(r, v, n):
+    bottom, left = r.randint(7, 14), r.randint(6, 12); top = r.randint(2, bottom - 3); low = r.randint(2, left - 3); unit = v.choice(["m", "cm"])
+    what = v.choice(["a garden", "a room", "a patio", "a field"]) if unit == "m" else v.choice(["a piece of card", "a metal plate", "a tile"])
+    pic = f"lshape {bottom} {left} {top} {low} {unit}"; per = 2 * (bottom + left); area = bottom * low + top * (left - low)
+    a = part(f"What is the perimeter of the shape?", f"{per} {unit}", f"The two missing sides are {bottom} − {top} = {bottom - top} {unit} and {left} − {low} = {left - low} {unit}. Add all six sides: {bottom} + {left} + {top} + {left - low} + {bottom - top} + {low} = {per}.", "Two sides have no label. Work them out from the sides opposite them.", wr(per, [bottom + left + top + low, per - 2, per + 4, area if area != per else None], fmt=lambda x: f"{x} {unit}", lo=1), pic=pic)
+    b = part("What is the area of the shape?", f"{area} {unit}²", f"Cut it into two rectangles. The bottom one is {bottom} × {low} = {bottom * low}. The top one is {top} × {left - low} = {top * (left - low)}. {bottom * low} + {top * (left - low)} = {area}.", "Cut the shape into two rectangles and add their areas.", wr(area, [bottom * left, bottom * low + top * left, per, area + top * low], fmt=lambda x: f"{x} {unit}²", lo=1))
+    return Q("rect", f"The diagram shows the plan of {what}. All the corners are right angles.", [a, b][:n], pic=pic, fam="lshape")
+
+def gshape(r, v, n):
+    while True:
+        W, H = r.choice([4, 5, 6]), r.choice([3, 4]); cells = {(x, y) for x in range(W) for y in range(H)}
+        cut = r.choice(["corner", "notch", "step"])
+        if cut == "corner": cw, chh = r.randint(1, W - 2), r.randint(1, H - 1); rem = {(x, y) for x in range(W - cw, W) for y in range(chh)}
+        elif cut == "notch": cx = r.randint(1, W - 2); chh = r.randint(1, H - 1); rem = {(cx, y) for y in range(chh)}
+        else: rem = {(x, y) for x in range(W) for y in range(H) if x - (W - 1) + (H - 1 - y) > r.choice([0, 1]) + 0} if False else {(W - 1, 0), (W - 1, 1), (W - 2, 0)}
+        cells -= rem
+        if len(cells) >= 8: break
+    per = sum(1 for (x, y) in cells for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if (x + dx, y + dy) not in cells)
+    pic = f"gshape {W + 2} {H + 2} " + ";".join(f"{x + 1},{y + 1}" for x, y in sorted(cells))
+    a = part("What is the area of the shaded shape?", f"{len(cells)} cm²", f"Count the shaded squares. There are {len(cells)}, and each one is 1 cm², so the area is {len(cells)} cm².", "Count the shaded squares, one row at a time.", wr(len(cells), [W * H, per if per != len(cells) else None, len(cells) + 1, len(cells) - 1], fmt=lambda x: f"{x} cm²", lo=1), pic=pic)
+    b = part("What is the perimeter of the shaded shape?", f"{per} cm", f"Go round the outside edge, counting the sides of the squares. There are {per}, so the perimeter is {per} cm.", "Count the sides of the squares round the outside edge, not the squares themselves.", wr(per, [len(cells) if len(cells) != per else None, 2 * (W + H) if 2 * (W + H) != per else per + 2, per - 2, per + 4], fmt=lambda x: f"{x} cm", lo=1))
+    return Q("rect", "The shape is drawn on a grid of 1 cm squares.", [a, b][:n], pic=pic, fam="gshape")
+
+def fence(r, v, n):
+    L, W = r.randint(8, 24), r.randint(4, 12)
+    while L <= W: L += 3
+    what = v.choice(["garden", "paddock", "play area", "vegetable plot"]); cost = r.choice([4, 6, 8, 12]); per = 2 * (L + W); gate = r.choice([1, 2])
+    pic = f"rectfig {L} {W} m"
+    a = part(f"A fence goes all the way round the {what}, apart from a gap {gate} m wide for a gate. How long is the fence?", f"{per - gate} m", f"The perimeter is {L} + {W} + {L} + {W} = {per} m. Take off the gate: {per} − {gate} = {per - gate}.", "Find the perimeter first, then take off the gap for the gate.", wr(per - gate, [per, L * W if L * W != per - gate else None, L + W - gate, per + gate], fmt=lambda x: f"{x} m", lo=1), pic=pic)
+    b = part(f"Fencing costs £{cost} for each metre. How much does the fence cost?", money((per - gate) * cost), f"The fence is {per - gate} m long. {per - gate} × £{cost} = {money((per - gate) * cost)}.", "Multiply the length of the fence by the cost of one metre.", wr((per - gate) * cost, [per * cost, (per - gate) * cost + cost * 2, L * W * cost if L * W * cost < 3000 else None, (per - gate) * cost - cost], fmt=money, step=cost, lo=1))
+    bag = r.choice([10, 20, 25]); bags = -(-L * W // bag)
+    c = part(f"One bag of fertiliser covers {bag} m². How many bags are needed to cover the whole {what}?", bags, f"The area is {L} × {W} = {L * W} m². {L * W} ÷ {bag} = {dec(F(L * W, bag))}, so {bags} bags are needed." if L * W % bag else f"The area is {L} × {W} = {L * W} m². {L * W} ÷ {bag} = {bags}.", "Find the area, then divide. Part of a bag means buying a whole one.", wr(bags, [bags - 1, bags + 1, per // bag or None, bags + 2], lo=1))
+    return Q("rect", f"The diagram shows a rectangular {what}.", [a, b, c][:n], pic=pic, fam="fence")
+
+def boxfill(r, v, n):
+    L, W, H = r.choice([3, 4, 5]), r.choice([2, 3]), r.choice([2, 3]); cells = [f"{x},{y},{z}" for z in range(H) for y in range(W) for x in range(L)]
+    pic = "cubes " + ";".join(cells)
+    a = part("How many cubes are in one layer?", L * W, f"One layer is {L} cubes long and {W} cubes wide. {L} × {W} = {L * W}.", "Look at the top layer: count the rows and how many in each row.", wr(L * W, [L + W, L * H if L * H != L * W else None, L * W + L, L * W * H]), pic=pic)
+    b = part("How many cubes are in the whole block?", L * W * H, f"Each layer has {L * W} cubes and there are {H} layers. {L * W} × {H} = {L * W * H}.", "Multiply the number in one layer by the number of layers.", wr(L * W * H, [L * W + H, 2 * (L * W + L * H + W * H), L * W * (H + 1), L + W + H]))
+    paint = 2 * (L * W + L * H + W * H)
+    c = part("The outside of the block is painted. How many square faces of the small cubes are painted?", paint, f"The block has 2 faces of {L} × {W} = {L * W}, 2 faces of {L} × {H} = {L * H} and 2 faces of {W} × {H} = {W * H}. 2 × {L * W} + 2 × {L * H} + 2 × {W * H} = {paint}.", "The block has 6 flat faces: top and bottom, front and back, and two ends.", wr(paint, [L * W * H * 6, L * W + L * H + W * H, paint + 4, paint - 2 * W * H]))
+    return Q("rect", "This block is built from 1 cm cubes.", [a, b, c][:n], pic=pic, fam="boxfill")
+
+def rooms(r, v, n):
+    place = v.choice(["a flat", "a bungalow", "a holiday cabin", "a school"]); names = v.sample(["Kitchen", "Lounge", "Bedroom", "Hall", "Study", "Bathroom"] if place != "a school" else ["Classroom", "Library", "Office", "Music room", "Art room"], 3)
+    dims = []
+    while len(dims) < 3:
+        L, W = r.randint(3, 9), r.randint(2, 6)
+        if L > W and (L, W) not in dims and L * W not in [a * b for a, b in dims]: dims.append((L, W))
+    stem = f"The table shows the sizes of three rectangular rooms in {place}.\nRoom | Length | Width\n" + "\n".join(f"{nme} | {L} m | {W} m" for nme, (L, W) in zip(names, dims))
+    A = [L * W for L, W in dims]
+    a = part(f"What is the area of the {names[0].lower()}?", f"{A[0]} m²", f"{dims[0][0]} × {dims[0][1]} = {A[0]}.", "Area of a rectangle: length × width.", wr(A[0], [2 * sum(dims[0]), sum(dims[0]), A[0] + dims[0][1], A[0] - dims[0][1]], fmt=lambda x: f"{x} m²", lo=1))
+    big = A.index(max(A)); sm = A.index(min(A))
+    b = part(f"How much larger is the area of the {names[big].lower()} than the area of the {names[sm].lower()}?", f"{A[big] - A[sm]} m²", f"{names[big]}: {dims[big][0]} × {dims[big][1]} = {A[big]}. {names[sm]}: {dims[sm][0]} × {dims[sm][1]} = {A[sm]}. {A[big]} − {A[sm]} = {A[big] - A[sm]}.", "Work out both areas, then subtract.", wr(A[big] - A[sm], [A[big], abs(sum(dims[big]) - sum(dims[sm])) or None, A[big] - A[sm] + 2, A[big] + A[sm]], fmt=lambda x: f"{x} m²", lo=1))
+    cost = r.choice([15, 20, 25, 30]); i = 1
+    c = part(f"Carpet costs £{cost} for each square metre. How much does it cost to carpet the {names[i].lower()}?", money(A[i] * cost), f"The area is {dims[i][0]} × {dims[i][1]} = {A[i]} m². {A[i]} × £{cost} = {money(A[i] * cost)}.", "Find the area first, then multiply by the cost of one square metre.", wr(A[i] * cost, [2 * sum(dims[i]) * cost, A[i] + cost, A[i] * cost + cost * 2, A[i] * cost - cost], fmt=money, step=cost, lo=1))
+    return Q("rect", stem, [a, b, c][:n], fam="rooms")
+
+def frame(r, v, n):
+    L, W = r.choice([(20, 15), (24, 18), (30, 20), (18, 12), (25, 20), (16, 10)]); b_ = r.choice([2, 3, 4, 5]); thing, edge = v.choice([("photo", "frame"), ("painting", "frame"), ("lawn", "path"), ("pool", "path")]); u = "cm" if thing in ("photo", "painting") else "m"
+    L2, W2 = L + 2 * b_, W + 2 * b_
+    a = part(f"What is the area of the {thing} on its own?", f"{L * W} {u}²", f"{L} × {W} = {L * W}.", "Area of a rectangle: length × width.", wr(L * W, [2 * (L + W), L * W + L, L * W - W, L2 * W2], fmt=lambda x: f"{x} {u}²", lo=1))
+    b = part(f"What is the area of the {thing} and the {edge} together?", f"{L2 * W2} {u}²", f"The {edge} adds {b_} {u} at both ends. Length: {L} + {b_} + {b_} = {L2}. Width: {W} + {b_} + {b_} = {W2}. {L2} × {W2} = {L2 * W2}.", f"The {edge} goes on both sides, so add its width twice to the length and twice to the width.", wr(L2 * W2, [(L + b_) * (W + b_), L * W + 4 * b_, L2 * W2 + L2, L * W + 2 * b_ * (L + W)], fmt=lambda x: f"{x} {u}²", lo=1))
+    c = part(f"What is the area of the {edge} on its own?", f"{L2 * W2 - L * W} {u}²", f"Whole rectangle: {L2} × {W2} = {L2 * W2}. The {thing}: {L} × {W} = {L * W}. {L2 * W2} − {L * W} = {L2 * W2 - L * W}.", f"Take the area of the {thing} from the area of the whole rectangle.", wr(L2 * W2 - L * W, [(L + b_) * (W + b_) - L * W, 2 * b_ * (L + W), L2 * W2, 4 * b_ * b_], fmt=lambda x: f"{x} {u}²", lo=1))
+    return Q("rect", f"A rectangular {thing} is {L} {u} long and {W} {u} wide. A {edge} {b_} {u} wide goes all the way round it.", [a, b, c][:n], fam="frame")
+
+def sqarea(r, v, n):
+    s_ = r.choice([6, 7, 8, 9, 11, 12]); per = 4 * s_
+    a = part(f"A square has an area of {s_ * s_} cm². What is its perimeter?", f"{per} cm", f"{s_} × {s_} = {s_ * s_}, so each side is {s_} cm. 4 × {s_} = {per}.", "Which number multiplied by itself makes the area? That is the length of one side.", wr(per, [s_ * s_ // 4 * 1 if s_ * s_ % 4 == 0 else None, s_, 2 * s_, per + 4], fmt=lambda x: f"{x} cm", lo=1))
+    Lr = s_ + r.choice([2, 3, 4]); Wr = 2 * s_ - Lr
+    b = part(f"A rectangle has the same perimeter as the square in part a. The rectangle is {Lr} cm long. How wide is it?", f"{Wr} cm", f"The perimeter is {per} cm, so one length and one width add up to {per} ÷ 2 = {per // 2}. {per // 2} − {Lr} = {Wr}.", "Half the perimeter is one length plus one width.", wr(Wr, [per - Lr, per - 2 * Lr if per - 2 * Lr > 0 and per - 2 * Lr != Wr else None, Wr + 1, Wr - 1, s_], fmt=lambda x: f"{x} cm", lo=1))
+    c = part("How much smaller is the area of the rectangle than the area of the square?", f"{s_ * s_ - Lr * Wr} cm²", f"Rectangle: {Lr} × {Wr} = {Lr * Wr}. Square: {s_ * s_}. {s_ * s_} − {Lr * Wr} = {s_ * s_ - Lr * Wr}.", "Work out the area of the rectangle, then compare.", wr(s_ * s_ - Lr * Wr, [Lr * Wr, 0 if False else None, s_ * s_ - Lr * Wr + 2, Lr - Wr if Lr - Wr != s_ * s_ - Lr * Wr else None, s_ * s_ - Lr * Wr + 4], fmt=lambda x: f"{x} cm²", lo=1))
+    return Q("rect", None, [a, b, c][:n], fam="sqarea")
+
+def stairs(r, v, n):
+    cells = []; x0 = 1
+    for k in (1, 2, 3):
+        for col in range(k):
+            for row in range(col + 1): cells.append((x0 + col, 4 - row))
+        x0 += k + 1
+    pic = "gshape 10 6 " + ";".join(f"{x},{y}" for x, y in cells)
+    T = lambda k: k * (k + 1) // 2; k1 = r.choice([5, 6, 7]); k2 = r.choice([6, 8, 9, 10]); k3 = r.choice([11, 12, 15, 20])
+    a = part(f"How many squares are needed for staircase {k1}?", T(k1), f"The staircases use 1, 3 and 6 squares: add 2, then add 3. Keep going: {', '.join(str(T(k)) for k in range(1, k1 + 1))}. Staircase {k1} needs {T(k1)}.", "How many more squares does each new staircase need?", wr(T(k1), [T(k1 - 1), k1 * k1, T(k1) + 1, 3 * k1]), pic=pic)
+    b = part(f"Each square has sides of 1 cm. What is the perimeter of staircase {k2}?", f"{4 * k2} cm", f"The perimeters are 4 cm, 8 cm and 12 cm: 4 times the staircase number. 4 × {k2} = {4 * k2}.", "Find the perimeters of the first three staircases. What is the pattern?", wr(4 * k2, [T(k2), 4 * k2 + 4, 2 * k2, 4 * k2 - 2], fmt=lambda x: f"{x} cm", lo=1))
+    c = part(f"Which staircase has a perimeter of {4 * k3} cm?", k3, f"The perimeter is 4 times the staircase number. {4 * k3} ÷ 4 = {k3}.", "Work backwards from the perimeter.", wr(k3, [k3 + 1, k3 - 1, 4 * k3 // 2, k3 + 4]))
+    return Q("seq", "Staircases are made from squares. Here are staircase 1, staircase 2 and staircase 3.", [a, b, c][:n], pic=pic, fam="stairs")
+
+# ---------------- Q20: number puzzles ----------------
+def riddle(r, v, n):
+    def make():
+        for _ in range(500):
+            kind = r.choice(["mult", "square", "prime", "odd"]); pool = list(range(10, 100))
+            if kind == "mult": k = r.choice([6, 7, 8, 9]); c1 = f"I am a multiple of {k}."; pool = [x for x in pool if x % k == 0]
+            elif kind == "square": c1 = "I am a square number."; pool = [x for x in pool if int(x ** .5) ** 2 == x]
+            elif kind == "prime": c1 = "I am a prime number."; pool = [x for x in pool if all(x % d for d in range(2, 10))]
+            else: k = r.choice([3, 5]); c1 = f"I am an odd multiple of {k}."; pool = [x for x in pool if x % k == 0 and x % 2]
+            ds = r.randint(5, 15); p2 = [x for x in pool if x // 10 + x % 10 == ds]; c2 = f"My digits add up to {ds}."
+            if len(p2) == 1 and len(pool) >= 3: return [c1, c2], p2[0], pool
+            lim = r.choice([40, 50, 60, 70]); big = r.random() < .5; p3 = [x for x in p2 if (x > lim) == big]
+            if len(p3) == 1 and len(p2) >= 2: return [c1, c2, f"I am {'greater' if big else 'less'} than {lim}."], p3[0], pool
+        raise AssertionError("riddle")
+    cl, ans, pool = make(); others = [x for x in pool if x != ans]; r.shuffle(others)
+    a = part(f"I am a two-digit number. {' '.join(cl)} What number am I?", ans, f"Numbers that fit the first clue: {', '.join(map(str, pool[:14]))}{' and so on' if len(pool) > 14 else ''}. The only one that fits every clue is {ans}.", "List the numbers that fit the first clue, then test them with the other clues.", wr(ans, others[:3] + [ans + 9, ans - 9]))
+    cl2, ans2, pool2 = make(); k = 0
+    while ans2 == ans and k < 20: cl2, ans2, pool2 = make(); k += 1
+    o2 = [x for x in pool2 if x != ans2]; r.shuffle(o2)
+    b = part(f"I am a different two-digit number. {' '.join(cl2)} What number am I?", ans2, f"Numbers that fit the first clue: {', '.join(map(str, pool2[:14]))}{' and so on' if len(pool2) > 14 else ''}. The only one that fits every clue is {ans2}.", "Start with the clue that leaves the fewest numbers.", wr(ans2, o2[:3] + [ans2 + 9, ans2 - 9]))
+    return Q("puz1", None, [a, b][:n], fam="riddle")
+
+def darts(r, v, n):
+    ring = sorted(r.sample([2, 3, 5, 7, 8, 10, 12], 3)); two = sorted({x + y for x in ring for y in ring}); three = sorted({x + y + z for x in ring for y in ring for z in ring})
+    game = v.choice(["A dartboard has three rings", "A beanbag game has three hoops", "A target has three zones"]); thing = "darts" if "dart" in game else "beanbags" if "bean" in game else "arrows"
+    stem = f"{game}, worth {ring[0]}, {ring[1]} and {ring[2]} points. Every {thing[:-1]} lands in a ring, and two can land in the same ring.".replace("in a ring", "in a ring" if "dart" in game else "in a hoop" if "bean" in game else "in a zone").replace("same ring", "same ring" if "dart" in game else "same hoop" if "bean" in game else "same zone")
+    imp = [x for x in range(two[0], two[-1] + 1) if x not in two]; bad = r.choice(imp); good = r.sample(two, 3)
+    a = part(f"Which of these totals cannot be scored with two {thing}?", bad, f"All the totals for two {thing}: {', '.join(map(str, two))}. {bad} is not in the list.", f"List every pair of scores and add them. A pair can be the same score twice.", opts=[str(x) for x in sorted(good + [bad])])
+    T = r.choice([x for x in three if len([1 for c in itertools.combinations_with_replacement(ring, 3) if sum(c) == x]) == 1 and len(set(next(c for c in itertools.combinations_with_replacement(ring, 3) if sum(c) == x))) >= 2] or [three[1]])
+    combo = next(c for c in itertools.combinations_with_replacement(ring, 3) if sum(c) == T); hi = max(combo); cnt = combo.count(hi)
+    b = part(f"Three {thing} score exactly {T} points altogether. How many of them score {hi} points?", cnt, f"The only way to make {T} is {' + '.join(map(str, combo))}. {plural(cnt, thing[:-1])} score{'s' if cnt == 1 else ''} {hi}.", f"Try the largest score first and see what is left to make.", wr(cnt, [0 if cnt != 0 else None, 1 if cnt != 1 else None, 2 if cnt != 2 else None, 3 if cnt != 3 else None], lo=0))
+    c = part(f"How many different totals can be scored with two {thing}?", len(two), f"The totals are {', '.join(map(str, two))}. That is {len(two)} different totals.", "List the pairs in order so that you do not miss any.", wr(len(two), [9, 3, len(two) + 1, len(two) - 1], lo=1))
+    return Q("puz1", stem, [a, b, c][:n], fam="darts")
+
+def sumproduct(r, v, n):
+    x, y = sorted(r.sample(range(3, 13), 2)); S, P = x + y, x * y
+    a = part(f"Two whole numbers add up to {S} and multiply to make {P}. What is the larger number?", y, f"Pairs that multiply to {P}: {', '.join(f'{d} × {P // d}' for d in range(1, int(P ** .5) + 1) if P % d == 0)}. The pair that adds up to {S} is {x} and {y}. The larger is {y}.", f"List the pairs of numbers that multiply to make {P}. Which pair adds up to {S}?", wr(y, [x, S - 1, y + 1, P // 2 if P % 2 == 0 and P // 2 != y else None], lo=1))
+    p_, d_ = r.choice([(4, 3), (5, 2), (6, 5), (7, 4), (8, 5), (9, 2), (7, 2), (9, 4)]); q_ = p_ + d_
+    b = part(f"Two whole numbers have a difference of {d_} and multiply to make {p_ * q_}. What is the smaller number?", p_, f"Pairs that multiply to {p_ * q_}: {', '.join(f'{d} × {p_ * q_ // d}' for d in range(1, int((p_ * q_) ** .5) + 1) if (p_ * q_) % d == 0)}. The pair with a difference of {d_} is {p_} and {q_}. The smaller is {p_}.", f"List the pairs that multiply to make {p_ * q_}, then look at their differences.", wr(p_, [q_, d_ if d_ != p_ else None, p_ + 1, p_ - 1], lo=1))
+    m = r.randint(5, 12); tot = 3 * m
+    c = part(f"Three whole numbers that follow each other multiply to make {(m - 1) * m * (m + 1)}. What is their sum?", tot, f"Try numbers near each other: {m - 1} × {m} × {m + 1} = {(m - 1) * m * (m + 1)}. {m - 1} + {m} + {m + 1} = {tot}.", "Try three numbers in a row. Is the answer too big or too small?", wr(tot, [m, tot + 3, tot - 3, m + 1]))
+    return Q("puz1", None, [a, b, c][:n], fam="sumproduct")
+
+def palin(r, v, n):
+    a_, b_ = r.randint(2, 8), r.randint(0, 8); start = a_ * 1001 + b_ * 110 + r.randint(1, 9) if True else 0
+    nx = next(x for x in range(start + 1, start + 2000) if str(x) == str(x)[::-1])
+    a = part(f"What is the next palindrome after {start}?", nx, f"The number must read the same backwards. The first two digits are {str(nx)[:2]}, so the last two must be {str(nx)[1]}{str(nx)[0]}: {nx}.", "Keep the first two digits and reverse them to make the last two. Is that number bigger?", wr(nx, [int(str(start)[:2] + str(start)[:2]) if int(str(start)[:2] + str(start)[:2]) != nx else None, nx + 110, nx - 110 if nx - 110 > 1000 else None, start + 1, nx + 1001 if nx + 1001 < 10000 else None], lo=1001))
+    h = r.randint(1, 8)
+    b = part(f"How many palindromes are there between {h * 100} and {h * 100 + 100}?", 10, f"They start and end with {h}: {', '.join(f'{h}{m}{h}' for m in range(10))}. The middle digit can be any of the 10 digits, so there are 10.", f"The first and last digits must both be {h}. What can the middle digit be?", wr(10, [9, 11, 1, 100]))
+    x = r.randint(12, 45)
+    while str(x) == str(x)[::-1] or x % 10 == 0: x = r.randint(12, 45)
+    rev = int(str(x)[::-1]); s = x + rev
+    c = part(f"Reverse the digits of {x} and add the new number to {x}. What is the total?", s, f"{x} backwards is {rev}. {x} + {rev} = {s}.", "Write the digits in the opposite order, then add.", wr(s, [abs(x - rev), s + 10, s - 11, x * 2], lo=1))
+    return Q("puz1", "A palindrome is a number that reads the same forwards and backwards, like 3443 or 767.", [a, b, c][:n], fam="palin")
+
+def menu(r, v, n):
+    place = v.choice(["A café", "A school canteen", "A sandwich bar"]); a_, b_, c_ = r.choice([3, 4, 5]), r.choice([2, 3, 4]), r.choice([2, 3])
+    M = v.sample(["Soup", "Pasta", "Salad", "Pizza", "Wrap", "Curry", "Omelette"], a_); D = v.sample(["Water", "Milk", "Juice", "Squash", "Smoothie"], b_); P = v.sample(["Fruit", "Yoghurt", "Cake", "Jelly"], c_)
+    rows = max(a_, b_, c_); cell = lambda L, i: L[i] if i < len(L) else "–"
+    stem = f"{place} has this menu.\nMain | Drink | Pudding\n" + "\n".join(f"{cell(M, i)} | {cell(D, i)} | {cell(P, i)}" for i in range(rows))
+    a = part("How many different ways are there to choose one main and one drink?", a_ * b_, f"Each of the {a_} mains can go with each of the {b_} drinks. {a_} × {b_} = {a_ * b_}.", "For each main, how many drinks could go with it?", wr(a_ * b_, [a_ + b_, a_ * b_ + 1, a_ * b_ * 2, a_ * b_ - 2], lo=1))
+    b = part("How many different meals of one main, one drink and one pudding are there?", a_ * b_ * c_, f"{a_} × {b_} = {a_ * b_} ways to choose a main and a drink. Each can go with {c_} puddings: {a_ * b_} × {c_} = {a_ * b_ * c_}.", "Multiply the three numbers of choices.", wr(a_ * b_ * c_, [a_ + b_ + c_, a_ * b_ + c_, a_ * b_ * c_ + a_, a_ * b_]))
+    c = part(f"{M[0]} is sold out. How many different meals of one main, one drink and one pudding are there now?", (a_ - 1) * b_ * c_, f"Now there are {a_ - 1} mains. {a_ - 1} × {b_} × {c_} = {(a_ - 1) * b_ * c_}.", "There is one main fewer. Multiply again.", wr((a_ - 1) * b_ * c_, [a_ * b_ * c_ - 1, a_ * b_ * c_ - a_, (a_ - 1) + b_ + c_, a_ * b_ * c_], lo=1))
+    return Q("count", stem, [a, b, c][:n], fam="menu")
+
+def signs(r, v, n):
+    x, y = r.choice([(12, 4), (18, 3), (20, 5), (24, 6), (15, 3), (28, 4), (16, 2)]); op = r.choice(["+", "−", "×", "÷"]); val = {"+": x + y, "−": x - y, "×": x * y, "÷": x // y}[op]
+    a = part(f"Which sign goes in the box?  {x} □ {y} = {val}".replace("?  ", "? "), op, f"{x} + {y} = {x + y}, {x} − {y} = {x - y}, {x} × {y} = {x * y} and {x} ÷ {y} = {x // y}. The one that makes {val} is {op}.", "Try each of the four signs.", opts=["+", "−", "×", "÷"])
+    p, q, s_ = r.choice([(15, 3, 4), (24, 4, 5), (18, 6, 7), (20, 5, 9), (30, 6, 8)]); op2 = r.choice(["÷", "−"]); v2 = (p // q if op2 == "÷" else p - q) + s_
+    b = part(f"Which sign goes in the box? ({p} □ {q}) + {s_} = {v2}", op2, f"Take away the {s_}: the brackets must make {v2 - s_}. {p} {op2} {q} = {v2 - s_}.", f"What must the brackets be worth? Take the {s_} away first.", opts=["+", "−", "×", "÷"])
+    k, m, t = r.randint(3, 9), r.randint(2, 6), r.randint(2, 9); v3 = k * m - t
+    c = part(f"The same number goes in both boxes: □ × {m} − □ = {k * m - k}. What is the number?", k, f"{m} lots of the number take away 1 lot leaves {m - 1} lots. {k * m - k} ÷ {m - 1} = {k}. Check: {k} × {m} − {k} = {k * m - k}.", f"{m} lots take away 1 lot leaves how many lots?", wr(k, [k + 1, k - 1, (k * m - k) // m or None, k + 2], lo=1)) if m > 2 else None
+    return Q("md", None, [p_ for p_ in [a, b, c] if p_][:n], fam="signs")
+
+FAMS_C = {"12": [angpoint, quad, cubestack, solids, clockturn], "13": [translate, trigrid, pointpattern], "14": [crowds, lineround, cards4, estimate],
+          "15": [pictogram, chart2, tempgraph, travelgraph, freqtable, journeys], "16": [calendar, clocks, tvguide, sunrise], "17": [meantable, meanmissing, meanscores],
+          "19": [lshape, gshape, fence, boxfill, rooms, frame, sqarea, trigrid], "10": [stairs], "20": [riddle, darts, sumproduct, palin, menu, signs]}

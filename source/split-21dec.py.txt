@@ -1,0 +1,72 @@
+# 21 Dec (owner, review point E): 43 topic questions put two or three answers in one option ("a) 1403   b) 156").
+# Each becomes separate parts a), b), c) with one answer each.
+import json, re, sys
+dec = json.JSONDecoder()
+SHOW = "--show" in sys.argv
+ROMAN = lambda s: re.fullmatch(r"[IVXLCDM]+", s)
+# options for answers that cannot be made by the app (words, signs, Roman numerals)
+OPT = {
+ "Yes": ["Yes", "No"], "No": ["Yes", "No"], "<": ["<", ">", "="], ">": ["<", ">", "="], "=": ["<", ">", "="],
+}
+def roman(n):
+    out = ""
+    for v, r in ((1000, "M"), (900, "CM"), (500, "D"), (400, "CD"), (100, "C"), (90, "XC"), (50, "L"), (40, "XL"), (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")):
+        while n >= v: out += r; n -= v
+    return out
+def unroman(s):
+    v = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}; t = 0
+    for i, c in enumerate(s): t += -v[c] if i + 1 < len(s) and v[s[i + 1]] > v[c] else v[c]
+    return t
+# working written by hand where the old working could not be split cleanly: id -> [working a, working b, ...]
+WORK = {}
+HINT = {}
+exec(open("/home/claude/fix/split-21dec-work.py", encoding="utf-8").read()) if __import__("os").path.exists("/home/claude/fix/split-21dec-work.py") else None
+def split(q, ids):
+    t = q["q"].replace("\n", " ").replace("  ", " ")
+    m = re.split(r"(?:^| )([a-c])\) ", t)          # [stem, 'a', text, 'b', text, ...]
+    stem = m[0].strip(); parts = [(m[i], m[i + 1].strip()) for i in range(1, len(m) - 1, 2)]
+    ans = [x.strip() for x in re.split(r"\s*[a-c]\) ", q["a"]) if x.strip()]
+    if len(parts) != len(ans): return None
+    s = q.get("s", ""); s = re.sub(r"\s*So the answer is a\) .*$", "", s).strip()
+    sm = re.split(r"(?:^| )([a-c])\) ", s); sp = {}
+    if len(sm) >= 2 * len(parts):
+        pre = sm[0].strip()
+        for i in range(1, len(sm) - 1, 2): sp[sm[i]] = (pre + " " if pre and sm[i] == "a" else "") + sm[i + 1].strip()
+    base = q["id"]
+    if re.search(r"[a-z]$", base): base = base[:-1] + {"a": "1", "b": "2"}[base[-1]]   # FO-Y4-054a -> FO-Y4-0541
+    out = []
+    for k, ((lab, txt), a) in enumerate(zip(parts, ans)):
+        n = {kk: vv for kk, vv in q.items() if kk not in ("wrong", "optOrder", "parts", "typed", "hint")}
+        n["id"] = base + lab; assert n["id"] not in ids, n["id"]
+        n["q"] = (stem + "\n" if stem else "") + f"{lab}) {txt}"; n["a"] = a; n["m"] = 1
+        w = WORK.get(q["id"], [None] * 9)[k] or sp.get(lab) or s
+        if a.replace("£", "").replace(".00", "") not in w.replace(",", ""): w = w.rstrip(".") + f". So the answer is {a}."
+        n["s"] = w
+        h = HINT.get(q["id"], [None] * 9)[k] or q.get("hint")
+        if h: n["hint"] = h
+        if re.fullmatch(r"£\d+", a): a = a + ".00"; n["a"] = a
+        if q["id"] == "PZ-Y4-006": n["optOrder"] = ["1 left over", "Exactly enough", "Need 1 extra"]; n["wrong"] = [x for x in n["optOrder"] if x != a]
+        if a in OPT: n["optOrder"] = OPT[a][:]; n["wrong"] = [x for x in OPT[a] if x != a]
+        elif ROMAN(a):
+            v = unroman(a); o = [a] + [roman(x) for x in (v + 10, v - 1 if v > 1 else v + 2, v + 1)]
+            o = [x for i, x in enumerate(o) if x not in o[:i]]; n["optOrder"] = sorted(o, key=unroman); n["wrong"] = [x for x in o if x != a]
+        out.append(n)
+    return out
+P = "/home/claude/pkg/app/"
+tot = 0
+for path, var in ((P + "source/questions-cem.js", "window.CEM_Q = "), (P + "index.html", "const QUESTIONS = ")):
+    s = open(path, encoding="utf-8").read(); i = s.index(var) + len(var); O, e = dec.raw_decode(s, i)
+    ids = {q.get("id") for q in O if isinstance(q, dict)}; N = []
+    for q in O:
+        if isinstance(q, dict) and not q.get("paper") and re.match(r"a\) .+ b\) ", str(q.get("a", ""))):
+            r = split(q, ids)
+            if r:
+                N.extend(r); tot += 1
+                if SHOW:
+                    for x in r: print(x["id"], "|", x["q"].replace("\n", " / "), "|", x["a"], "|", x["s"], "|", x.get("optOrder", ""), "|H:", x.get("hint", ""))
+                    print()
+                continue
+            print("NOT SPLIT", q["id"])
+        N.append(q)
+    if not SHOW: open(path, "w", encoding="utf-8").write(s[:i] + json.dumps(N, ensure_ascii=False) + s[e:])
+print("split", tot)

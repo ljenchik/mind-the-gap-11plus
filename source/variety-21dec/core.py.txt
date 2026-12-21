@@ -1,0 +1,88 @@
+# 21 Dec (owner): more variety and more pictures in Papers 5-60. Every answer is worked out in code.
+import random, re, math
+from fractions import Fraction as F
+
+NAMES = ["Aisha", "Ben", "Carla", "Dylan", "Esme", "Farid", "Gemma", "Hugo", "Imani", "Jonah", "Keira", "Liam", "Mina", "Nico", "Orla", "Pavel", "Queenie", "Rohan", "Selma", "Toby", "Uma", "Viktor", "Wendy", "Xander", "Yasmin", "Zak", "Anya", "Bilal", "Chloe", "Daniel", "Elif", "Freddie", "Greta", "Hamza", "Iris", "Jamal", "Kitty", "Lukas", "Maryam", "Nadia", "Owen", "Poppy"]
+def nm(r, k=1):
+    x = r.sample(NAMES, k); return x[0] if k == 1 else x
+def money(x):
+    x = F(x); assert (x * 100).denominator == 1, x
+    return f"£{float(x):.2f}"
+def pounds(x):            # in the question text: £12 or £12.50
+    x = F(x); return f"£{int(x)}" if x.denominator == 1 else f"£{float(x):.2f}"
+def dec(x, dp=None):
+    x = F(x); s = f"{float(x):.4f}".rstrip("0").rstrip(".")
+    if dp is not None: s = f"{float(x):.{dp}f}"
+    return s.replace("-", "−")
+def neg(n): return str(n).replace("-", "−")
+def frac(x):
+    x = F(x); w, rr = divmod(x.numerator, x.denominator)
+    if rr == 0: return str(w)
+    return (f"{w} " if w else "") + f"{rr}/{x.denominator}"
+def hm(mins): 
+    mins %= 1440; return f"{mins // 60:02d}:{mins % 60:02d}"
+def dur(m):
+    h, mm = divmod(m, 60)
+    if h and mm: return f"{h} hour{'s' if h > 1 else ''} {mm} minutes"
+    if h: return f"{h} hour{'s' if h > 1 else ''}"
+    return f"{mm} minutes"
+def plural(n, w, ws=None): return f"{n} {w if n == 1 else (ws or w + 's')}"
+ORD = {1: "1st", 2: "2nd", 3: "3rd", 21: "21st", 22: "22nd", 23: "23rd", 31: "31st"}
+def ordn(n): return ORD.get(n, f"{n}th")
+
+def wr(ans, cands, fmt=str, step=1, lo=0, r=None):
+    """three wrong options: the likely mistakes first, then near numbers"""
+    out = []; fa = fmt(ans)
+    for c in cands:
+        if c is None: continue
+        try: ok = c >= lo
+        except TypeError: ok = True
+        if ok and fmt(c) != fa and fmt(c) not in out: out.append(fmt(c))
+    k = 1
+    while len(out) < 3:
+        for d in (k, -k):
+            c = ans + d * step
+            if c >= lo and fmt(c) != fa and fmt(c) not in out and len(out) < 3: out.append(fmt(c))
+        k += 1
+        assert k < 60
+    return out[:3]
+
+def pctwork(total, p, cur=True):
+    """10% first, then build up: the working the owner asked for"""
+    f = (lambda x: money(x)) if cur else (lambda x: dec(x)); T = f"£{total}" if cur else str(total); ten = F(total, 10); out = f"10% of {T} = {f(ten)}."
+    tens, five = divmod(p, 10)
+    if p == 10: return out
+    if p == 5: return out + f" 5% is half of that: {f(ten / 2)}."
+    if p == 25: return f"25% is a quarter. {T} ÷ 4 = {f(F(total, 4))}."
+    if p == 50: return f"50% is a half. {T} ÷ 2 = {f(F(total, 2))}."
+    if five == 0: return out + f" {p}% = {tens} × {f(ten)} = {f(ten * tens)}."
+    if five == 5 and tens == 1: return out + f" 5% is half of that: {f(ten / 2)}. 15% = {f(ten)} + {f(ten / 2)} = {f(ten * 3 / 2)}."
+    if five == 5: return out + f" {tens * 10}% = {tens} × {f(ten)} = {f(ten * tens)} and 5% = {f(ten / 2)}. {p}% = {f(ten * tens)} + {f(ten / 2)} = {f(F(total * p, 100))}."
+    return f"1% of {T} = {f(F(total, 100))}. {p}% = {p} × {f(F(total, 100))} = {f(F(total * p, 100))}."
+
+def part(q, a, s, hint, wrong=None, opts=None, pic=None, m=1):
+    d = {"q": q, "a": str(a), "s": s, "hint": hint, "m": m}
+    if opts: d["optOrder"] = list(opts); d["wrong"] = [x for x in opts if x != str(a)]; assert str(a) in opts, (a, opts)
+    elif wrong is not None: d["wrong"] = [str(x) for x in wrong]
+    if pic: d["pic"] = pic
+    return d
+def Q(skill, stem, parts, pic=None, fam=None):
+    return {"skill": skill, "stem": stem, "parts": parts, "pic": pic, "fam": fam}
+
+BAD = re.compile(r"!|probabilit|\bmedian\b|\brange\b|rotat|\bAI\b|\d,\d{3}\b|write in columns", re.I)
+def check(qd):
+    """house rules for every new question"""
+    assert qd["parts"], qd
+    for p in qd["parts"]:
+        txt = " ".join([qd["stem"] or "", p["q"], p["a"], p["s"], p["hint"]] + p.get("wrong", []))
+        assert not BAD.search(txt), ("rule", txt)
+        assert not re.search(r"£\d+\.\d(?!\d)", txt), ("pence", txt)
+        assert not re.search(r"£\d+\.\d\d\d", txt), ("pence3", txt)
+        w = p.get("wrong")
+        assert w is not None and len(w) >= (1 if p.get("optOrder") else 3), ("options", p)
+        assert len(set(w)) == len(w) and p["a"] not in w, ("dup", p)
+        assert p["s"].strip().endswith("."), ("working end", p["s"])
+        assert p["hint"].strip().endswith((".", "?")), ("hint end", p["hint"])
+        assert "  " not in p["q"].replace("sequence?  ", ""), ("spaces", p["q"])
+        assert not re.match(r"0\d", p["a"]) or ":" in p["a"], ("lead zero", p["a"])
+    return qd

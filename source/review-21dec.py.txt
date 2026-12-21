@@ -1,0 +1,95 @@
+# Owner's topic check (21 Dec CSV). Each fix goes to every question of the same kind.
+import json, re, random
+from fractions import Fraction as F
+random.seed(21)
+dec = json.JSONDecoder(); log = {}
+def L(k): log[k] = log.get(k, 0) + 1
+def m2(x): return f"£{float(x):.2f}"
+def opts(q, o):
+    o = [x for i, x in enumerate(o) if x not in o[:i]]
+    if q.get("a") in o and len(o) >= 3: q["optOrder"] = o; q["wrong"] = [x for x in o if x != q["a"]]; q.pop("typed", None); return True
+def ev(e): return F(eval(e.replace("×", "*").replace("÷", "/").replace("−", "-")))
+def sign(a, b): return "<" if a < b else ">" if a > b else "="
+def side(e):   # "30 ÷ 6 + 20" -> working text
+    v = ev(e); return f"{e} = {int(v) if v.denominator == 1 else float(v)}"
+LOCK = {"PT1", "PT2", "PT3", "PT4"}
+OOH = "Multiply or divide first, then add or subtract."
+OWN_Q = {"NPV-Y4-104": ("470.7", "407.7")}
+OWN_O = {"SK-money-P067a": ["8500", "8650", "8740", "8950"], "SK-money-P028a": ["3500", "3600", "3450", "5650"], "SK-fmd-023": ["1", "4", "3", "5"],
+         "SK-money-B022a": ["£120.00", "£150.00", "£160.00", "£180.00"], "SK-xg-07082b": ["£24.00", "£27.00", "£30.00", "£25.00"]}
+def run(O):
+    for q in O:
+        if not isinstance(q, dict) or "q" not in q or q.get("paper") in LOCK: continue
+        lines = q["q"].split("\n"); last = lines[-1].strip(); lab = re.match(r"^([a-h]\) )", last); body = re.sub(r"^[a-h]\) ", "", last); a = str(q.get("a", ""))
+        def setq(b): lines[-1] = (lab[1] if lab else "") + b; q["q"] = "\n".join(lines)
+        pre = "Choose the sign that goes in the gap: "
+        if body.startswith("Choose the sign"):
+            e = re.sub(r"^Choose the sign that goes in the gap:\s+", "", body); l, r = e.split(" ___ ")
+            if q["id"] in OWN_Q:
+                l, r = OWN_Q[q["id"]]; setq(pre + f"{l} ___ {r}"); q["a"] = sign(F(l), F(r)); q["s"] = f"Compare the hundreds, then the tens: {l} has 7 tens and {r} has 0 tens, so {l} is bigger." ; L("harder compare")
+            elif re.fullmatch(r"\d{4}", l) and re.fullmatch(r"\d{4}", r):   # same kind: decimals
+                l2, r2 = l[:3] + "." + l[3], r[:3] + "." + r[3]
+                setq(pre + f"{l2} ___ {r2}"); q["a"] = sign(F(l2), F(r2)); q["s"] = f"Compare digit by digit from the left: {l2} {q['a']} {r2}."; L("harder compare")
+            # make the simple calculation comparisons harder: one more step on each side
+            m = re.fullmatch(r"(\d+) ([×÷]) (\d+)", l); n = re.fullmatch(r"(\d+) ([×÷]) (\d+)", r)
+            if m and n:
+                lv0, rv = ev(l), ev(r); k1 = random.choice([10, 15, 20])
+                l = f"{l} + {k1}" if random.random() < .5 or lv0 <= k1 else f"{l} − {k1}"; lv = ev(l)
+                for delta in random.sample([0, -3, -5, 4, 6], 5):
+                    k2 = lv + delta - rv
+                    if k2 != 0 and abs(k2) <= 60 and (k2 > 0 or rv + k2 > 0): r = f"{r} + {int(k2)}" if k2 > 0 else f"{r} − {int(-k2)}"; break
+                if ev(r) > 0:
+                    setq(pre + f"{l} ___ {r}"); q["a"] = sign(ev(l), ev(r)); q["s"] = f"Multiply or divide first. {side(l)}. {side(r)}. So the answer is {q['a']}."; L("harder compare")
+                l, r = re.sub(r"^Choose the sign that goes in the gap:\s+", "", q["q"].split("\n")[-1].strip()).split(" ___ ")
+            m = re.fullmatch(r"(\d)² ", l + " ")
+            if m and r.isdigit():   # 3² ___ 9  ->  3⁴ ___ 81
+                b_ = int(m[1]); v = b_ ** 4; r2 = random.choice([v, v + b_, v - b_]); setq(pre + f"{b_}⁴ ___ {r2}"); q["a"] = sign(v, r2)
+                q["s"] = f"{b_}⁴ = {' × '.join([str(b_)] * 4)} = {v}. So the answer is {q['a']}."; q["hint"] = f"{b_}⁴ means {' × '.join([str(b_)] * 4)}."; L("harder compare")
+                l, r = f"{b_}⁴", str(r2)
+            # hints by kind
+            sup = {"²": 2, "³": 3, "⁴": 4, "⁵": 5, "⁶": 6}
+            m = re.fullmatch(r"(\d+)([²³⁴⁵⁶])", l)
+            if m: q["hint"] = f"{m[1]}{m[2]} means {' × '.join([m[1]] * sup[m[2]])}."; L("power hint")
+            elif re.search(r"[×÷]", l + r) and re.search(r"[+−]", l + r): q["hint"] = OOH; L("order hint")
+            elif re.search(r"\s[×÷+−]\s", l + " " + r): q["hint"] = "Work out each side, then compare."; L("each side hint")
+            elif re.search(r"km", e): q["hint"] = "1 km = 1000 m."; L("units hint")
+            elif re.search(r"litres", e): q["hint"] = "1 litre = 1000 ml."; L("units hint")
+            elif re.search(r"kg", e): q["hint"] = "1 kg = 1000 g."; L("units hint")
+            elif re.search(r"minutes", e):
+                f = re.search(r"(\d+/\d+) of an hour", e); q["hint"] = f"How many minutes are in {f[1]} of an hour?" if f[1] != "1/2" else "How many minutes are in half an hour?"; L("minutes hint")
+            elif re.fullmatch(r"\d+/\d+", l) and re.fullmatch(r"\d*\.\d+", r): q["hint"] = "Change the fraction to a decimal, or the decimal to a fraction, then compare."; L("fraction decimal hint")
+            elif re.fullmatch(r"\d+/\d+", l) and re.fullmatch(r"\d+ \d+/\d+", r): q["hint"] = f"Change {r} to an improper fraction, then compare."; L("mixed compare hint")
+            elif re.fullmatch(r"−?\d+", l) and re.fullmatch(r"−?\d+", r) and ("−" in l + r): q["hint"] = f"Put {l} and {r} on a number line. The number further right is bigger."; L("number line hint")
+        # people / pay: part a hint by percent
+        m = re.match(r"An? (\w+) has (\d+) people\.", lines[0]); g = re.search(r"grows by (\d+)%\. How many people are there now", body)
+        if m and g:
+            N, p = int(m[2]), int(g[1])
+            q["hint"] = {5: f"Find 10% of {N}, then halve it.", 10: f"Find 10% of {N} by dividing by 10.", 15: f"Find 10% of {N}, then 5%.", 20: f"Find 10% of {N}, then double it.", 25: f"25% is a quarter: divide {N} by 4."}.get(p, f"Find {p}% of {N} first.")
+            if a.isdigit() and q["id"] not in OWN_O:
+                v = int(a); opts(q, [str(N + N * (p - 5) // 100), a, str(N + N * (p + 5) // 100), str(v + 100)]) if p > 5 else opts(q, [a, str(N + N // 10), str(v + 100), str(v - 100)])
+            L("people part a")
+        # percent of an amount: 10% then 5%
+        m = re.fullmatch(r"Find (\d+)% of (£?)(\d+)\.", body)
+        if m:
+            p, cur, N = int(m[1]), m[2], int(m[3]); ten = F(N, 10); five = ten / 2; v = F(N * p, 100)
+            fm = (lambda x: m2(x)) if cur else (lambda x: f"{float(x):g}")
+            if p % 10 == 5 and p > 5:
+                q["s"] = f"10% of {fm(N)} = {fm(ten)}, so 5% = {fm(ten)} ÷ 2 = {fm(five)}." + (f" {p - 5}% = {(p - 5) // 10} × {fm(ten)} = {fm(ten * ((p - 5) // 10))}." if p > 15 else "") + f" {p}% = {fm(ten * ((p - 5) // 10))} + {fm(five)} = {fm(v)}."
+                q["hint"] = "Find 10% first, then 5%."; L("percent working")
+                if q["id"] not in OWN_O and (v * 100).denominator == 1 and cur: opts(q, [fm(v - five), fm(v), fm(v + five), fm(v - 2)])
+        # pool and path: no columns, hint
+        if re.search(r"A path (\d+) m wide goes all the way round it", q["q"]) and re.search(r"area of the path\?", body):
+            q["hint"] = "Find the new length and width of the big rectangle first."; L("path hint")
+        # powers box
+        m = re.search(r"(\d+)\^□ = (\d+)", body)
+        if m:
+            q["hint"] = "Count the zeros: 10 × 10 = 100, 10 × 10 × 10 = 1000, …" if m[1] == "10" else f"Work out {m[1]} × {m[1]}, then {m[1]} × {m[1]} × {m[1]}, and keep going until you reach {m[2]}."; L("power box hint")
+        if " remainder 0, so the answer is" in q.get("s", ""): q["s"] = q["s"].replace(" remainder 0, so the answer is", ", so the answer is"); L("remainder 0")
+        if q["id"] in OWN_O: opts(q, OWN_O[q["id"]]); L("your options")
+    return O
+P = "/home/claude/pkg/app/source/"
+for path, var in ((P + "questions-cem.js", "window.CEM_Q = "), ("/home/claude/pkg/app/index.html", "const QUESTIONS = ")):
+    s = open(path, encoding="utf-8").read(); i = s.index(var) + len(var); O, e = dec.raw_decode(s, i)
+    run(O)
+    open(path, "w", encoding="utf-8").write(s[:i] + json.dumps(O, ensure_ascii=False) + s[e:])
+print(log)

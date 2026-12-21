@@ -35,13 +35,15 @@
 <header class="rv-top">
   <h1>Topic review</h1>
   <select id="mode" title="How to check">
-    <option value="kinds">Each kind of question once</option>
+    <option value="papers" selected>New paper questions (21 Dec), each kind once</option>
+    <option value="older">Older paper questions (Papers 5 to 60), each kind once</option>
+    <option value="kinds">Topics, each kind of question once</option>
     <option value="list">Reading list (every question)</option>
   </select>
   <select id="topic" title="Topic"></select>
   <select id="st" title="Which questions">
-    <option value="fixed" selected>Fixed 13 Dec (2nd list) – please recheck</option>
-    <option value="todo">Not checked</option>
+    <option value="todo" selected>Not checked</option>
+    <option value="fixed">Split on 21 Dec – please recheck</option>
     <option value="all">All</option>
     <option value="bad">Problems</option>
   </select>
@@ -62,7 +64,7 @@ const $ = id => document.getElementById(id);
 const KEY = "mtg:review";
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
 const save = r => { try { localStorage.setItem(KEY, JSON.stringify(r)); } catch (e) { alert("Could not save in this browser."); } };
-let REV = load(), W, ALL = [], KINDS = [], shownN = 40;
+let REV = load(), W, ALL = [], KINDS = [], PNEW = [], POLD = [], PAPERQ = [], shownN = 40;
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const sig = q => { const s = [q.stem || "", q.q, q.a, q.s || "", JSON.stringify(q.parts || ""), q.pic || ""].join("|"); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 const status = q => { const r = REV[q.id]; if (!r) return "todo"; if (r.sig && r.sig !== sig(q)) return "changed"; return r.s; };
@@ -73,6 +75,17 @@ function init() {
   W = $("data").contentWindow;
   const css = W.document.querySelector("style"); if (css) { const st = document.createElement("style"); st.textContent = css.textContent; document.head.insertBefore(st, $("own")); }
   ALL = W.eval("QUESTIONS").filter(q => !q.paper);
+  /* 21 Dec: the new kinds of paper question (more variety and pictures in Papers 5-60): each part of each kind once */
+  /* 21 Dec d: retakes are checked with their papers (the same kinds with other numbers); the biggest kinds come first */
+  { const pn = q => +String(q.paper).slice(2);
+    const TW = (() => { try { const T = W.CEM_TWIN || {}; return Object.keys(T).flatMap(c => T[c].filter(t => t && !t.same && t.q).map(t => ({ ...t, paper: t.paper || c, twin: true }))); } catch (e) { return []; } })();
+    PAPERQ = W.eval("QUESTIONS").filter(q => q.paper && pn(q) > 4).concat(TW.filter(q => pn(q) > 4));
+    const m = new Map(), tot = {};
+    PAPERQ.filter(q => q.fam).forEach(q => { const k = q.fam + "|" + String(q.pq || "").replace(/\d+/, ""); if (!m.has(k)) m.set(k, []); m.get(k).push(q); tot[q.fam] = (tot[q.fam] || 0) + 1; });
+    PNEW = [...m.entries()].sort((a, b) => { const fa = a[1][0].fam, fb = b[1][0].fam; return fa === fb ? (a[0] < b[0] ? -1 : 1) : tot[fb] - tot[fa] || (fa < fb ? -1 : 1); }).map(e => e[1]);
+    const o = new Map();
+    PAPERQ.filter(q => !q.fam).forEach(q => { const k = kindKey(q); if (!o.has(k)) o.set(k, []); o.get(k).push(q); });
+    POLD = [...o.values()].map(k => k.slice().sort((a, b) => (a.twin ? 1 : 0) - (b.twin ? 1 : 0))).sort((a, b) => b.length - a.length); }
   const byK = new Map();
   ALL.forEach(q => { const k = kindKey(q); if (!byK.has(k)) byK.set(k, []); byK.get(k).push(q); });
   KINDS = [...byK.values()].sort((a, b) => b.length - a.length);
@@ -90,7 +103,7 @@ function card(q, n, members) {
   let work = ""; try { work = W.workHTML(q) || esc(q.s || ""); } catch (e) { work = esc(q.s || ""); }
   const note = (REV[q.id] && REV[q.id].note) || "";
   return `<div class="kind ${st}" data-id="${esc(q.id)}">
-    <div class="meta"><span>${esc(topicOf(q))}</span><span>${esc(q.lv || "")}</span>${n > 1 ? `<span><b>${n} questions of this kind</b> (this is one of them)</span>` : ""}<span>${esc(q.id)}</span></div>
+    <div class="meta">${q.paper ? `<span>Paper ${esc(String(q.paper).slice(2))}, question ${esc(q.pq || "")}</span>` : ""}<span>${esc(topicOf(q))}</span><span>${esc(q.lv || "")}</span>${n > 1 ? `<span><b>${n} questions of this kind</b> (this is one of them)</span>` : ""}<span>${esc(q.id)}</span></div>
     <div class="qq">${W.fracHTML ? W.fracHTML(q.q) : esc(q.q)}</div>
     <div class="pic">${picOf(q, members)}</div>
     <div class="ans">Answer: <b>${W.fracHTML ? W.fracHTML(String(q.a)) : esc(q.a)}</b></div>
@@ -101,13 +114,21 @@ function card(q, n, members) {
   </div>`;
 }
 /* 10 Dec: questions changed after the owner's review, plus kinds whose hint or working changed */
-const FIXED = new Set(["CO-Y4-003", "CO-Y4-004", "CO-Y4-005", "CO-Y4-008", "CO-Y4-009", "CO-Y4-010", "CO-Y4-013", "CO-Y4-014", "CO-Y4-015", "CO-Y4-018", "CO-Y4-019", "CO-Y4-020", "CO-Y4-023", "CO-Y4-024", "CO-Y4-025", "CO-Y4-028", "CO-Y4-029", "CO-Y4-030", "CO-Y4-033", "CO-Y4-034", "CO-Y4-035", "CO-Y4-038", "CO-Y4-039", "CO-Y4-040", "EF-Y4-005", "EF-Y4-011", "EF-Y4-017", "EF-Y4-023", "EF-Y4-029", "EF-Y4-034", "EF-Y4-039", "EF-Y4-045", "EF-Y4-050", "EF-Y4-055", "EF-Y4-061", "EF-Y4-067", "EF-Y4-072", "EF-Y4-077", "EF-Y4-083", "EF-Y4-089", "EF-Y4-095", "EF-Y4-101", "FDP-Y4-038", "FDP-Y4-039", "FDP-Y4-040", "FDP-Y4-041", "FDP-Y4-042", "FO-Y4-606", "FO-Y4-607", "FO-Y4-608", "FO-Y4-609", "FO-Y4-610", "FO-Y4-611", "FO-Y4-617", "FO-Y4-618", "FO-Y4-619", "FO-Y4-620", "MN-Y4-002", "MN-Y4-005", "MN-Y4-007", "MN-Y4-010", "MN-Y4-012", "MN-Y4-015", "MN-Y4-017", "MN-Y4-020", "MN-Y4-022", "MN-Y4-025", "MN-Y4-027", "MN-Y4-030", "MN-Y4-032", "MN-Y4-035", "MN-Y4-037", "MN-Y4-039", "MN-Y4-041", "MN-Y4-044", "MN-Y4-046", "MN-Y4-049", "MN-Y4-051", "MN-Y4-054", "MN-Y4-056", "MN-Y4-059", "MN-Y4-061", "MN-Y4-064", "MN-Y4-066", "MN-Y4-069", "MN-Y4-071", "MN-Y4-074", "MN-Y4-076", "MN-Y4-079", "MN-Y4-081", "MN-Y4-084", "MN-Y4-086", "MN-Y4-089", "MN-Y4-091", "MN-Y4-094", "MN-Y4-096", "MN-Y4-099", "MN-Y4-101", "MN-Y4-104", "NPV-Y4-008a", "NPV-Y4-008b", "NPV-Y4-008c", "NPV-Y4-101", "NPV-Y4-104", "NPV-Y4-114", "SK-as-01a", "SK-as-01b", "SK-as-02a", "SK-as-02b", "SK-as-03a", "SK-as-03b", "SK-as-04a", "SK-as-04b", "SK-as-07a", "SK-as-07b", "SK-as-08a", "SK-as-08b", "SK-as-09a", "SK-as-09b", "SK-as-11a", "SK-as-11b", "SK-as-12a", "SK-as-12b", "SK-as-13a", "SK-as-13b", "SK-as-14a", "SK-as-14b", "SK-as-15a", "SK-as-15b", "SK-as-18a", "SK-as-18b", "SK-as-19a", "SK-as-19b", "SK-as-20a", "SK-as-20b", "SK-as-21a", "SK-as-21b", "SK-as-22a", "SK-as-22b", "SK-as-23a", "SK-as-23b", "SK-as-24a", "SK-as-24b", "SK-as-27a", "SK-as-27b", "SK-as-28a", "SK-as-28b", "SK-as-29a", "SK-as-29b", "SK-as-31a", "SK-as-31b", "SK-as-32a", "SK-as-32b", "SK-as-34a", "SK-as-34b", "SK-as-35a", "SK-as-35b", "SK-as-38a", "SK-as-38b", "SK-as-40a", "SK-as-40b", "SK-as-X001a", "SK-as-X001b", "SK-as-X002a", "SK-as-X003a", "SK-as-X004a", "SK-as-X005a", "SK-as-X006a", "SK-as-X007a", "SK-as-X008a", "SK-as-Y02b", "SK-as-Y04b", "SK-as-Y06b", "SK-as-Y08b", "SK-as-Y10b", "SK-as-Y12b", "SK-as-Y14b", "SK-as-Y16b", "SK-as-Y18b", "SK-as-Y20b", "SK-as-Y22b", "SK-as-Y24b", "SK-as-Y26b", "SK-as-Y28b", "SK-as-Y30b", "SK-as-Y32b", "SK-eq-07a", "SK-eq-07b", "SK-eq-07c", "SK-eq-10a", "SK-eq-10b", "SK-eq-10c", "SK-eq-21a", "SK-eq-21b", "SK-eq-21c", "SK-eq-24a", "SK-eq-24b", "SK-eq-24c", "SK-eq-36a", "SK-eq-36b", "SK-eq-36c", "SK-famt6-000a", "SK-famt6-008a", "SK-famt6-016a", "SK-famt6-024a", "SK-famt6-032a", "SK-famt6-040a", "SK-famt6-048a", "SK-famt6-056a", "SK-fmd-002", "SK-fmd-010", "SK-fmd-015", "SK-fmd-016", "SK-fmd-018", "SK-fmd-023", "SK-fmd-024", "SK-fmd-025", "SK-fmd-029", "SK-fmd-034", "SK-fmd-042", "SK-fmd-045", "SK-fmd-047", "SK-fmd-052", "SK-fmd-053", "SK-fmd-055", "SK-fmd-065", "SK-fmd-068", "SK-fmd-072", "SK-fmd-077", "SK-fmd-078", "SK-fmd-082", "SK-fmd-091", "SK-fmd-099", "SK-fmd-100", "SK-fmd-102", "SK-fmd-103", "SK-fmd-105", "SK-fmd-106", "SK-fmd-108", "SK-fmd-109", "SK-fmd-111", "SK-fmd-115", "SK-fmd-116", "SK-frac-B006a", "SK-frac-B011a", "SK-frac-B016a", "SK-frac-B021a", "SK-frac-B022a", "SK-md-01a", "SK-md-01b", "SK-md-01c", "SK-md-02a", "SK-md-02b", "SK-md-02c", "SK-md-03c", "SK-md-04c", "SK-md-07c", "SK-md-08a", "SK-md-08b", "SK-md-08c", "SK-md-10a", "SK-md-10b", "SK-md-10c", "SK-md-11a", "SK-md-11b", "SK-md-11c", "SK-md-14a", "SK-md-14b", "SK-md-14c", "SK-md-15c", "SK-md-16c", "SK-md-17c", "SK-md-18c", "SK-md-20c", "SK-md-21c", "SK-md-22a", "SK-md-22b", "SK-md-22c", "SK-md-23a", "SK-md-23b", "SK-md-23c", "SK-md-24c", "SK-md-25a", "SK-md-25b", "SK-md-25c", "SK-md-27a", "SK-md-27b", "SK-md-27c", "SK-md-28c", "SK-md-29a", "SK-md-29b", "SK-md-29c", "SK-md-30a", "SK-md-30b", "SK-md-30c", "SK-md-31a", "SK-md-31b", "SK-md-31c", "SK-md-32a", "SK-md-32b", "SK-md-32c", "SK-md-33c", "SK-md-34c", "SK-md-35a", "SK-md-35b", "SK-md-35c", "SK-md-38a", "SK-md-38b", "SK-md-38c", "SK-md-40a", "SK-md-40b", "SK-md-40c", "SK-money-01a", "SK-money-02a", "SK-money-03a", "SK-money-05a", "SK-money-06a", "SK-money-07a", "SK-money-08a", "SK-money-10a", "SK-money-11a", "SK-money-12a", "SK-money-13a", "SK-money-14a", "SK-money-15a", "SK-money-16a", "SK-money-17a", "SK-money-18a", "SK-money-19a", "SK-money-20a", "SK-money-21a", "SK-money-22a", "SK-money-23a", "SK-money-25a", "SK-money-26a", "SK-money-28a", "SK-money-30a", "SK-money-B022a", "SK-money-B033a", "SK-money-P001a", "SK-money-P001c", "SK-money-P002a", "SK-money-P002c", "SK-money-P010c", "SK-money-P011c", "SK-money-P014a", "SK-money-P014c", "SK-money-P015a", "SK-money-P015c", "SK-money-P023c", "SK-money-P024c", "SK-money-P027a", "SK-money-P027c", "SK-money-P028a", "SK-money-P028c", "SK-money-P036c", "SK-money-P037c", "SK-money-P040a", "SK-money-P040c", "SK-money-P041a", "SK-money-P041c", "SK-money-P049c", "SK-money-P050c", "SK-money-P053a", "SK-money-P053c", "SK-money-P054a", "SK-money-P054c", "SK-money-P062c", "SK-money-P063c", "SK-money-P066a", "SK-money-P066c", "SK-money-P067a", "SK-money-P067c", "SK-money-P075c", "SK-money-P076c", "SK-money-P079a", "SK-money-P079c", "SK-money-P080a", "SK-money-P080c", "SK-money-P088c", "SK-money-P089c", "SK-money-P092a", "SK-money-P092c", "SK-money-P093a", "SK-money-P093c", "SK-money-P101c", "SK-money-P102c", "SK-money-P105a", "SK-money-P105c", "SK-money-P106a", "SK-money-P106c", "SK-money-P114c", "SK-money-P115c", "SK-money-P118a", "SK-money-P118c", "SK-money-P119a", "SK-money-P119c", "SK-money-P128c", "SK-money-P131a", "SK-money-P131c", "SK-money-P132a", "SK-money-P140c", "SK-money-P141c", "SK-money-P144a", "SK-money-P144c", "SK-money-P145a", "SK-money-P145c", "SK-order-B001a", "SK-order-B002a", "SK-order-B003a", "SK-order-B004a", "SK-order-B005a", "SK-order-B006a", "SK-order-B007a", "SK-order-B008a", "SK-order-B009a", "SK-order-B010a", "SK-order-B011a", "SK-order-B011b", "SK-order-B012a", "SK-order-B013a", "SK-order-B014a", "SK-order-B015a", "SK-order-B015b", "SK-order-B016a", "SK-order-B017a", "SK-order-B017b", "SK-order-B018a", "SK-order-B019a", "SK-order-B020a", "SK-order-B020b", "SK-order-B021a", "SK-order-B022a", "SK-order-B022b", "SK-order-B023a", "SK-order-B023b", "SK-order-B024a", "SK-order-B024b", "SK-order-B025a", "SK-order-B026a", "SK-order-B026b", "SK-order-B027a", "SK-order-B028a", "SK-order-B029a", "SK-order-B029b", "SK-pow-02a", "SK-pow-03a", "SK-pow-04a", "SK-pow-05a", "SK-pow-06a", "SK-pow-07a", "SK-pow-08a", "SK-pow-09a", "SK-pow-10a", "SK-pow-11a", "SK-pow-12a", "SK-pow-13a", "SK-pow-14a", "SK-pow-15a", "SK-pow-16a", "SK-pow-17a", "SK-pow-18a", "SK-pow-B005b", "SK-pow-B008b", "SK-pow-B014b", "SK-pow-B014c", "SK-pow-B018c", "SK-pow-Y02a", "SK-pow-Y06a", "SK-pow-Y09a", "SK-pow-Y12a", "SK-xg-03002a", "SK-xg-03018a", "SK-xg-03130a", "SK-xg-03168a", "SK-xg-03195a", "SK-xg-05232a", "SK-xg-07037a", "SK-xg-07082b", "SK-xg-07140a", "SK-xg-07159a", "SK-xg-07189a", "SK-xg-07207b", "SK-xg-07215b", "SK-xg-07233a", "SK-xg-07240b", "SK-xg-07260a", "SK-xg-07276b", "SK-xg-07282a", "SK-xg-07286b", "SK-xg-07319a", "SK-xg-19031b", "SK-xg-19031c", "SK-xg-19078b", "SK-xg-19078c", "SK-xg-19154b", "SK-xg-19154c", "SK-xg-19202b", "SK-xg-19202c", "SK-xo-18-03a", "SK-xo-18-19b", "SK-xo-26-07a", "SK-xo-27-03a", "SK-xo-28-19b", "SK-xo-28-19c", "SK-xo-31-03a", "SK-xo-32-19b", "SK-xo-32-19c", "SK-xo-34-07a", "SK-xo-35-03a", "SK-xo-35-07a", "SK-xo-38-19b", "SK-xo-38-19c", "SK-xo-39-07a", "SK-xo-40-03a", "SK-xo-40-07a", "SK-xo-41-19b", "SK-xo-41-19c", "SK-xo-42-07a", "SK-xo-42-19b", "SK-xo-42-19c", "SK-xo-43-07a", "SK-xo-45-19b", "SK-xo-45-19c", "SK-xo-46-19b", "SK-xo-46-19c", "SK-xo-48-03a", "SK-xo-55-03a", "SK-xo-56-03a", "SK-xo-58-03a", "SK-xo-59-03a", "SK-xo-8-03a", "SK-xo-9-03a", "TH-Y4-002", "TH-Y4-078", "TH-Y4-080", "TH-Y4-102", "TT-Y4-009", "TT-Y4-011", "TT-Y4-020", "TT-Y4-022", "TT-Y4-031", "TT-Y4-033", "TT-Y4-042", "TT-Y4-044", "TT-Y4-053", "TT-Y4-055", "TT-Y4-064", "TT-Y4-066", "TT-Y4-075", "TT-Y4-077", "TT-Y4-086", "TT-Y4-088", "TT-Y4-097", "TT-Y4-099", "TT-Y4-108", "TT-Y4-110", "TT-Y4-119", "TT-Y4-121", "Y5-B1-010", "Y5-B1-012", "Y6-015"]);
+const FIXED = new Set(["FDP-Y4-017a", "FDP-Y4-017b", "FDP-Y4-019a", "FDP-Y4-019b", "FDP-Y4-055a", "FDP-Y4-055b", "FDP-Y4-055c", "FDP-Y4-065a", "FDP-Y4-065b", "FDP-Y4-073a", "FDP-Y4-073b", "FDP-Y4-073c", "FDP-Y4-075a", "FDP-Y4-075b", "FDP-Y4-075c", "FDP-Y4-099a", "FDP-Y4-099b", "FDP-Y4-100a", "FDP-Y4-100b", "FO-Y4-017a", "FO-Y4-017b", "FO-Y4-027a", "FO-Y4-027b", "FO-Y4-037a", "FO-Y4-037b", "FO-Y4-038a", "FO-Y4-038b", "FO-Y4-040a", "FO-Y4-040b", "FO-Y4-050a", "FO-Y4-050b", "FO-Y4-051a", "FO-Y4-051b", "FO-Y4-0541a", "FO-Y4-0541b", "FO-Y4-0542a", "FO-Y4-0542b", "FO-Y4-076a", "FO-Y4-076b", "FO-Y4-078a", "FO-Y4-078b", "FO-Y4-080a", "FO-Y4-080b", "FO-Y4-082a", "FO-Y4-082b", "FO-Y4-103a", "FO-Y4-103b", "FO-Y4-105a", "FO-Y4-105b", "FO-Y4-105c", "FO-Y4-113a", "FO-Y4-113b", "FO-Y4-122a", "FO-Y4-122b", "FO-Y4-129a", "FO-Y4-129b", "FO-Y4-639a", "FO-Y4-639b", "MMC-Y4-006a", "MMC-Y4-006b", "MMC-Y4-007a", "MMC-Y4-007b", "MMC-Y4-008a", "MMC-Y4-008b", "MMC-Y4-028a", "MMC-Y4-028b", "MMC-Y4-033a", "MMC-Y4-033b", "NPV-Y4-030a", "NPV-Y4-030b", "NPV-Y4-098a", "NPV-Y4-098b", "NPV-Y4-099a", "NPV-Y4-099b", "NPV-Y4-325a", "NPV-Y4-325b", "NPV-Y4-560a", "NPV-Y4-560b", "NPV-Y4-562a", "NPV-Y4-562b", "PZ-Y4-006a", "PZ-Y4-006b", "Y5-B1-003a", "Y5-B1-003b", "Y5-B1-018a", "Y5-B1-018b", "Y5-B1-030a", "Y5-B1-030b", "Y5-B2-003a", "Y5-B2-003b"]);
 const fixedQ = q => FIXED.has(q.id) || status(q) === "bad";
+function count() { $("rvCount").textContent = `Checked: topics ${ALL.filter(q => status(q) === "ok").length} of ${ALL.length} · Papers 5 to 60 ${PAPERQ.filter(q => status(q) === "ok").length} of ${PAPERQ.length}`; }
 function render() {
   const mode = $("mode").value, tp = $("topic").value, st = $("st").value;
   const inTopic = q => tp === "*" || topicOf(q) === tp;
   let items;
-  if (mode === "kinds") {
+  if (mode === "papers" || mode === "older") {
+    const L = mode === "papers" ? PNEW : POLD, parts = L.reduce((t, k) => t + k.length, 0);
+    items = L.map(k => ({ q: k[0], members: k })).filter(x => st === "all" || (st === "bad" ? x.members.some(m => status(m) === "bad") : !x.members.every(m => status(m) === "ok")));
+    const left = items.reduce((t, x) => t + x.members.length, 0);
+    $("help").textContent = mode === "papers"
+      ? `Papers 5 to 60 and their retakes have ${parts} new question parts of ${new Set(PNEW.map(k => k[0].fam)).size} new kinds, many with a picture or a table. Each card is one part of one kind, with real numbers. The parts of a kind are next to each other: a), b), c). The most-used kinds come first. OK marks every paper and retake question of that kind as checked. ${items.length} cards left, covering ${left} parts.`
+      : `These are the questions of Papers 5 to 60 and their retakes that were not rewritten on 21 Dec: ${parts} parts of ${POLD.length} kinds. Each card is one kind, shown once with real numbers. Biggest kinds come first. OK marks every paper and retake question of that kind as checked. ${items.length} cards left, covering ${left} parts.`;
+  } else if (mode === "kinds") {
     items = KINDS.filter(k => inTopic(k[0])).map(k => ({ q: k[0], members: k }));
     if (st === "fixed") items = items.filter(x => x.members.some(fixedQ)).map(x => ({ q: x.members.find(m => status(m) === "bad" || status(m) === "changed") || x.members.find(fixedQ), members: x.members }));
     else items = items.filter(x => st === "all" || (st === "bad" ? x.members.some(m => status(m) === "bad") : !x.members.every(m => status(m) === "ok")));
@@ -117,8 +138,7 @@ function render() {
     items = ALL.filter(inTopic).filter(q => st === "fixed" ? fixedQ(q) : st === "all" || (st === "bad" ? status(q) === "bad" : status(q) !== "ok")).map(q => ({ q, members: null }));
     $("help").textContent = `Every question in the topic, like a worksheet. ${items.length} to go here.`;
   }
-  const done = ALL.filter(q => status(q) === "ok").length;
-  $("rvCount").textContent = `${done} of ${ALL.length} topic questions checked`;
+  count();
   $("out").innerHTML = items.slice(0, shownN).map(x => card(x.q, x.members ? x.members.length : 1, x.members)).join("") + (items.length > shownN ? `<button class="more" id="more">Show more (${items.length - shownN} left)</button>` : "") || "<p>Nothing left to check here.</p>";
   if ($("more")) $("more").onclick = () => { shownN += 40; render(); };
   window.__items = items;
@@ -133,11 +153,11 @@ $("out").addEventListener("click", e => {
   if (ok) list.forEach(m => { REV[m.id] = { s: "ok", who, at, sig: sig(m), note: item.members && m !== item.q ? "checked as one kind with " + item.q.id : "" }; });
   else REV[item.q.id] = { s: "bad", who, at, sig: sig(item.q), note: note + (item.members && item.members.length > 1 ? ` (kind of ${item.members.length} questions)` : "") };
   save(REV); c.className = "kind " + (ok ? "ok" : "bad");
-  $("rvCount").textContent = `${ALL.filter(q => status(q) === "ok").length} of ${ALL.length} topic questions checked`;
+  count();
 });
 const csvCell = s => `"${String(s == null ? "" : s).replace(/"/g, '""').replace(/\n/g, " / ")}"`;
 $("exp").onclick = () => {
-  const all = W.eval("QUESTIONS"), byId = new Map(all.map(q => [q.id, q]));
+  const all = W.eval("QUESTIONS").concat(PAPERQ.filter(q => q.twin)), byId = new Map(all.map(q => [q.id, q]));
   const rows = [["id", "section", "status", "note", "checked_by", "checked_at", "sig", "question", "answer"]]
     .concat(Object.entries(REV).filter(([id, r]) => r.s === "bad" || !/^checked as one kind/.test(r.note || "")).map(([id, r]) => { const q = byId.get(id) || {}; return [id, q.paper ? "Paper " + String(q.paper).slice(2) : topicOf(q), r.s, r.note || "", r.who || "", r.at || "", r.sig || "", q.q || "", q.a || ""]; }))
     .concat((() => { try { return JSON.parse(localStorage.getItem("y4maths:reports")) || []; } catch (e) { return []; } })().map(x => { const q = byId.get(x.id) || {}; return [x.id || "", "", "reported in app", x.note || "", x.child || "", x.at ? new Date(x.at).toISOString() : "", x.screen || "", q.q || "", q.a || ""]; }));

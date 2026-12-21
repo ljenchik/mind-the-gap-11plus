@@ -1,0 +1,48 @@
+# 21 Dec: an answer in words gets options taken from the question itself, never from other questions
+# (no "two thousand eight hundred and four" next to Always, Sometimes, Never; no "Science" next to Chloe, Zara and Ava). Papers 1 to 4 are not touched.
+import sys
+FILES = ["/home/claude/pkg/app/index.html", "/home/claude/pkg/source/app-template.html.txt"]
+R = [
+('''function wrongAnswersFor(q) {
+  if (Array.isArray(q.wrong) && q.wrong.length >= 3) return q.wrong.slice(0, 3);   /* options written by hand always win */''',
+'''/* 21 Dec (owner's option rules): an answer in words gets its options from the question itself, never from other questions:
+   Always, Sometimes, Never · Yes, No · the packs, people, words or corners named in the question · the days either side. */
+let NAME_POOL = null;
+function wordOptions(q) {
+  const a = String(q.a).trim(), text = String(q.q); if (/\\d/.test(a) || /^PT[1-4]$/.test(String(q.paper || ""))) return null;
+  const rest = l => l.filter(x => x !== a), has = w => new RegExp("(^|[^A-Za-z])" + w + "([^A-Za-z]|$)").test(text);
+  if (/^(Always|Sometimes|Never)$/.test(a)) return rest(["Always", "Sometimes", "Never"]);
+  if (/^(Always|Sometimes|Never) true$/.test(a)) return rest(["Always true", "Sometimes true", "Never true"]);
+  if (/^(Yes|No)$/.test(a)) return rest(["Yes", "No"]);
+  if (/^(True|False)$/.test(a)) return rest(["True", "False"]);
+  { const m = a.match(/^(Pack|Shop|Box|Offer|Bag|Deal) [A-D]$/);
+    if (m) { const ls = [...new Set(text.match(new RegExp(m[1] + " [A-D](?![A-Za-z])", "g")) || [])]; if (ls.includes(a) && ls.length >= 2) return rest(ls).concat(ls.length === 2 ? [/value/i.test(text) ? "They are the same value" : "They cost the same"] : []); } }
+  for (const L of [["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]]) {
+    const i = L.indexOf(a); if (i >= 0) return [1, L.length - 1, 2].map(k => L[(i + k) % L.length]); }
+  { const m = text.match(/(?:[A-Z]{2,}\\s{2,}){2,}[A-Z]{2,}/); if (m) { const ws = m[0].split(/\\s{2,}/); if (ws.includes(a)) return rest(ws); } }
+  if (/^[A-Z]$/.test(a)) {
+    const pts = [...new Set((text.match(/(^|[^A-Za-z])[A-Z]\\(/g) || []).map(s => s.slice(-2, -1)))];
+    if (pts.includes(a) && pts.length >= 3) return rest(pts).concat(pts.length === 3 && !pts.includes("D") && /corner/i.test(text) ? ["D"] : []);
+    const c = a.charCodeAt(0); return [-1, 1, 2, 3].map(k => c + k).filter(k => k >= 65 && k <= 90).slice(0, 3).map(k => String.fromCharCode(k));
+  }
+  if (/^[A-Z][a-z]+$/.test(a) && has(a)) {   /* a name: the other people or things named in the question */
+    if (!NAME_POOL) NAME_POOL = new Set(QUESTIONS.map(x => String(x.a)).filter(x => /^[A-Z][a-z]+$/.test(x)));
+    const out = new Set();
+    (text.match(/[A-Z][a-z]+(?:, [A-Z][a-z]+)* and [A-Z][a-z]+/g) || []).forEach(l => { const ws = l.split(/, | and /); if (ws.includes(a)) ws.forEach(w => out.add(w)); });
+    (text.match(/[A-Z][a-z]+/g) || []).forEach(w => { if (NAME_POOL.has(w) && !/^(The|What|Which|Who|How|Find|Write|Work|Here|There|Each|Both|Give|Yes|No|Always|Sometimes|Never|True|False)$/.test(w)) out.add(w); });
+    out.delete(a); const l = [...out];
+    if (l.length) return shuffle(l).slice(0, 3).concat(l.length === 1 && /more|most|less|least|longer|shorter|faster|further|bigger|smaller|taller|older|younger|heavier|lighter/i.test(text) ? ["They are the same"] : []);
+  }
+  return null;
+}
+function wrongAnswersFor(q) {
+  if (Array.isArray(q.wrong) && q.wrong.length >= 3) return q.wrong.slice(0, 3);   /* options written by hand always win */
+  { const wo = wordOptions(q); if (wo && wo.length) return wo; }'''),
+]
+for path in FILES:
+    s = open(path, encoding="utf-8").read()
+    for old, new in R:
+        if s.count(old) != 1: sys.exit(f"{path}: found {s.count(old)}: {old[:60]!r}")
+        s = s.replace(old, new)
+    open(path, "w", encoding="utf-8").write(s)
+    print("patched", path)

@@ -1,0 +1,85 @@
+# 21 Dec (owner): exam mode. A switch on the Practice papers page. When it is on, every paper answer that can be written is typed,
+# as in the real test: numbers, money, times, fractions, angles, areas, percentages, litres, coordinates and "2 hours 15 minutes".
+# Tick-type answers (Always, Sometimes, Never, a name, a sign) keep their options. The questions themselves are not changed.
+import sys
+FILES = ["/home/claude/pkg/app/index.html", "/home/claude/pkg/source/app-template.html.txt"]
+R = []
+def rep(old, new, count=1): R.append((old, new, count))
+
+# 1. which answers are written in exam mode
+rep('''function norm(s) {
+  s = String(s).trim().replace(/^(-?\\d+),(\\d{1,2})$/, "$1.$2");''',
+'''/* 21 Dec (owner): exam mode, switched on from the Practice papers page. Every paper answer that can be written is typed, as in the real test:
+   also angles, areas, percentages, litres, speeds, coordinates and "2 hours 15 minutes". Tick-type answers (Always, a name, a sign) keep their options. */
+const examMode = () => !!store.get("examMode");
+const EXAM_UNIT = /(°|%| (?:m²|cm²|mm²|litres?|km per hour|hours?))$/;
+const EXAM_MORE = /^([−-]?\\d+(\\.\\d+)?(°|%| (m²|cm²|mm²|litres?|km per hour|hours?))|\\([−-]?\\d+, ?[−-]?\\d+\\)|\\d+ hours? \\d+ minutes?)$/;
+function norm(s) {
+  s = String(s).trim().replace(/^(-?\\d+),(\\d{1,2})$/, "$1.$2");''')
+
+rep('''  const typed = q.typed === true || (listed && TYPEABLE.test(q.a) && !(q.optOrder && q.optOrder.length >= 3) && typeChance(q));''',
+'''  const exam = !!q.paper && typeof run !== "undefined" && !!run && !!run.mock && examMode() && !/\\bwhich (item|pack|of (his|her|their) two)\\b/i.test(String(q.q).split("\\n").pop());
+  const typed = q.typed === true || (listed && (exam ? TYPEABLE.test(q.a) || EXAM_MORE.test(q.a) : TYPEABLE.test(q.a) && !(q.optOrder && q.optOrder.length >= 3) && typeChance(q)));''')
+
+# 2. the answer box: unit after the box, two boxes for coordinates and for hours and minutes, a keyboard with a minus sign for negative answers
+rep('''    const sm = q.a.match(/(p|°C| ?(?:m|km|cm|mm|g|kg|ml|l)| minutes?| seconds| days| years| sheets| minibuses)$/);''',
+'''    const two = q.a.match(/^\\(([−-]?\\d+), ?([−-]?\\d+)\\)$/) ? "xy" : /^\\d+ hours? \\d+ minutes?$/.test(q.a) ? "hm" : "";
+    if (two) {   /* exam mode: coordinates as ( x , y ) and a length of time as hours and minutes */
+      const g = paperNav() && run.given && run.given[q.id], om = g && String(g.a).match(two === "xy" ? /^\\(([−-]?\\d*), ?([−-]?\\d*)\\)$/ : /^(\\d*) hours? (\\d*) minutes?$/), old = om ? [om[1], om[2]] : ["", ""];
+      const inp = (id, lab, v) => `<input id="${id}" type="text" autocomplete="off" inputmode="${two === "xy" ? "text" : "numeric"}" aria-label="${lab}" value="${stEsc(v)}">`, u = t => `<span class="unit">${t}</span>`;
+      box.innerHTML = `<label class="muted">Type your answer</label><div class="row typed-row twoin">${two === "xy" ? u("(") + inp("tA", "First number", old[0]) + u(",") + inp("tB", "Second number", old[1]) + u(")") : inp("tA", "Hours", old[0]) + u("hours") + inp("tB", "Minutes", old[1]) + u("minutes")}<input id="typedAnswer" type="hidden"><button class="primary" id="checkTyped" type="button">Submit</button></div>`;
+      const ins = [$("tA"), $("tB")];
+      const go = () => {
+        const a = ins[0].value.trim().replace(/-/g, "−"), b = ins[1].value.trim().replace(/-/g, "−");
+        if (!a || !b) { (a ? ins[1] : ins[0]).focus(); return; }
+        answer(null, two === "xy" ? `(${a}, ${b})` : `${+a} hour${+a === 1 ? "" : "s"} ${+b} minute${+b === 1 ? "" : "s"}`);
+      };
+      ins.forEach((el, i) => {
+        el.addEventListener("input", () => { el.value = el.value.replace(two === "xy" ? /[^0-9\\-−]/g : /[^0-9]/g, ""); });
+        el.onkeydown = e => { if (e.key !== "Enter") return; e.preventDefault(); if (e.repeat) return; if (i === 0 && !ins[1].value) ins[1].focus(); else go(); };
+      });
+      $("checkTyped").onclick = go;
+      ins[0].focus({ preventScroll: true });
+      return;
+    }
+    const sm = q.a.match(EXAM_UNIT) || q.a.match(/(p|°C| ?(?:m|km|cm|mm|g|kg|ml|l)| minutes?| seconds| days| years| sheets| minibuses)$/);''')
+
+rep('''    const mode = /[a-z:\\/ ]/i.test(core) ? "text" : "decimal";''',
+    '''    const mode = /[a-z:\\/ −-]/i.test(core) ? "text" : "decimal";   /* a negative answer needs a keyboard with a minus sign */''')
+
+# 3. marking: a number for "45 litres" or "12 hours", and hours and minutes compared as a length of time
+rep('''  if (!ok && typed && /^(Adding|Subtracting), same denominator$/.test(q.t)''',
+'''  if (!ok && typed && EXAM_UNIT.test(String(q.a))) { const A = String(q.a).replace(EXAM_UNIT, "").replace(/−/g, "-"), C = String(choice).trim().replace(/−/g, "-").replace(",", "."); if (/^-?\\d+(\\.\\d+)?$/.test(A) && /^-?(\\d+(\\.\\d+)?|\\.\\d+)$/.test(C) && parseFloat(A) === parseFloat(C)) ok = true; }
+  { const mins = v => { const m = String(v).match(/^(\\d+) hours? (\\d+) minutes?$/); return m ? +m[1] * 60 + +m[2] : null; }; if (typed && mins(q.a) !== null) ok = mins(choice) === mins(q.a); }
+  if (!ok && typed && /^(Adding|Subtracting), same denominator$/.test(q.t)''')
+
+# 4. the switch on the Practice papers page, and the true number of marks
+rep('''    <p class="muted">Written for this app in the style of the CSSE maths paper: about 20 questions, 55 to 60 marks, 60 minutes, no calculator. Pencil and paper ready.</p>''',
+'''    <p class="muted">Written for this app in the style of the CSSE maths paper: about 20 questions, 50 to 54 marks, 60 minutes, no calculator. Pencil and paper ready.</p>
+    <label class="examrow"><input type="checkbox" id="examMode"><span><b>Exam mode.</b> Write every answer, as in the real test.</span></label>''')
+rep('''function openPapers(mode) { $("pvPT").hidden = mode !== "pt";''',
+    '''$("examMode").onchange = e => store.set("examMode", !!e.target.checked);
+function openPapers(mode) { $("examMode").checked = examMode(); $("pvPT").hidden = mode !== "pt";''')
+rep('''#typedAnswer.nudge, input.nudge {''',
+'''.typed-row.twoin input[type=text] { width: 3.4em !important; max-width: 3.4em !important; flex: none !important; font: inherit; font-size: 1.2rem; font-weight: 700; text-align: center; padding: 10px 4px; border: 2px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); }
+.typed-row.twoin input[type=text]:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+.examrow { display: flex; align-items: center; gap: 10px; margin: 4px 0 14px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 12px; cursor: pointer; }
+.examrow input { width: 22px; height: 22px; flex: none; accent-color: var(--accent, currentColor); }
+#typedAnswer.nudge, input.nudge {''')
+
+# 5. the score list says which papers were done in exam mode
+rep('''  h.push({ retake: run.retake || undefined, again: run.again || undefined, at: Date.now(),''',
+    '''  h.push({ exam: (run.paperName && run.items.some(x => x.q.paper) && examMode()) || undefined, retake: run.retake || undefined, again: run.again || undefined, at: Date.now(),''')
+rep('''<td>${escH(x.topic)}</td><td class="n">${x.marks}/${x.total}</td>''', '''<td>${escH(x.topic)}${x.exam ? " · exam mode" : ""}</td><td class="n">${x.marks}/${x.total}</td>''')
+
+# 6. About page
+rep('''and more answers are typed in, as in the real exam.''', '''and more answers are typed in, as in the real exam. With exam mode switched on, on the Practice papers page, every answer is written.''')
+
+for path in FILES:
+    s = open(path, encoding="utf-8").read()
+    for old, new, count in R:
+        n = s.count(old)
+        if n != count: sys.exit(f"{path}: expected {count}, found {n}: {old[:70]!r}")
+        s = s.replace(old, new)
+    open(path, "w", encoding="utf-8").write(s)
+    print("patched", path)

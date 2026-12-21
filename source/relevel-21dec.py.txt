@@ -1,0 +1,33 @@
+# 21 Dec (owner, review point D): the labels Easy / Hard / Challenge now come from a measure of each question, not from its place in a set.
+# Measure (the same one the app uses to order a session): marks, steps in the working, size of the numbers, mixed numbers, decimals, length of the text.
+# Within each topic the easiest third is Easy, the middle third Hard and the hardest third Challenge. Papers 1-4 and hand-levelled Year 4/5 questions are not touched.
+# To be replaced by real results (percentage right first time) once there are enough.
+import json, re, collections
+dec = json.JSONDecoder(); P = "/home/claude/pkg/app/"
+def score(q):
+    s, t = str(q.get("s") or ""), str(q.get("q") or ""); last = t.split("\n")[-1]; nums = re.findall(r"\d+(?:\.\d+)?", t)
+    big = max([1] + [len(n.split(".")[0]) for n in nums])
+    return ((q.get("m") or 1) - 1) * 2 + min(6, s.count("=")) * 0.5 + big * 0.3 + (0.8 if re.search(r"\d \d+/\d+", t) else 0) + (0.4 if re.search(r"\d\.\d", t) else 0) + min(60, len(t.split())) / 40 + min(5, len(re.findall(r"\. ", s))) * 0.25
+files = [(P + "index.html", "const QUESTIONS = "), (P + "source/questions-cem.js", "window.CEM_Q = "), (P + "source/papers-retake.js", "window.CEM_TWIN = ")]
+data = []
+for path, var in files:
+    s = open(path, encoding="utf-8").read(); i = s.index(var) + len(var); O, e = dec.raw_decode(s, i); data.append([path, s, i, e, O])
+def items(O): return O if isinstance(O, list) else [x for v in O.values() for x in v]
+by = collections.defaultdict(list)
+for path, s, i, e, O in data[:2]:
+    for q in items(O):
+        if isinstance(q, dict) and q.get("skill") and not q.get("paper") and "q" in q: by[q["skill"]].append(score(q))
+cut = {}
+allv = sorted(x for v in by.values() for x in v)
+for k, v in by.items():
+    v = sorted(v); cut[k] = (v[len(v) // 3], v[2 * len(v) // 3]) if len(v) >= 30 else (allv[len(allv) // 3], allv[2 * len(allv) // 3])
+glob = (allv[len(allv) // 3], allv[2 * len(allv) // 3])
+before, after, changed = collections.Counter(), collections.Counter(), 0
+for path, s, i, e, O in data:
+    for q in items(O):
+        if not isinstance(q, dict) or "q" not in q or not q.get("skill") or q.get("paper") in ("PT1", "PT2", "PT3", "PT4"): continue
+        lo, hi = cut.get(q["skill"], glob); x = score(q); lv = "Easy" if x <= lo else "Hard" if x <= hi else "Challenge"
+        kind = "paper" if q.get("paper") else "topic"; before[(kind, q.get("lv"))] += 1; after[(kind, lv)] += 1
+        if q.get("lv") != lv: q["lv"] = lv; changed += 1
+    open(path, "w", encoding="utf-8").write(s[:i] + json.dumps(O, ensure_ascii=False) + s[e:])
+print("changed", changed); print("before", dict(before)); print("after", dict(after))

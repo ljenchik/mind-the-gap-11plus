@@ -1,0 +1,20 @@
+# 21 Dec: the top-up to four options follows the same rules, and 0 is never an option for an answer above 0
+import sys
+FILES = ["/home/claude/pkg/app/index.html", "/home/claude/pkg/source/app-template.html.txt"]
+R = [
+('''    for (let k = 0; k < 8 && out.length < r.options.length; k++) numberDistractors(q.a, 6).forEach(w => {''',
+ '''    const own = ownerRule(q), more = () => own ? nearOptions(q.a).concat(numberDistractors(q.a, 6)).filter(own) : numberDistractors(q.a, 6);   /* 21 Dec: the top-up follows the owner's option rules too */
+    for (let k = 0; k < 8 && out.length < r.options.length; k++) more().forEach(w => {'''),
+('''      for (let k = 0; k < 10 && r.options.length < 4; k++) numberDistractors(q.a, 6).forEach(w => {''',
+ '''      for (let k = 0; k < 10 && r.options.length < 4; k++) more().forEach(w => {'''),
+('''    if (A.suf === "°" && A.v >= 10 && W.v < 5) return false;''',
+ '''    if (A.suf === "°" && A.v >= 10 && W.v < 5) return false;
+    if (A.v > 0 && W.v === 0) return false;'''),
+]
+for path in FILES:
+    s = open(path, encoding="utf-8").read()
+    for old, new in R:
+        if s.count(old) != 1: sys.exit(f"{path}: found {s.count(old)}: {old[:60]!r}")
+        s = s.replace(old, new)
+    open(path, "w", encoding="utf-8").write(s)
+    print("patched", path)

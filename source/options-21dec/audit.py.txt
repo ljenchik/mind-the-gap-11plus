@@ -1,0 +1,52 @@
+# audit of the options a child may see, against the rules read from the owner's corrections (21 Dec)
+import json, re, collections, sys
+D = json.load(open("/home/claude/smoke/opts.json"))
+PV = re.compile(r"(×|÷)\s*(10|100|1000)\b|place value|value of the (digit|\d)|tenths|hundredths|thousandths|[×÷] □|□ [×÷]|___ [×÷=]|[×÷] ___|decimals?\b|\d\.\d+ [×÷] \d|\bin (mm|cm|m|km|g|kg|ml|litres?|pence|grams|millilitres|metres|kilograms|kilometres|centimetres|millimetres)\b|how many (mm|cm|metres|grams|millilitres|pence|centimetres|millimetres|kilograms)|convert|write .* as a (decimal|percentage)|standard|figures|digit", re.I)
+def num(t):
+    m = re.match(r"^([−-]?)£?(\d+(?:\.\d+)?)(\D*)$", str(t).replace(",", ""))
+    return (float(m.group(2)) * (-1 if m.group(1) else 1), m.group(3).strip(), len(m.group(2).split(".")[1]) if "." in m.group(2) else 0) if m else None
+def kind(t):
+    t = str(t)
+    if num(t): return "num"
+    if re.match(r"^\d+ \d+/\d+$", t): return "mixed"
+    if re.match(r"^\d+/\d+$", t): return "frac"
+    if re.match(r"^\d{1,2}:\d{2}", t): return "time"
+    if re.match(r"^\([−-]?\d+, ?[−-]?\d+\)$", t): return "xy"
+    if re.match(r"^[IVXLCDM]+$", t): return "roman"
+    if re.search(r"\d", t): return "mixedtext"
+    return "word"
+V = collections.defaultdict(list)
+for d in D:
+    if d["src"] == "listed" or d["paper"] in ("PT1", "PT2", "PT3", "PT4") or d["parts"]: continue
+    a, opts = d["a"], [o for o in d["opts"] if o != d["a"]]; ka = kind(a); A = num(a); pv = bool(PV.search(d["q"]))
+    if any(o.startswith("ERR") for o in opts): V["error"].append(d); continue
+    if len(d["opts"]) < 4 and not re.match(r"^(Yes|No|True|False|Always|Sometimes|Never|[<>=+−×÷]|Pack [AB]|Shop [AB]|.{0,3})$", a) and d["src"] != "owner" and len(d["opts"]) != 3: V["fewer than 3 options"].append(d)
+    for o in opts:
+        ko = kind(o)
+        if ko != ka and not ({ko, ka} <= {"frac", "mixed", "num"}) and not ({ko, ka} <= {"word", "mixedtext"}): V["different kind of answer"].append((d, o)); continue
+        m = re.match(r"^(\d+) (\d+)/(\d+)$", o)
+        if m and (m.group(1) == "0" or int(m.group(2)) >= int(m.group(3)) and d["src"] != "owner"): V["badly formed mixed number"].append((d, o))
+        m = re.match(r"^(?:\d+ )?(\d+)/(\d+)$", o)
+        if m and (int(m.group(2)) in (0, 1) or int(m.group(1)) == 0): V["fraction with 0 or 1"].append((d, o))
+        O = num(o)
+        if A and O:
+            if O[1] != A[1]: V["different unit"].append((d, o))
+            if A[0] > 0 and O[0] <= 0: V["zero or negative"].append((d, o))
+            elif A[0] > 0 and not pv and (O[0] / A[0] >= 5 or O[0] / A[0] <= 0.2) and abs(O[0] - A[0]) > 6: V["far too big or small"].append((d, o))
+            elif A[0] > 0 and not pv and (O[0] / A[0] >= 3 or O[0] / A[0] <= 0.34) and abs(O[0] - A[0]) > 12: V["well away from the answer"].append((d, o))
+            if O[2] != A[2] and not pv: V["different number of decimal places"].append((d, o))
+            if A[1] == "°" and (O[0] >= 360 or O[0] < 5) and A[0] < 360: V["unreal angle"].append((d, o))
+print("questions looked at", sum(1 for d in D if d["src"] != "listed" and d["paper"] not in ("PT1", "PT2", "PT3", "PT4")))
+for k, v in sorted(V.items(), key=lambda x: -len(x[1])):
+    ids = {(x[0] if isinstance(x, tuple) else x)["id"] for x in v}
+    src = collections.Counter((x[0] if isinstance(x, tuple) else x)["src"] for x in v); sk = collections.Counter((x[0] if isinstance(x, tuple) else x)["skill"] or (x[0] if isinstance(x, tuple) else x)["t"] for x in v)
+    print(f"\n## {k}: {len(ids)} questions | {dict(src)} | {sk.most_common(8)}")
+    seen = set(); n = 0
+    for x in v:
+        d, o = x if isinstance(x, tuple) else (x, "")
+        key = (d["skill"], re.sub(r"\d+(\.\d+)?", "#", d["q"])[:50])
+        if key in seen: continue
+        seen.add(key); n += 1
+        if n <= int(sys.argv[1] if len(sys.argv) > 1 else 6): print("  ", d["id"], "|", d["q"].replace("\n", " // ")[-150:], "=>", d["a"], "| bad:", o, "| all:", d["opts"], d["src"])
+    print("   distinct shapes:", len(seen))
+json.dump({k: sorted({(x[0] if isinstance(x, tuple) else x)["id"] for x in v}) for k, v in V.items()}, open("/home/claude/fix/opt/flags.json", "w"))

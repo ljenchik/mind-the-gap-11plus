@@ -1,0 +1,338 @@
+from core import *
+
+# ---------------- Q3: order of operations, powers, factors, primes ----------------
+def bodmas(r, v, n):
+    a, b, d = r.randint(3, 9), r.randint(2, 6), r.randint(2, 5); c = d + r.randint(2, 7)
+    v1 = a + b * (c - d)
+    p1 = part(f"{a} + {b} × ({c} − {d})", v1, f"Brackets first: {c} − {d} = {c - d}. Then multiply: {b} × {c - d} = {b * (c - d)}. Then add: {a} + {b * (c - d)} = {v1}.",
+              "Brackets first, then multiply, then add.", wr(v1, [(a + b) * (c - d), a + b * c - d, v1 + b]))
+    k, x, m = r.randint(3, 9), r.randint(4, 12), r.randint(2, 9); t = k * x - m
+    p2 = part(f"Fill in the box: {k} × □ − {m} = {t}", x, f"Work backwards. Add {m}: {t} + {m} = {t + m}. Then divide by {k}: {t + m} ÷ {k} = {x}.",
+              f"Work backwards: add {m} first, then divide.", wr(x, [x + m, x + 1, x - 1], lo=1))
+    p_, q_, s_ = r.randint(6, 9), r.randint(2, 5), r.randint(3, 6); v3 = p_ * p_ - q_ * s_
+    p3 = part(f"{p_}² − {q_} × {s_}", v3, f"{p_}² = {p_} × {p_} = {p_ * p_}. Multiply next: {q_} × {s_} = {q_ * s_}. Then subtract: {p_ * p_} − {q_ * s_} = {v3}.",
+              "Work out the square and the multiplication first, then subtract.", wr(v3, [p_ * p_ - q_ - s_, 2 * p_ + q_ * s_, v3 + q_, v3 - s_]))
+    stem = v.choice(["Work these out.", "Find the value of each of these.", "Calculate these."])
+    return Q("md", stem, v.sample([p1, p2, p3], 3)[:n], fam="bodmas")
+
+def sqcube(r, v, n):
+    N = r.choice([3, 4, 5]); sq = [i * i for i in range(1, N + 1)]; tot = sum(sq)
+    p1 = part(f"What is the sum of the first {['', '', '', 'three', 'four', 'five'][N]} square numbers?", tot, f"The square numbers are {', '.join(map(str, sq))}. {' + '.join(map(str, sq))} = {tot}.",
+              "Square numbers: 1 × 1, 2 × 2, 3 × 3 and so on.", wr(tot, [sum(range(1, N + 1)), N * N, tot - 1, sum(2 * i for i in range(1, N + 1))]))
+    c = r.choice([2, 3, 4, 5]); cube = c ** 3; others = r.sample([9, 16, 25, 36, 49, 81, 100, 121, 24, 60, 72, 120, 12, 18], 3)
+    o2 = sorted([cube] + others)
+    p2 = part("Which of these numbers is a cube number?", cube, f"{c} × {c} × {c} = {cube}, so {cube} is a cube number. None of the others can be made by multiplying a number by itself three times.",
+              "Cube numbers: 1, 8, 27, 64, 125. Each one is a number multiplied by itself three times.", opts=[str(x) for x in o2])
+    a, b = r.choice([(4, 6), (5, 7), (3, 4), (4, 5), (5, 9), (3, 5)]); v3 = a ** 3 - b ** 2
+    if v3 <= 0: a, b = 4, 6; v3 = 28
+    p3 = part(f"Work out {a}³ − {b}²", v3, f"{a}³ = {a} × {a} × {a} = {a ** 3}. {b}² = {b} × {b} = {b * b}. {a ** 3} − {b * b} = {v3}.",
+              f"{a}³ means {a} × {a} × {a}, not {a} × 3.", wr(v3, [3 * a - 2 * b if 3 * a - 2 * b > 0 else None, a ** 3 - 2 * b, a * a - b * b if a > b else None, a ** 3 + b * b]))
+    return Q("pow", "5³ means 5 × 5 × 5.", v.sample([p1, p2, p3], 3)[:n], fam="sqcube")
+
+def cardprops(r, v, n):
+    sq = r.choice([16, 36, 49, 64, 81]); p1_ = r.choice([23, 29]); p2_ = r.choice([31, 37, 41, 43, 47])
+    m5 = r.sample([15, 35, 45, 55, 65], 2); oth = r.choice([21, 27, 33, 39, 51, 57, 63, 69])
+    cards = [sq, p1_, p2_, oth] + m5; r.shuffle(cards); C = [str(c) for c in cards]
+    stem = f"Here are six number cards: {'  '.join(C)}."
+    a = part("Which card is a square number?", sq, f"{int(sq ** .5)} × {int(sq ** .5)} = {sq}, so {sq} is a square number.", "A square number is a number multiplied by itself.", opts=C)
+    b = part("Which card is a prime number greater than 30?", p2_, f"{p2_} can only be divided by 1 and itself, so it is prime. {p1_} is prime too, but it is less than 30.", "A prime number has exactly two factors: 1 and itself.", opts=C)
+    s5 = sum(m5); c = part("Add together the two cards that are multiples of 5.", s5, f"Multiples of 5 end in 5 or 0: {m5[0]} and {m5[1]}. {m5[0]} + {m5[1]} = {s5}.", "Multiples of 5 end in 5 or 0.", wr(s5, [s5 + 10, s5 - 10, m5[0] + oth, s5 + 5]))
+    return Q("prime", stem, [a, b, c][:n], fam="cardprops")
+
+def lcmhcf(r, v, n):
+    A, B = r.choice([(4, 6), (6, 8), (6, 9), (8, 12), (9, 12), (10, 15), (6, 10), (8, 10), (12, 15), (4, 10)]); l = A * B // math.gcd(A, B)
+    story = v.choice([("Two lighthouses flash at the same moment. One flashes every {A} seconds and the other every {B} seconds. After how many seconds do they next flash together?", "seconds"),
+                      ("Two buses leave the station together. One leaves every {A} minutes and the other every {B} minutes. After how many minutes do they next leave together?", "minutes"),
+                      ("Two bells ring together. One rings every {A} minutes and the other every {B} minutes. After how many minutes do they next ring together?", "minutes")])
+    ma = ", ".join(str(A * i) for i in range(1, l // A + 1)); mb = ", ".join(str(B * i) for i in range(1, l // B + 1))
+    p1 = part(story[0].format(A=A, B=B), l, f"Count in {A}s: {ma}. Count in {B}s: {mb}. The first number in both lists is {l}.", f"List the multiples of {A} and of {B}. Look for the first number in both lists.", wr(l, [A * B if A * B != l else None, A + B, l * 2, l - A]))
+    X, Y = r.choice([(24, 36), (18, 30), (20, 28), (16, 40), (27, 45), (32, 48), (24, 40), (30, 42), (36, 60), (28, 42)]); g = math.gcd(X, Y)
+    thing = v.choice(["ribbons", "pieces of rope", "strips of wood"])
+    p2 = part(f"Two {thing} are {X} cm and {Y} cm long. Both are cut into pieces of the same length, as long as possible, with nothing left over. How long is each piece?", f"{g} cm",
+              f"The pieces must divide exactly into both {X} and {Y}. The largest number that does is {g}: {X} ÷ {g} = {X // g} and {Y} ÷ {g} = {Y // g}.", f"Find the largest number that divides exactly into both {X} and {Y}.",
+              wr(g, [Y - X, g // 2, 2 if g != 2 else 3, g * 2], fmt=lambda x: f"{x} cm", lo=1))
+    k = r.choice([6, 8, 9, 12]); lim = r.choice([50, 60, 70, 80]); big = lim // k * k
+    p3 = part(f"What is the largest multiple of {k} that is less than {lim}?", big if big < lim else big - k, f"Count in {k}s up to {lim}: {k} × {(big if big < lim else big - k) // k} = {big if big < lim else big - k}. The next one, {(big if big < lim else big - k) + k}, is too big.",
+              f"Use your {k} times table.", wr(big if big < lim else big - k, [lim - k, (big if big < lim else big - k) - k, lim - 1]))
+    return Q("fact", None, [p1, p2, p3][:n], fam="lcmhcf")
+
+def factors(r, v, n):
+    N = r.choice([12, 18, 20, 24, 28, 30, 32, 36, 40, 42, 45, 48]); fs = [d for d in range(1, N + 1) if N % d == 0]
+    pairs = ", ".join(f"{d} × {N // d}" for d in fs if d * d <= N)
+    p1 = part(f"How many factors does {N} have?", len(fs), f"Factor pairs: {pairs}. The factors are {', '.join(map(str, fs))}. That is {len(fs)} factors.", "Write the factor pairs: 1 × the number, 2 × something, and so on.", wr(len(fs), [len(fs) - 2, len(fs) + 2, len(fs) // 2, len(fs) - 1], lo=2))
+    M = r.choice([x for x in [16, 20, 27, 30, 36, 40, 50, 54, 56, 63, 70] if x != N and math.gcd(x, N) > 2]); g = math.gcd(N, M)
+    cand = [d for d in range(3, 15) if not (N % d == 0 and M % d == 0)]
+    nonc = [d for d in fs if 2 < d < N and M % d != 0][:1] + [d for d in range(3, M) if M % d == 0 and N % d != 0][:1]
+    extra = [d for d in cand if d not in nonc and N % d != 0 and M % d != 0]
+    o = [g] + (nonc + extra)[:3]; o = sorted(set(o))
+    while len(o) < 4: o.append(max(o) + 1 if (N % (max(o) + 1) or M % (max(o) + 1)) else max(o) + 2); o = sorted(set(o))
+    p2 = part(f"Which of these numbers is a factor of both {N} and {M}?", g, f"{N} ÷ {g} = {N // g} and {M} ÷ {g} = {M // g}, so {g} divides exactly into both.", "Try dividing both numbers by each option.", opts=[str(x) for x in o])
+    a, b = r.choice([(4, 6), (6, 8), (4, 10), (6, 9), (8, 12), (9, 12)]); l = a * b // math.gcd(a, b)
+    p3 = part(f"What is the smallest number that has both {a} and {b} as factors?", l, f"Multiples of {b}: {', '.join(str(b * i) for i in range(1, l // b + 1))}. The first one that {a} divides into is {l}.", f"List the multiples of {b} and test each one with {a}.", wr(l, [a * b if a * b != l else None, l * 2, a + b, l + a]))
+    return Q("fact", None, [p1, p2, p3][:n], fam="factors")
+
+def powcompare(r, v, n):
+    a, b = r.choice([(2, 5), (2, 6), (3, 4), (2, 7), (3, 5), (4, 3)]); x, y = a ** b, b ** a
+    sup = {2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷"}
+    A, B = f"{a}{sup[b]}", f"{b}{sup[a]}"
+    big = A if x > y else B
+    p1 = part(f"Which is larger, {A} or {B}?", big, f"{A} = {' × '.join([str(a)] * b)} = {x}. {B} = {' × '.join([str(b)] * a)} = {y}. {max(x, y)} is larger, so the answer is {big}.", "Work out both. The small number tells you how many times to multiply.", opts=[A, B, "They are equal"])
+    k = r.choice([(3, 2), (4, 2), (4, 3), (5, 3)]); v2 = 10 ** k[0] - 10 ** k[1]
+    p2 = part(f"Work out 10{sup[k[0]]} − 10{sup[k[1]]}", v2, f"10{sup[k[0]]} = {10 ** k[0]} and 10{sup[k[1]]} = {10 ** k[1]}. {10 ** k[0]} − {10 ** k[1]} = {v2}.", "The power of 10 tells you how many zeros.", wr(v2, [10 ** (k[0] - k[1]), 10 * (k[0] - k[1]), 10 ** k[0] - 10 * k[1], 10 ** (k[0] - 1)]))
+    N = r.choice([20, 30, 40, 50, 70, 90, 110, 130]); nx = (int(N ** .5) + 1) ** 2
+    p3 = part(f"What is the next square number after {N}?", nx, f"{int(N ** .5)} × {int(N ** .5)} = {int(N ** .5) ** 2}, which is not more than {N}. {int(N ** .5) + 1} × {int(N ** .5) + 1} = {nx}.", "Try 5 × 5, 6 × 6, 7 × 7 and so on until you pass the number.", wr(nx, [int(N ** .5) ** 2, (int(N ** .5) + 2) ** 2, N + 1, nx + 1]))
+    return Q("pow", "4³ means 4 × 4 × 4.", [p1, p2, p3][:n], fam="powcompare")
+
+# ---------------- Q5: decimals ----------------
+CAFE = [("Tea", 165, 195), ("Hot chocolate", 220, 285), ("Juice", 140, 175), ("Soup", 345, 420), ("Toastie", 380, 465), ("Scone", 155, 190), ("Flapjack", 125, 160), ("Sandwich", 295, 370), ("Milkshake", 260, 315), ("Fruit pot", 185, 230)]
+def cafe(r, v, n):
+    items = r.sample(CAFE, 4); price = {nme: F(r.randrange(lo, hi + 1, 5), 100) for nme, lo, hi in items}; names = [i[0] for i in items]
+    place = v.choice(["a café", "a museum café", "a beach kiosk", "a school fair stall"])
+    stem = f"Here is the price list at {place}.\nItem | Price\n" + "\n".join(f"{k} | {money(p)}" for k, p in price.items())
+    x, y = names[0], names[1]; c1 = 2 * price[x] + price[y]
+    lowx = x.lower() if x not in ("Tea",) else "tea"
+    a = part(f"How much do 2 {x.lower()}s and 1 {y.lower()} cost altogether?".replace("toasties", "toasties").replace("sandwichs", "sandwiches"), money(c1),
+             f"2 × {money(price[x])} = {money(2 * price[x])}. {money(2 * price[x])} + {money(price[y])} = {money(c1)}.", f"Double the price of the {x.lower()} first.", wr(c1, [price[x] + price[y], price[x] + 2 * price[y], c1 + F(1, 10), c1 - F(1, 10)], fmt=money, step=F(1, 20)))
+    who = nm(r); z, w = names[2], names[3]; note = 10 if price[z] + price[w] < 9 else 20; c2 = price[z] + price[w]
+    b = part(f"{who} buys 1 {z.lower()} and 1 {w.lower()} and pays with a £{note} note. How much change does {who} get?", money(note - c2),
+             f"{money(price[z])} + {money(price[w])} = {money(c2)}. £{note} − {money(c2)} = {money(note - c2)}.", "Add the two prices, then take the total from the note.", wr(note - c2, [note - c2 + 1, note - c2 - 1, c2, note - c2 + F(1, 10)], fmt=money, step=F(1, 20)))
+    cheap = min(price, key=price.get); budget = r.choice([5, 8, 10]); k = int(budget // price[cheap])
+    c = part(f"What is the largest number of {cheap.lower()}s you can buy with £{budget}?".replace("sandwichs", "sandwiches"), k, f"{k} × {money(price[cheap])} = {money(k * price[cheap])}. One more would cost {money((k + 1) * price[cheap])}, which is more than £{budget}.",
+             f"How many lots of {money(price[cheap])} fit into £{budget}?", wr(k, [k + 1, k - 1, k + 2], lo=1))
+    return Q("cash", stem, [a, b, c][:n], fam="cafe")
+
+def scaleread(r, v, n):
+    kind = v.choice(["parcel", "melon", "bag"])
+    val = F(r.randint(11, 44), 10)
+    while val.denominator == 1 or val * 2 % 1 == 0: val = F(r.randint(11, 44), 10)
+    thing = {"parcel": "a parcel", "melon": "a melon", "bag": "a bag of flour"}[kind]
+    stem = f"The arrow shows the weight of {thing} in kilograms."; pic = f"scale 0 5 1 10 {dec(val)} kg"
+    a = part("What weight does the arrow show?", f"{dec(val)} kg", f"Each small step is 0.1 kg. The arrow is {int(val * 10) % 10} small steps after {int(val)}, so it shows {dec(val)} kg.", "Count the small steps between two numbers. What is each step worth?",
+             wr(val, [F(int(val)) + F(int(val * 10) % 10, 100), val + F(1, 2), val - F(1, 10), val + F(1, 10)], fmt=lambda x: f"{dec(x)} kg", step=F(1, 10)), pic=pic)
+    add = F(r.choice([35, 45, 65, 75, 85, 125, 145, 165]), 100); tot = val + add
+    b = part(f"A second one is {dec(add, 2)} kg heavier. What does the second one weigh?", f"{dec(tot, 2)} kg", f"{dec(val)} + {dec(add, 2)} = {dec(tot, 2)}.", "Write both numbers with two decimal places, then add.",
+             wr(tot, [val + add * 10 if val + add * 10 < 30 else None, tot + F(1, 10), tot - F(1, 10), tot + 1], fmt=lambda x: f"{dec(x, 2)} kg", step=F(1, 20)))
+    grams = int((5 - val) * 1000)
+    c = part("How many grams less than 5 kg does the first one weigh?", f"{grams} g", f"5 − {dec(val)} = {dec(5 - val)} kg. 1 kg = 1000 g, so {dec(5 - val)} kg = {grams} g.", "Find the difference in kg, then change it to grams.",
+             wr(grams, [grams // 10, grams + 1000, int(val * 1000), grams + 100], fmt=lambda x: f"{x} g", step=100, lo=100))
+    return Q("dec", stem, [a, b, c][:n], pic=pic, fam="scaleread")
+
+def racetimes(r, v, n):
+    names = nm(r, 5); base = r.choice([13, 14, 15, 27, 28])
+    ts = set()
+    while len(ts) < 5: ts.add(F(base * 100 + r.choice([5, 8, 9, 12, 15, 2, 6, 20, 30, 40, 50, 60, 45, 35, 7, 70, 85, 90]), 100))
+    ts = list(ts); r.shuffle(ts); T = dict(zip(names, ts)); order = sorted(names, key=lambda k: T[k])
+    def show(t): return dec(t)          # 14.3 beside 14.08: the trap
+    race = v.choice(["a 100 m race", "a 200 m race", "a swimming race", "a cycling sprint"])
+    stem = f"The table shows the times of five children in {race}.\nName | Time (seconds)\n" + "\n".join(f"{k} | {show(T[k])}" for k in names)
+    a = part("Who won the race?", order[0], f"The winner has the shortest time. Write the times with two decimal places: {', '.join(dec(T[k], 2) for k in names)}. The smallest is {dec(T[order[0]], 2)}, so {order[0]} won.", "The fastest runner has the smallest time. Write every time with two decimal places.", opts=names)
+    diff = T[order[-1]] - T[order[0]]
+    b = part("How many seconds faster was the winner than the child who came last?", dec(diff), f"The slowest time is {dec(T[order[-1]], 2)} and the fastest is {dec(T[order[0]], 2)}. {dec(T[order[-1]], 2)} − {dec(T[order[0]], 2)} = {dec(diff, 2)}.", "Find the largest and the smallest times, then subtract.",
+             wr(diff, [diff * 10 if diff * 10 < 10 else None, diff + F(1, 10), T[order[-1]] - T[order[1]], T[order[-2]] - T[order[0]]], fmt=dec, step=F(1, 100), lo=F(1, 100)))
+    c = part("Who came third?", order[2], f"In order, fastest first: {', '.join(f'{k} {dec(T[k], 2)}' for k in order)}. The third is {order[2]}.", "Put the times in order, smallest first.", opts=names)
+    return Q("order", stem, [a, b, c][:n], fam="racetimes")
+
+def lineread(r, v, n):
+    whole = r.randint(1, 8); kind = v.choice(["tenth", "hundredth"])
+    if kind == "tenth":
+        lo, hi, k = whole, whole + 1, r.choice([3, 4, 6, 7, 8]); val = F(whole) + F(k, 10); labs = [str(lo)] + [""] * 9 + [str(hi)]; stepv = F(1, 10)
+    else:
+        t = r.randint(1, 8); lo, hi, k = F(whole) + F(t, 10), F(whole) + F(t + 1, 10), r.choice([2, 3, 4, 6, 7, 8]); val = lo + F(k, 100); labs = [dec(lo)] + [""] * 9 + [dec(hi)]; stepv = F(1, 100)
+    pic = f"line {dec(lo).replace('−', '-')} {dec(hi)} 10 mark={k} labels={','.join(labs)}"
+    a = part("What number is the arrow pointing to?", dec(val), f"The line from {dec(lo)} to {dec(hi)} is cut into 10 equal steps, so each step is {dec(stepv)}. The arrow is {k} steps after {dec(lo)}: {dec(val)}.", "How many equal steps are there between the two numbers? What is each step worth?",
+             wr(val, [lo + F(k, 10) if kind == "hundredth" else F(whole) + F(k, 100), val + stepv, val - stepv, F(whole * 10 + k) if kind == "tenth" else None], fmt=dec, step=stepv), pic=pic)
+    x = F(r.randint(11, 59), 10); y = x + F(r.choice([3, 5, 7, 9]), 10); mid = (x + y) / 2
+    b = part(f"What number is exactly halfway between {dec(x)} and {dec(y)}?", dec(mid), f"Add the two numbers and halve: {dec(x)} + {dec(y)} = {dec(x + y)}. {dec(x + y)} ÷ 2 = {dec(mid)}.", "Add the two numbers, then divide by 2.", wr(mid, [mid + F(1, 20), mid - F(1, 20), (y - x) / 2, mid + F(1, 10)], fmt=dec, step=F(1, 20)))
+    rd = (val * 10 + F(1, 2)) // 1 / 10 if kind == "hundredth" else F(int(val + F(1, 2)))
+    what = "one decimal place" if kind == "hundredth" else "the nearest whole number"
+    c = part(f"Round the number the arrow is pointing to, to {what}.", dec(rd), f"The arrow shows {dec(val)}. The next digit is {k}, so round {'up' if k >= 5 else 'down'}: {dec(rd)}.", "Look at the next digit: 5 or more rounds up, 4 or less rounds down.",
+             wr(rd, [rd + (stepv * 10 if k < 5 else -stepv * 10), val, rd + stepv * 20], fmt=dec, step=stepv * 10))
+    return Q("dec", "Look at this number line.", [a, b, c][:n], pic=pic, fam="lineread")
+
+def perkg(r, v, n):
+    item, lo, hi = v.choice([("Apples cost", 180, 320), ("Grapes cost", 380, 560), ("Carrots cost", 90, 150), ("Cheese costs", 840, 1260), ("Nuts cost", 960, 1440), ("Tomatoes cost", 240, 380)])
+    p = F(r.randrange(lo, hi + 1, 20), 100); w = F(r.choice([15, 25, 35, 45]), 10); c1 = p * w
+    while (c1 * 100).denominator != 1: p += F(1, 5); c1 = p * w
+    a = part(f"How much do {dec(w)} kg cost?", money(c1), f"{int(w)} kg cost {int(w)} × {money(p)} = {money(int(w) * p)}. Half a kilogram costs {money(p / 2)}. {money(int(w) * p)} + {money(p / 2)} = {money(c1)}.", "Find the cost of the whole kilograms, then add the cost of half a kilogram.",
+             wr(c1, [int(w) * p, c1 + p / 2, c1 - F(1, 10), p * (int(w) + 1)], fmt=money, step=F(1, 10)))
+    k = r.choice([3, 4, 5, 6]); spend = p * k
+    b = part(f"How many kilograms can you buy for {money(spend)}?", f"{k} kg", f"{money(spend)} ÷ {money(p)} = {k}.", f"How many lots of {money(p)} make {money(spend)}?", wr(k, [k + 1, k - 1, k + 2], fmt=lambda x: f"{x} kg", lo=1))
+    g = r.choice([250, 500, 750]) if (p * 100) % 4 == 0 else 500; c3 = p * g / 1000
+    c = part(f"How much do {g} g cost?", money(c3), f"{g} g is {frac(F(g, 1000))} of a kilogram. {frac(F(g, 1000))} of {money(p)} = {money(c3)}.", "1 kg = 1000 g. What fraction of a kilogram is this?", wr(c3, [p * g / 100 if p * g / 100 < 100 else None, c3 * 2, c3 + F(1, 10), c3 - F(1, 20)], fmt=money, step=F(1, 20), lo=F(1, 20)))
+    return Q("dec", f"{item} {money(p)} for 1 kg.", [a, b, c][:n], fam="perkg")
+
+def decplace(r, v, n):
+    ds = r.sample(range(1, 10), 4); num = F(ds[0]) + F(ds[1], 10) + F(ds[2], 100) + F(ds[3], 1000); s_ = f"{ds[0]}.{ds[1]}{ds[2]}{ds[3]}"
+    pos = r.choice([1, 2, 3]); names = ["ones", "tenths", "hundredths", "thousandths"]
+    a = part(f"What is the value of the digit {ds[pos]} in {s_}?", f"{ds[pos]} {names[pos]}", f"The first digit after the decimal point is tenths, the second is hundredths and the third is thousandths. The {ds[pos]} is in the {names[pos]} place.", "The places after the decimal point are tenths, hundredths, thousandths.", opts=[f"{ds[pos]} {x}" for x in names])
+    rd = (num * 10 + F(1, 2)) // 1 / 10
+    b = part(f"Round {s_} to one decimal place.", dec(rd, 1), f"Look at the hundredths digit, {ds[2]}. It is {'5 or more, so round up' if ds[2] >= 5 else 'less than 5, so round down'}: {dec(rd, 1)}.", "Look at the second digit after the decimal point.", wr(rd, [rd + (F(1, 10) if ds[2] < 5 else -F(1, 10)), F(ds[0]), rd + F(1, 5)], fmt=lambda x: dec(x, 1), step=F(1, 10)))
+    w, t, h = r.randint(2, 9), r.randint(1, 9), r.randint(1, 9); val = F(w) + F(t, 100) + F(h, 1000)
+    c = part(f"Write {w} + {t}/100 + {h}/1000 as a decimal.", dec(val, 3), f"There are no tenths, so the tenths digit is 0. {t} hundredths and {h} thousandths give {dec(val, 3)}.", "Is there anything in the tenths place?", wr(val, [F(w) + F(t, 10) + F(h, 100), F(w) + F(t, 10) + F(h, 1000), F(w) + F(t, 100) + F(h, 10000)], fmt=lambda x: dec(x), step=F(1, 1000)))
+    return Q("dec", None, [a, b, c][:n], fam="decplace")
+
+# ---------------- Q6: units ----------------
+def parcels(r, v, n):
+    kg1 = F(r.randint(11, 29), 10); g2 = r.randrange(350, 960, 50); kg3 = F(r.randrange(205, 395, 5), 100)
+    what = v.choice(["parcels", "pumpkins", "boxes"]); one = what[:-1] if what != "boxes" else "box"
+    stem = f"The table shows the weights of three {what}.\n{one.capitalize()} | Weight\nA | {dec(kg1)} kg\nB | {g2} g\nC | {dec(kg3)} kg"
+    W = {"A": kg1 * 1000, "B": F(g2), "C": kg3 * 1000}; hi = max(W, key=W.get); lo = min(W, key=W.get); diff = int(W[hi] - W[lo])
+    a = part(f"How many grams heavier is {one} {hi} than {one} {lo}?", f"{diff} g", f"Change to grams: A = {int(W['A'])} g, B = {int(W['B'])} g, C = {int(W['C'])} g. {int(W[hi])} − {int(W[lo])} = {diff}.", "Change every weight to grams first: 1 kg = 1000 g.",
+             wr(diff, [diff + 1000, abs(diff - 1000) or None, diff + 100, int(W[hi]) // 10 - int(W[lo]) if int(W[hi]) // 10 > int(W[lo]) else None], fmt=lambda x: f"{x} g", step=50, lo=50))
+    tot = sum(W.values()) / 1000
+    b = part(f"What is the total weight of the three {what}, in kilograms?", f"{dec(tot)} kg", f"{int(W['A'])} + {int(W['B'])} + {int(W['C'])} = {int(tot * 1000)} g. {int(tot * 1000)} ÷ 1000 = {dec(tot)} kg.", "Add in grams, then divide by 1000 to change to kilograms.",
+             wr(tot, [kg1 + kg3 + F(g2, 100) if kg1 + kg3 + F(g2, 100) < 100 else None, tot + 1, tot - F(1, 10), tot + F(1, 10)], fmt=lambda x: f"{dec(x)} kg", step=F(1, 20)))
+    k = r.choice([4, 5, 6, 8]); tk = F(g2 * k, 1000)
+    c = part(f"What do {k} {what} like {one} B weigh altogether, in kilograms?", f"{dec(tk)} kg", f"{k} × {g2} = {g2 * k} g. {g2 * k} ÷ 1000 = {dec(tk)} kg.", "Multiply in grams, then change to kilograms.", wr(tk, [tk * 10 if tk * 10 < 100 else None, tk + F(1, 2), tk - F(1, 2), tk + 1], fmt=lambda x: f"{dec(x)} kg", step=F(1, 10), lo=F(1, 10)))
+    return Q("units", stem, [a, b, c][:n], fam="parcels")
+
+def jugscale(r, v, n):
+    val = r.choice([150, 250, 350, 450, 550, 650, 750, 850]); drink = v.choice(["water", "juice", "milk", "squash"])
+    stem = f"The arrow shows how much {drink} is in a jug, in millilitres."; pic = f"scale 0 1000 200 4 {val} ml"
+    a = part(f"How much {drink} is in the jug?", f"{val} ml", f"There are 4 small steps for every 200 ml, so each step is 50 ml. The arrow shows {val} ml.", "How many small steps are there from 0 to 200? What is each one worth?",
+             wr(val, [val - 50 + 25, val + 50, val - 50, (val // 200) * 200 + 10 * ((val % 200) // 50)], fmt=lambda x: f"{x} ml", step=50, lo=10), pic=pic)
+    g = r.choice([120, 125, 150, 175]); k = max(1, min(3, val // g - 1)) if val // g >= 2 else 1; left = val - k * g
+    b = part(f"{plural(k, 'glass', 'glasses')} of {g} ml {'is' if k == 1 else 'are'} poured from the jug. How much {drink} is left in the jug?", f"{left} ml", f"{k} × {g} = {k * g}. {val} − {k * g} = {left}.", "Work out how much is poured out altogether, then subtract.", wr(left, [val - g if k > 1 else val - 2 * g if val > 2 * g else None, left + 50, left - 50 if left > 50 else None, k * g], fmt=lambda x: f"{x} ml", step=25, lo=5))
+    need = 1000 - val
+    c = part(f"The jug holds 1 litre when it is full. At the start, how much more {drink} is needed to fill it? Give your answer in litres.", f"{dec(F(need, 1000))} litres", f"1 litre = 1000 ml. 1000 − {val} = {need} ml. {need} ÷ 1000 = {dec(F(need, 1000))} litres.", "1 litre = 1000 ml. Find the answer in ml, then divide by 1000.",
+             wr(F(need, 1000), [F(need, 100), F(val, 1000), F(need, 1000) + F(1, 10), F(need, 1000) - F(1, 20)], fmt=lambda x: f"{dec(x)} litres", step=F(1, 20), lo=F(1, 20)))
+    return Q("units", stem, [a, b, c][:n], pic=pic, fam="jugscale")
+
+def imperial(r, v, n):
+    stem = "Use this table to change between units.\nOld unit | Metric\n1 inch | 2.5 cm\n1 foot | 30 cm\n1 mile | 1.6 km"
+    thing = v.choice(["shelf", "picture frame", "window"]); i = r.choice([12, 14, 16, 18, 22, 24, 36, 40]); cm = F(i * 5, 2)
+    a = part(f"A {thing} is {i} inches wide. How wide is it in centimetres?", f"{dec(cm)} cm", f"{i} × 2.5 = {dec(cm)}.", "Multiply the number of inches by 2.5.", wr(cm, [F(i * 30), cm + 5, cm - 5, F(i, 1) * 2], fmt=lambda x: f"{dec(x)} cm", step=F(5, 2), lo=1))
+    mi = r.choice([5, 15, 20, 25, 35, 45]); km = F(mi * 16, 10)
+    b = part(f"A road is {mi} miles long. How long is it in kilometres?", f"{dec(km)} km", f"{mi} × 1.6 = {dec(km)}.", "Multiply the number of miles by 1.6.", wr(km, [F(mi * 10, 16) if (F(mi * 10, 16) * 100).denominator == 1 else None, km + 1, km - F(16, 10), F(mi) + F(16, 10)], fmt=lambda x: f"{dec(x)} km", step=1, lo=1))
+    ft = r.choice([4, 5, 6, 7, 8, 9]); m_ = F(ft * 30, 100)
+    c = part(f"A plank is {dec(m_)} m long. How long is it in feet?", ft, f"{dec(m_)} m = {ft * 30} cm. {ft * 30} ÷ 30 = {ft}.", "Change the metres to centimetres, then divide by 30.", wr(ft, [ft * 3, ft + 1, ft - 1, ft * 10], lo=1))
+    return Q("units", stem, [a, b, c][:n], fam="imperial")
+
+def bottlecups(r, v, n):
+    L, cup = r.choice([(F(3, 2), 125), (F(3, 2), 250), (F(2), 125), (F(2), 200), (F(2), 250), (F(5, 2), 125), (F(5, 2), 250), (F(3), 125), (F(3), 200), (F(3), 250)]); who = nm(r); drink = v.choice(["lemonade", "orange juice", "apple juice", "squash"])   # the cups always fill exactly; drink = v.choice(["lemonade", "orange juice", "apple juice", "squash"])
+    k = int(L * 1000 // cup)
+    a = part(f"How many cups can be filled from one full bottle?", k, f"{dec(L)} litres = {int(L * 1000)} ml. {int(L * 1000)} ÷ {cup} = {k}.", "Change the litres to millilitres first.", wr(k, [k + 2, k - 2, k * 10, k + 1], lo=1))
+    j = r.randint(3, k - 2); left = int(L * 1000) - j * cup
+    b = part(f"{who} fills {j} cups from a full bottle. How much {drink} is left in the bottle?", f"{left} ml", f"{j} × {cup} = {j * cup}. {int(L * 1000)} − {j * cup} = {left}.", "How much is poured out altogether?", wr(left, [left + cup, left - cup if left > cup else None, j * cup, left + 100], fmt=lambda x: f"{x} ml", step=50, lo=25))
+    people = r.choice([18, 22, 26, 30, 34]); need = people * cup; bottles = -(-need // int(L * 1000))
+    c = part(f"{people} people each want one cup. How many bottles are needed?", bottles, f"{people} × {cup} = {need} ml are needed. One bottle holds {int(L * 1000)} ml. {bottles - 1} bottles hold {(bottles - 1) * int(L * 1000)} ml, which is not enough, so {bottles} bottles are needed.", "Work out the total in ml. Then round up to whole bottles.", wr(bottles, [bottles - 1, bottles + 1, bottles + 2], lo=1))
+    return Q("units", f"A bottle holds {dec(L)} litres of {drink}. A cup holds {cup} ml.", [a, b, c][:n], fam="bottlecups")
+
+def fracunits(r, v, n):
+    h, fq = r.choice([(2, F(1, 4)), (3, F(1, 4)), (1, F(3, 4)), (2, F(3, 4)), (4, F(1, 2)), (1, F(2, 3)), (2, F(1, 3)), (3, F(1, 6))]); mins = int((h + fq) * 60)
+    p1 = part(f"How many minutes are there in {h} {frac(fq)} hours?", mins, f"{h} hours = {h * 60} minutes. {frac(fq)} of an hour = {int(fq * 60)} minutes. {h * 60} + {int(fq * 60)} = {mins}.", "1 hour = 60 minutes. Work out the whole hours and the fraction separately.", wr(mins, [h * 100 + int(fq * 100), h * 60 + int(fq * 100), mins + 15, mins - 15]))
+    fk = r.choice([F(3, 4), F(2, 5), F(7, 10), F(3, 8), F(5, 8), F(3, 5)]); g = int(fk * 1000)
+    p2 = part(f"How many grams are there in {frac(fk)} of a kilogram?", f"{g} g", f"1 kg = 1000 g. 1000 ÷ {fk.denominator} = {1000 // fk.denominator}. {1000 // fk.denominator} × {fk.numerator} = {g}.", "1 kg = 1000 g. Divide by the bottom number, then multiply by the top number.", wr(g, [g // 10, 1000 // fk.denominator, g + 100, fk.numerator * 100 + fk.denominator * 10], fmt=lambda x: f"{x} g", step=50, lo=10))
+    w, fl = r.choice([(2, F(3, 5)), (1, F(7, 10)), (3, F(1, 5)), (4, F(3, 10)), (2, F(9, 10)), (5, F(2, 5))]); ml = int((w + fl) * 1000)
+    p3 = part(f"How many millilitres are there in {w} {frac(fl)} litres?", f"{ml} ml", f"{w} litres = {w * 1000} ml. {frac(fl)} of a litre = {int(fl * 1000)} ml. {w * 1000} + {int(fl * 1000)} = {ml}.", "1 litre = 1000 ml.", wr(ml, [w * 100 + int(fl * 100), w * 1000 + int(fl * 100), ml + 100, ml - 200], fmt=lambda x: f"{x} ml", step=100, lo=100))
+    return Q("units", None, v.sample([p1, p2, p3], 3)[:n], fam="fracunits")
+
+def plan(r, v, n):
+    k = r.choice([2, 4, 5]); place = v.choice(["a garden", "a playground", "a campsite", "a farm"])
+    cm = F(r.choice([25, 35, 45, 55, 65]), 10); real = cm * k
+    feat = v.choice(["pond", "path", "hedge"])
+    a = part(f"The {feat} is {dec(cm)} cm long on the plan. How long is the real {feat}?", f"{dec(real)} m", f"Each centimetre stands for {k} m. {dec(cm)} × {k} = {dec(real)}.", f"Multiply the length on the plan by {k}.", wr(real, [cm / k if ((cm / k) * 100).denominator == 1 else None, real + k, real - k, cm + k], fmt=lambda x: f"{dec(x)} m", step=1, lo=1))
+    fence = k * r.choice([7, 9, 12, 13, 15]); pc = F(fence, k)
+    b = part(f"A real fence is {fence} m long. How long is it on the plan?", f"{dec(pc)} cm", f"{fence} ÷ {k} = {dec(pc)}.", f"Divide the real length by {k}.", wr(pc, [F(fence * k), pc + 1, pc - 1, pc + 2], fmt=lambda x: f"{dec(x)} cm", lo=1))
+    l, w = r.choice([(4, 3), (5, 2), (6, 3), (5, 4), (3, 2)]); area = l * k * w * k
+    c = part(f"On the plan, a lawn is a rectangle {l} cm long and {w} cm wide. What is the area of the real lawn?", f"{area} m²", f"The real lawn is {l} × {k} = {l * k} m long and {w} × {k} = {w * k} m wide. {l * k} × {w * k} = {area}.", "Change both lengths to real metres first, then multiply.", wr(area, [l * w * k, l * w, 2 * (l * k + w * k), area + k * k], fmt=lambda x: f"{x} m²", lo=1))
+    return Q("rates", f"On a plan of {place}, 1 cm stands for {k} m.", [a, b, c][:n], fam="plan")
+
+# ---------------- Q7: percentages and money ----------------
+def piemoney(r, v, n):
+    who = nm(r); total = r.choice([40, 60, 80, 120, 200])
+    sets = [[45, 25, 20, 10], [40, 30, 20, 10], [35, 30, 25, 10], [50, 25, 15, 10], [40, 25, 20, 15], [30, 30, 25, 15]]
+    pcs = r.choice(sets); labs = v.choice([["Savings", "Games", "Books", "Sweets"], ["Food", "Rides", "Gifts", "Drinks"], ["Clothes", "Music", "Sport", "Snacks"]])
+    what = v.choice([f"how {who} spends £{total} of birthday money", f"how {who} spent £{total} on a day out", f"how a club spends £{total}"])
+    pic = "pie " + ",".join(f"{l}={p}%" for l, p in zip(labs, pcs))
+    x = 0; amt = F(total * pcs[x], 100)
+    a = part(f"How much money goes on {labs[x].lower()}?", money(amt), pctwork(total, pcs[x]), f"Find 10% of £{total} first.", wr(amt, [F(pcs[x]), amt + F(total, 10), amt - F(total, 20), F(total * pcs[1], 100)], fmt=money, step=1, lo=1), pic=pic)
+    d = F(total * (pcs[1] - pcs[3]), 100)
+    b = part(f"How much more goes on {labs[1].lower()} than on {labs[3].lower()}?", money(d), f"{pcs[1]}% − {pcs[3]}% = {pcs[1] - pcs[3]}%. " + pctwork(total, pcs[1] - pcs[3]), "Subtract the two percentages first, then find that percentage of the total.", wr(d, [F(pcs[1] - pcs[3]), d + F(total, 10), F(total * pcs[1], 100), d + F(total, 20)], fmt=money, step=1, lo=1))
+    j = r.choice([1, 2]); fr = F(pcs[j], 100)
+    c = part(f"What fraction of the money goes on {labs[j].lower()}? Give your answer in its simplest form.", frac(fr), f"{pcs[j]}% = {pcs[j]}/100. Divide the top and the bottom by {math.gcd(pcs[j], 100)}: {frac(fr)}.", "Write the percentage over 100, then simplify.",
+             opts=sorted({frac(fr), f"{pcs[j]}/100", frac(F(pcs[j] + 5, 100)) if frac(F(pcs[j] + 5, 100)) != frac(fr) else "1/8", f"1/{pcs[j]}"}, key=lambda s: (len(s), s)))
+    return Q("pct", f"The pie chart shows {what}.", [a, b, c][:n], pic=pic, fam="piemoney")
+
+def shops(r, v, n):
+    item = v.choice(["trainers", "a backpack", "headphones", "a scooter", "a watch"]); P = r.choice([40, 60, 80, 120])
+    p1 = r.choice([15, 20, 30]); fr = r.choice([F(1, 4), F(1, 5), F(1, 3)] if P % 3 == 0 else [F(1, 4), F(1, 5)])
+    A = P - F(P * p1, 100); B = P - P * fr
+    off = int(P - min(A, B)) + r.choice([1, 2, 3]); Cc = F(P - off)
+    while Cc in (A, B): off += 1; Cc = F(P - off)
+    names = v.sample(["Sportland", "Runwell", "Topgear", "Kitbox", "Zoom"], 3)
+    stem = f"Three shops sell the same {item.replace('a ', '')} for £{P}. Each shop has a different offer.\nShop | Offer\n{names[0]} | {p1}% off\n{names[1]} | {frac(fr)} off\n{names[2]} | £{off} off"
+    a = part(f"What is the price at {names[0]}?", money(A), pctwork(P, p1) + f" £{P} − {money(F(P * p1, 100))} = {money(A)}.", f"Find {p1}% of £{P}, then take it off.", wr(A, [F(P * p1, 100), P - p1, A + F(P, 10), A - F(P, 20)], fmt=money, step=1, lo=1))
+    b = part(f"What is the price at {names[1]}?", money(B), f"{frac(fr)} of £{P} = {money(P * fr)}. £{P} − {money(P * fr)} = {money(B)}.", f"Find {frac(fr)} of £{P}, then take it off.", wr(B, [P * fr, B + 5, B - 5, F(P - fr.denominator)], fmt=money, step=1, lo=1))
+    prices = dict(zip(names, [A, B, Cc])); best = min(prices, key=prices.get)
+    c = part("Which shop is cheapest?", best, f"{names[0]}: {money(A)}. {names[1]}: {money(B)}. {names[2]}: £{P} − £{off} = {money(Cc)}. The lowest price is {money(prices[best])}, at {best}.", "Work out all three prices and compare.", opts=names)
+    return Q("money", stem, [a, b, c][:n], fam="shops")
+
+def deposit(r, v, n):
+    who = nm(r); item = v.choice(["bike", "laptop", "guitar", "keyboard", "tablet"])
+    while True:
+        P = r.choice([240, 300, 360, 400, 450, 480, 600]); p = r.choice([10, 15, 20, 25]); k = r.choice([6, 8, 9, 10, 12]); dep = F(P * p, 100); rest = P - dep
+        if dep.denominator == 1 and ((rest / k) * 100).denominator == 1 and (rest / k * 2).denominator == 1: break
+    a = part(f"How much is the deposit?", money(dep), pctwork(P, p), f"Find 10% of £{P} first.", wr(dep, [F(p), dep * 2, dep + 10, dep - 5], fmt=money, step=5, lo=5))
+    b = part(f"How much is each monthly payment?", money(rest / k), f"After the deposit there is £{P} − {money(dep)} = {money(rest)} left to pay. {money(rest)} ÷ {k} = {money(rest / k)}.", "Take the deposit off the price first, then share what is left.", wr(rest / k, [F(P, k) if (F(P, k) * 100).denominator == 1 else None, dep / k if (dep / k * 100).denominator == 1 else None, rest / k + 5, rest / k - 5], fmt=money, step=F(5, 2), lo=1))
+    extra = r.choice([5, 10]); tot2 = P + F(P * extra, 100)
+    c = part(f"A different shop sells the same {item} for {extra}% more. What is the price there?", money(tot2), pctwork(P, extra) + f" £{P} + {money(F(P * extra, 100))} = {money(tot2)}.", f"Find {extra}% of £{P} and add it on.", wr(tot2, [F(P + extra), P - F(P * extra, 100), tot2 + 10, F(P * extra, 100)], fmt=money, step=5, lo=5))
+    return Q("money", f"A {item} costs £{P}. {who} pays a deposit of {p}% and then pays the rest in {k} equal monthly payments.", [a, b, c][:n], fam="deposit")
+
+def testscores(r, v, n):
+    who = nm(r); subs = v.sample(["Maths", "Science", "History", "Spelling", "French", "Geography"], 3)
+    pool = {20: [13, 14, 16, 17, 18, 19], 25: [17, 18, 19, 21, 22, 23], 40: [26, 28, 30, 34, 36], 50: [33, 36, 39, 41, 43, 46]}
+    while True:
+        outs = r.sample(list(pool), 3); marks = [r.choice(pool[o]) for o in outs]; pcs = [F(m * 100, o) for m, o in zip(marks, outs)]
+        if len(set(pcs)) == 3 and all(p.denominator == 1 for p in pcs): break
+    stem = f"The table shows {who}'s marks in three tests.\nTest | Mark\n" + "\n".join(f"{s} | {m} out of {o}" for s, m, o in zip(subs, marks, outs))
+    mult = 100 // outs[0]
+    a = part(f"What is the {subs[0]} mark as a percentage?", f"{int(pcs[0])}%", f"{marks[0]} out of {outs[0]}. Multiply the top and the bottom by {mult} to get a fraction out of 100: {marks[0] * mult}/100 = {int(pcs[0])}%." if 100 % outs[0] == 0 else f"{marks[0]}/{outs[0]} = {frac(F(marks[0], outs[0]))}. As a percentage that is {int(pcs[0])}%.",
+             "Change the mark to a fraction out of 100.", wr(int(pcs[0]), [marks[0], int(pcs[0]) + 5, int(pcs[0]) - 5, 100 - int(pcs[0])], fmt=lambda x: f"{x}%", step=2, lo=1))
+    best = subs[pcs.index(max(pcs))]
+    b = part("In which test did " + who + " get the highest percentage?", best, f"{', '.join(f'{s}: {int(p)}%' for s, p in zip(subs, pcs))}. The highest is {best}.", "Change each mark to a percentage, then compare.", opts=subs)
+    out = r.choice([60, 80, 120]); need = r.choice([70, 75, 80, 85]) if out != 60 else r.choice([70, 75, 80, 85]); mk = F(out * need, 100)
+    while mk.denominator != 1: need += 5; mk = F(out * need, 100)
+    c = part(f"The next test is out of {out}. {who} wants to score {need}%. How many marks is that?", int(mk), pctwork(out, need, cur=False), f"Find 10% of {out} first.", wr(int(mk), [need, int(mk) + 4, int(mk) - 4, out - int(mk)], lo=1))
+    return Q("pct", stem, [a, b, c][:n], fam="testscores")
+
+def billtip(r, v, n):
+    k = r.choice([4, 5, 6, 8]); place = v.choice(["a pizza restaurant", "a café", "a noodle bar", "a burger restaurant"])
+    while True:
+        bill = r.choice([48, 60, 72, 80, 96, 120, 140]); p = r.choice([10, 15, 20, 25]); tip = F(bill * p, 100); each = (bill + tip) / k
+        if (each * 100).denominator == 1 and (each * 20).denominator == 1: break
+    a = part("How much is the tip?", money(tip), pctwork(bill, p), f"Find 10% of £{bill} first.", wr(tip, [F(p), tip + F(bill, 10), tip / 2, tip + 2], fmt=money, step=1, lo=1))
+    b = part("How much does each friend pay?", money(each), f"£{bill} + {money(tip)} = {money(bill + tip)}. {money(bill + tip)} ÷ {k} = {money(each)}.", "Add the tip to the bill first, then share equally.", wr(each, [F(bill, k) if (F(bill, k) * 100).denominator == 1 else None, each + 1, each - 1, tip / k if (tip / k * 100).denominator == 1 else None], fmt=money, step=F(1, 2), lo=1))
+    one = r.choice([1, 2])
+    each2 = (bill + tip) / (k - one)
+    if (each2 * 100).denominator != 1: return Q("money", f"{k} friends eat at {place}. The bill is £{bill}. They add a tip of {p}% and share the total equally.", [a, b][:n], fam="billtip")
+    c = part(f"{one} of the friends forgot to bring any money. The other {k - one} friends share the whole total equally instead. How much does each of them pay?", money(each2), f"The total is {money(bill + tip)}. {money(bill + tip)} ÷ {k - one} = {money(each2)}.", f"Share the same total between {k - one} people.", wr(each2, [each, each2 + 2, each2 - 2 if each2 > 3 else None, F(bill, k - one) if (F(bill, k - one) * 100).denominator == 1 else None], fmt=money, step=1, lo=1))
+    return Q("money", f"{k} friends eat at {place}. The bill is £{bill}. They add a tip of {p}% and share the total equally.", [a, b, c][:n], fam="billtip")
+
+def interest(r, v, n):
+    who = nm(r); S = r.choice([150, 200, 250, 300, 400, 450, 500]); p = r.choice([2, 3, 4, 5, 6, 8])
+    i1 = F(S * p, 100)
+    a = part("How much interest does the bank add?", money(i1), f"1% of £{S} = {money(F(S, 100))}. {p}% = {p} × {money(F(S, 100))} = {money(i1)}.", f"Find 1% of £{S} by dividing by 100.", wr(i1, [F(p), i1 * 10, i1 + 1, F(S, p) if (F(S, p) * 100).denominator == 1 else None], fmt=money, step=F(1, 2), lo=F(1, 2)))
+    b = part("How much is in the account after one year?", money(S + i1), f"£{S} + {money(i1)} = {money(S + i1)}.", "Add the interest to the amount at the start.", wr(S + i1, [F(S + p), S - i1, S + i1 * 10, S + i1 + 10], fmt=money, step=1, lo=1))
+    q = r.choice([10, 20, 25, 50]); sp = (S + i1) * q / 100
+    while (sp * 100).denominator != 1: q = 50; sp = (S + i1) / 2
+    c = part(f"{who} then spends {q}% of all the money in the account. How much does {who} spend?", money(sp), f"The account has {money(S + i1)}. {q}% of {money(S + i1)} = {money(sp)}.", f"Use your answer to part b. Find {q}% of it.", wr(sp, [F(S * q, 100), sp + 5, sp - 5, S + i1 - sp], fmt=money, step=1, lo=1))
+    return Q("money", f"{who} puts £{S} into a savings account. After one year the bank adds {p}% interest.", [a, b, c][:n], fam="interest")
+
+def bestbuy(r, v, n):
+    item, one = v.choice([("yoghurts", "yoghurt"), ("pencils", "pencil"), ("bread rolls", "roll"), ("eggs", "egg"), ("tennis balls", "ball")])
+    while True:
+        sizes = r.choice([(4, 6, 10), (3, 5, 8), (2, 6, 12), (4, 8, 12), (5, 10, 20)]); unit = [r.choice([30, 35, 40, 45, 50, 55, 60]) for _ in sizes]
+        if len(set(unit)) == 3 and sizes[0] * unit[0] < sizes[1] * unit[1] < sizes[2] * unit[2]: break
+    price = [F(s * u, 100) for s, u in zip(sizes, unit)]
+    stem = f"A shop sells {item} in three sizes of pack.\nPack | Price\n" + "\n".join(f"{s} {item} | {money(p)}" for s, p in zip(sizes, price))
+    a = part(f"How much does one {one} cost in the pack of {sizes[0]}?", f"{unit[0]}p", f"{money(price[0])} = {int(price[0] * 100)}p. {int(price[0] * 100)} ÷ {sizes[0]} = {unit[0]}.", "Change the price to pence, then divide by the number in the pack.", wr(unit[0], [unit[0] + 5, unit[0] - 5, unit[1], int(price[0] * 100) // 10], fmt=lambda x: f"{x}p", step=5, lo=5))
+    best = unit.index(min(unit))
+    b = part("Which pack is the best value?", f"{sizes[best]} {item}", f"One {one} costs {unit[0]}p in the pack of {sizes[0]}, {unit[1]}p in the pack of {sizes[1]} and {unit[2]}p in the pack of {sizes[2]}. The lowest is the pack of {sizes[best]}.", f"Work out the cost of one {one} in each pack.", opts=[f"{s} {item}" for s in sizes])
+    hi = unit.index(max(unit)); k = sizes[hi] * sizes[best] // math.gcd(sizes[hi], sizes[best]); k = k if k <= 60 else sizes[hi] * sizes[best]
+    sv = F(k * (unit[hi] - unit[best]), 100)
+    c = part(f"How much do you save on {k} {item} by buying packs of {sizes[best]} instead of packs of {sizes[hi]}?", money(sv), f"The difference for one {one} is {unit[hi]}p − {unit[best]}p = {unit[hi] - unit[best]}p. {k} × {unit[hi] - unit[best]}p = {int(sv * 100)}p = {money(sv)}.", f"Find the difference in the cost of one {one}, then multiply.", wr(sv, [F(unit[hi] - unit[best], 100), sv + 1, sv / 2 if (sv / 2 * 100).denominator == 1 else None, sv + F(1, 2)], fmt=money, step=F(1, 2), lo=F(1, 10)))
+    return Q("unitc", stem, [a, b, c][:n], fam="bestbuy")
+
+FAMS_A = {"3": [bodmas, sqcube, cardprops, lcmhcf, factors, powcompare], "5": [cafe, scaleread, racetimes, lineread, perkg, decplace],
+          "6": [parcels, jugscale, imperial, bottlecups, fracunits, plan], "7": [piemoney, shops, deposit, testscores, billtip, interest, bestbuy]}

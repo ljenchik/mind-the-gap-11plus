@@ -1,0 +1,44 @@
+# 21 Dec: whole pounds stay whole pounds (£785.00 goes with £775.00 and £795.00, not £785.50), round answers get round options in unit questions too, and no "14:50 pm"
+import sys
+FILES = ["/home/claude/pkg/app/index.html", "/home/claude/pkg/source/app-template.html.txt"]
+R = [
+('''    if (A.v > 0 && W.v === 0) return false;
+    if (pv || A.v <= 0) return true;
+    if (W.v <= 0 || W.dp !== A.dp) return false;
+    const x = A.v, r = W.v / x, d = Math.abs(W.v - x), c = v => Math.round(v * 100);
+    if (x >= 100 ? (r <= 0.5 || r >= 2) : x >= 20 ? (d > 12 && (r <= 0.34 || r >= 3)) : (W.v > x + Math.max(6, x) || (x >= 8 && W.v < x / 2))) return false;
+    if (A.dp === 0 && x >= 20 && x % 10 === 0 && W.v % 5 !== 0) return false;
+    if (A.dp === 0 && x >= 200 && x % 100 === 0 && W.v % 10 !== 0) return false;
+    if (A.pre === "£" && A.dp === 2 && c(x) % 10 === 0 && c(W.v) % 5 !== 0) return false;
+    if (A.pre === "£" && A.dp === 2 && c(x) % 100 === 0 && c(W.v) % 50 !== 0) return false;
+    return true;''',
+'''    if (A.v > 0 && W.v === 0) return false;
+    if (A.v <= 0) return true;
+    const x = A.v, r = W.v / x, d = Math.abs(W.v - x), c = v => Math.round(v * 100), pounds = A.pre === "£" && A.dp === 2 && c(x) % 100 === 0;
+    if (pv && [0.001, 0.01, 0.1, 10, 100, 1000].some(k => Math.abs(W.v - x * k) < 1e-9)) return true;   /* the ten-times mistakes of a place-value question */
+    if ((A.dp === 0 || pounds) && W.dp === A.dp) {   /* as round as the answer */
+      if (pounds && c(W.v) % 100 !== 0 && !(x < 20 && c(W.v) % 50 === 0)) return false;
+      if (x >= 20 && x % 10 === 0 && c(W.v) % 500 !== 0) return false;
+      if (x >= 200 && x % 100 === 0 && c(W.v) % 1000 !== 0) return false;
+    }
+    if (A.pre === "£" && A.dp === 2 && !pounds && c(x) % 10 === 0 && c(W.v) % 5 !== 0) return false;
+    if (pv) return true;
+    if (W.v <= 0 || W.dp !== A.dp) return false;
+    if (x >= 100 ? (r <= 0.5 || r >= 2) : x >= 20 ? (d > 12 && (r <= 0.34 || r >= 3)) : (W.v > x + Math.max(6, x) || (x >= 8 && W.v < x / 2))) return false;
+    return true;'''),
+('''    w = String(w);
+    const mx = w.match(/^(\\d+) (\\d+)\\/(\\d+)$/), fr = w.match(/(\\d+)\\/(\\d+)/);''',
+'''    w = String(w);
+    if (/^(1[3-9]|2\\d|0):\\d\\d\\s*[ap]m/i.test(w)) return false;   /* no 14:50 pm */
+    const mx = w.match(/^(\\d+) (\\d+)\\/(\\d+)$/), fr = w.match(/(\\d+)\\/(\\d+)/);'''),
+('''  const s = A.dp === 0 ? (x >= 200 && x % 100 === 0 ? 50 : x >= 20 && x % 10 === 0 ? 10 : 1) : A.pre === "£" && A.dp === 2 ? (c % 100 === 0 ? 0.5 : c % 10 === 0 ? 0.1 : 0.01) : Math.pow(10, -A.dp);''',
+'''  const round = x >= 200 && x % 100 === 0 ? 50 : x >= 20 && x % 10 === 0 ? 10 : 1;
+  const s = A.dp === 0 ? round : A.pre === "£" && A.dp === 2 ? (c % 100 === 0 ? (x < 20 ? 0.5 : round) : c % 10 === 0 ? 0.1 : 0.01) : Math.pow(10, -A.dp);'''),
+]
+for path in FILES:
+    s = open(path, encoding="utf-8").read()
+    for old, new in R:
+        if s.count(old) != 1: sys.exit(f"{path}: found {s.count(old)}: {old[:60]!r}")
+        s = s.replace(old, new)
+    open(path, "w", encoding="utf-8").write(s)
+    print("patched", path)

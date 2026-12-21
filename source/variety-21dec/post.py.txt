@@ -1,0 +1,37 @@
+# small fixes after the rebuild: clearer working for "2^□ ÷ 8 = 8" (not Papers 1-4)
+import json, re
+P = "/home/claude/pkg/app/source/"; dec = json.JSONDecoder()
+def patch(q):
+    if q.get("paper") in ("PT1", "PT2", "PT3", "PT4"): return 0
+    m = re.search(r"Fill in the box: 2\^□ ÷ (\d+) = (\d+)", q.get("q", ""))
+    if m and "so the box is" not in q.get("s", ""):
+        a, b = int(m[1]), int(m[2]); q["s"] = f"Work backwards: 2^□ = {b} × {a} = {a * b}. Keep doubling: {', '.join(str(2 ** k) for k in range(1, int(q['a']) + 1))}. That is {q['a']} twos multiplied together, so the box is {q['a']}."
+        q["hint"] = f"Work backwards first: what number divided by {a} gives {b}?"; return 1
+    return 0
+def patch2(q):
+    """two lines of working found by recomputing every calculation (21 Dec)"""
+    n = 0; s = q.get("s", "")
+    if "1.4 is 14 ÷ 5. So the answer is 322 ÷ 50 = 3.22." in s: q["s"] = s.replace("1.4 is 14 ÷ 5. So the answer is 322 ÷ 50 = 3.22.", "1.4 is 14 ÷ 10. So the answer is 322 ÷ 100 = 3.22."); n = 1
+    m = re.search(r"(\d+ ÷ \d+\.\d) = (\d+\.\d\d), so after", s)
+    if m: q["s"] = q["s"].replace(m[0], f"{m[1]} is about {m[2]}, so after"); n = 1
+    return n
+si = open("/home/claude/pkg/app/index.html", encoding="utf-8").read(); vi = "const QUESTIONS = "; ii = si.index(vi) + len(vi); OI, ei = dec.raw_decode(si, ii)
+print("index.html", sum(patch2(q) for q in OI)); open("/home/claude/pkg/app/index.html", "w", encoding="utf-8").write(si[:ii] + json.dumps(OI, ensure_ascii=False) + si[ei:])
+for f, var in (("questions-cem.js", "window.CEM_Q = "), ("papers-retake.js", "window.CEM_TWIN = ")):
+    s = open(P + f, encoding="utf-8").read(); i = s.index(var) + len(var); O, e = dec.raw_decode(s, i)
+    n = sum(patch(q) + patch2(q) for q in (O if isinstance(O, list) else [x for v in O.values() for x in v]) if isinstance(q, dict))
+    open(P + f, "w", encoding="utf-8").write(s[:i] + json.dumps(O, ensure_ascii=False) + s[e:]); print(f, n)
+# SK-count-X003a ("fraction of tickets that are even") sometimes showed one option only: fixed options
+for path, var in ((P + "questions-cem.js", "window.CEM_Q = "),):
+    s = open(path, encoding="utf-8").read(); i = s.index(var) + len(var); O, e = dec.raw_decode(s, i)
+    for q in O:
+        if q.get("id") == "SK-count-X003a": q["optOrder"] = ["1/2", "1/4", "2/5", "1/50"]; q["wrong"] = ["1/4", "2/5", "1/50"]
+    open(path, "w", encoding="utf-8").write(s[:i] + json.dumps(O, ensure_ascii=False) + s[e:])
+# the whole "Raffle tickets ... what fraction" kind gets four fixed options (one of them sometimes showed a single option)
+for path, var in ((P + "questions-cem.js", "window.CEM_Q = "), ("/home/claude/pkg/app/index.html", "const QUESTIONS = ")):
+    s = open(path, encoding="utf-8").read(); i = s.index(var) + len(var); O, e = dec.raw_decode(s, i); n = 0
+    for q in O:
+        m = re.search(r"Raffle tickets are numbered 1 to (\d+)\. What fraction", q.get("q", "")) if isinstance(q, dict) else None
+        if m and not q.get("paper") and re.fullmatch(r"\d+/\d+", str(q.get("a"))):
+            o = [q["a"]] + [x for x in ["1/2", "1/3", "1/4", "2/5", "1/5", "3/10", f"1/{m[1]}"] if x != q["a"]][:3]; q["optOrder"] = sorted(o, key=lambda t: -eval(t)); q["wrong"] = [x for x in o if x != q["a"]]; n += 1
+    if n: open(path, "w", encoding="utf-8").write(s[:i] + json.dumps(O, ensure_ascii=False) + s[e:]); print(path.split("/")[-1], "raffle", n)

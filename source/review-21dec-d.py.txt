@@ -1,0 +1,47 @@
+# 21 Dec (owner): the review page also lists the older questions of Papers 5 to 60 (one card per kind, biggest kinds first),
+# the retakes are checked together with their papers, and the count at the top covers papers as well as topics.
+import sys
+path = "/home/claude/pkg/app/review.html"; s = open(path, encoding="utf-8").read()
+R = [
+('''    <option value="kinds">Each kind of question once</option>''',
+ '''    <option value="older">Older paper questions (Papers 5 to 60), each kind once</option>
+    <option value="kinds">Topics, each kind of question once</option>'''),
+('''let REV = load(), W, ALL = [], KINDS = [], PNEW = [], shownN = 40;''', '''let REV = load(), W, ALL = [], KINDS = [], PNEW = [], POLD = [], PAPERQ = [], shownN = 40;'''),
+('''  { const m = new Map(); W.eval("QUESTIONS").filter(q => q.paper && q.fam).forEach(q => { const k = q.fam + "|" + String(q.pq || "").replace(/\\d+/, ""); if (!m.has(k)) m.set(k, []); m.get(k).push(q); }); PNEW = [...m.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1).map(e => e[1]); }''',
+ '''  /* 21 Dec d: retakes are checked with their papers (the same kinds with other numbers); the biggest kinds come first */
+  { const pn = q => +String(q.paper).slice(2);
+    const TW = (() => { try { const T = W.CEM_TWIN || {}; return Object.keys(T).flatMap(c => T[c].filter(t => t && !t.same && t.q).map(t => ({ ...t, paper: t.paper || c, twin: true }))); } catch (e) { return []; } })();
+    PAPERQ = W.eval("QUESTIONS").filter(q => q.paper && pn(q) > 4).concat(TW.filter(q => pn(q) > 4));
+    const m = new Map(), tot = {};
+    PAPERQ.filter(q => q.fam).forEach(q => { const k = q.fam + "|" + String(q.pq || "").replace(/\\d+/, ""); if (!m.has(k)) m.set(k, []); m.get(k).push(q); tot[q.fam] = (tot[q.fam] || 0) + 1; });
+    PNEW = [...m.entries()].sort((a, b) => { const fa = a[1][0].fam, fb = b[1][0].fam; return fa === fb ? (a[0] < b[0] ? -1 : 1) : tot[fb] - tot[fa] || (fa < fb ? -1 : 1); }).map(e => e[1]);
+    const o = new Map();
+    PAPERQ.filter(q => !q.fam).forEach(q => { const k = kindKey(q); if (!o.has(k)) o.set(k, []); o.get(k).push(q); });
+    POLD = [...o.values()].map(k => k.slice().sort((a, b) => (a.twin ? 1 : 0) - (b.twin ? 1 : 0))).sort((a, b) => b.length - a.length); }'''),
+('''  if (mode === "papers") {
+    items = PNEW.map(k => ({ q: k[0], members: k })).filter(x => st === "all" || (st === "bad" ? x.members.some(m => status(m) === "bad") : !x.members.every(m => status(m) === "ok")));
+    $("help").textContent = `Papers 5 to 60 have ${PNEW.reduce((t, k) => t + k.length, 0)} new question parts of ${new Set(PNEW.map(k => k[0].fam)).size} new kinds, many with a picture or a table. Each card is one part of one kind, with real numbers. The parts of a kind are next to each other: a), b), c). OK marks every paper question of that kind as checked. ${items.length} cards left.`;''',
+ '''  if (mode === "papers" || mode === "older") {
+    const L = mode === "papers" ? PNEW : POLD, parts = L.reduce((t, k) => t + k.length, 0);
+    items = L.map(k => ({ q: k[0], members: k })).filter(x => st === "all" || (st === "bad" ? x.members.some(m => status(m) === "bad") : !x.members.every(m => status(m) === "ok")));
+    const left = items.reduce((t, x) => t + x.members.length, 0);
+    $("help").textContent = mode === "papers"
+      ? `Papers 5 to 60 and their retakes have ${parts} new question parts of ${new Set(PNEW.map(k => k[0].fam)).size} new kinds, many with a picture or a table. Each card is one part of one kind, with real numbers. The parts of a kind are next to each other: a), b), c). The most-used kinds come first. OK marks every paper and retake question of that kind as checked. ${items.length} cards left, covering ${left} parts.`
+      : `These are the questions of Papers 5 to 60 and their retakes that were not rewritten on 21 Dec: ${parts} parts of ${POLD.length} kinds. Each card is one kind, shown once with real numbers. Biggest kinds come first. OK marks every paper and retake question of that kind as checked. ${items.length} cards left, covering ${left} parts.`;'''),
+('''  const done = ALL.filter(q => status(q) === "ok").length;
+  $("rvCount").textContent = `${done} of ${ALL.length} topic questions checked`;
+  $("out").innerHTML''',
+ '''  count();
+  $("out").innerHTML'''),
+('''function render() {''',
+ '''function count() { $("rvCount").textContent = `Checked: topics ${ALL.filter(q => status(q) === "ok").length} of ${ALL.length} · Papers 5 to 60 ${PAPERQ.filter(q => status(q) === "ok").length} of ${PAPERQ.length}`; }
+function render() {'''),
+('''  $("rvCount").textContent = `${ALL.filter(q => status(q) === "ok").length} of ${ALL.length} topic questions checked`;
+});''', '''  count();
+});'''),
+('''  const all = W.eval("QUESTIONS"), byId = new Map(all.map(q => [q.id, q]));''', '''  const all = W.eval("QUESTIONS").concat(PAPERQ.filter(q => q.twin)), byId = new Map(all.map(q => [q.id, q]));'''),
+]
+for old, new in R:
+    if s.count(old) != 1: sys.exit(f"found {s.count(old)}: {old[:70]!r}")
+    s = s.replace(old, new)
+open(path, "w", encoding="utf-8").write(s); print("review page patched")

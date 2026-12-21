@@ -1,0 +1,53 @@
+# 21 Dec (owner's option rules, data part). Papers 1 to 4 are not touched.
+# a) "Which is larger, X or Y?": the options are X, Y and "They are equal" (the owner's "< > =" rule for sign questions).
+# b) Powers are written as numbers: an answer "2 to the power 5" becomes 2⁵.
+# c) A fraction or a percentage of an amount never has an option bigger than the amount (no 176 for 1/4 of 44).
+import json, re, collections, hashlib
+dec = json.JSONDecoder(); P = "/home/claude/pkg/app/"
+files = [(P + "index.html", "const QUESTIONS = "), (P + "source/questions-cem.js", "window.CEM_Q = "), (P + "source/papers-retake.js", "window.CEM_TWIN = ")]
+SUP = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+WHICH = re.compile(r"Which (?:is|number is|fraction is) (?:the )?(?:larger|smaller|bigger|greater|longer|shorter|heavier|lighter|more|less)[,:]? (.+?) or (.+?)\?\s*$")
+def num(t):
+    m = re.match(r"^(£?)(\d+(?:\.(\d+))?)(\D*)$", str(t)); return (float(m.group(2)), m) if m else None
+log = collections.Counter(); ex = collections.defaultdict(list)
+for path, var in files:
+    s = open(path, encoding="utf-8").read(); i = s.index(var) + len(var); O, e = dec.raw_decode(s, i)
+    items = O if isinstance(O, list) else [x for v in O.values() for x in v]
+    for q in items:
+        if not isinstance(q, dict) or "q" not in q or q.get("paper") in ("PT1", "PT2", "PT3", "PT4") or q.get("parts"): continue
+        lines = q["q"].split("\n"); last = lines[-1]
+        # b) powers as numbers
+        m = re.match(r"^(\d+) to the power (\d+)$", str(q["a"]))
+        if m:
+            q["a"] = m.group(1) + m.group(2).translate(SUP); log["b power written as a number"] += 1
+            if isinstance(q.get("wrong"), list): q["wrong"] = [re.sub(r"^(\d+) to the power (\d+)$", lambda k: k.group(1) + k.group(2).translate(SUP), w) for w in q["wrong"]]
+            last = re.split(r"\s{4,}", last)[0]; lines[-1] = last; q["q"] = "\n".join(lines)
+        # a) which of two
+        m = WHICH.search(last)
+        if m and not re.search(r"\s{4,}", last) and not (q.get("optOrder") and len(q["optOrder"]) >= 3):
+            x, y = m.group(1).strip(), m.group(2).strip()
+            if q["a"] in (x, y):
+                q["optOrder"] = [x, y, "They are equal"]; q["wrong"] = [y if q["a"] == x else x, "They are equal"]; log["a which of two"] += 1
+                if len(ex["a"]) < 4: ex["a"].append((q["id"], last, q["a"], q["optOrder"]))
+        # c) fraction or percentage of an amount
+        m = re.search(r"(?:(\d+)/(\d+)|(\d+)%) of (£?)(\d+(?:\.\d+)?)", last)
+        if m and isinstance(q.get("wrong"), list) and len(q["wrong"]) >= 3 and not q.get("optOrder") and not (m.group(1) and int(m.group(1)) >= int(m.group(2))) and not (m.group(3) and int(m.group(3)) > 100):
+            N = float(m.group(5)); A = num(q["a"])
+            if A and A[0] <= N:
+                new = list(q["wrong"]); changed = False
+                for k, w in enumerate(new):
+                    Wn = num(w)
+                    if Wn and Wn[0] > N:
+                        a, mm = A; dp = len(mm.group(3) or ""); step = 10 if dp == 0 and a >= 20 and a % 10 == 0 else 1
+                        cands = [a + step, a - step, a + 2 * step, a - 2 * step, a + 3 * step, a - 3 * step]
+                        h = int(hashlib.md5(q["id"].encode()).hexdigest()[:6], 16); cands = cands[h % 2:] + cands[:h % 2]
+                        for v in cands:
+                            o = mm.group(1) + (f"{v:.{dp}f}") + mm.group(4)
+                            if 0 < v <= N and o != q["a"] and o not in new: new[k] = o; changed = True; break
+                if changed:
+                    if len(ex["c"]) < 5: ex["c"].append((q["id"], last, q["a"], q["wrong"], new))
+                    q["wrong"] = new; log["c option bigger than the whole amount"] += 1
+    open(path, "w", encoding="utf-8").write(s[:i] + json.dumps(O, ensure_ascii=False) + s[e:])
+print(dict(log))
+for k, v in ex.items():
+    for x in v: print(k, *x)

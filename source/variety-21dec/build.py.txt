@@ -1,0 +1,124 @@
+# 21 Dec (owner): Papers 5-60 get more variety (review point B) and more pictures and tables (C). Papers 1-4 are not touched.
+# A question is swapped when its wording has already been used in CAP earlier papers, or when the paper has too few pictures.
+import json, re, sys, random, collections, hashlib
+sys.path.insert(0, "/home/claude/fix/v21")
+from core import check
+import fam_a, fam_b, fam_c
+CAP, TARGET, PICCAP = 6, 10, 8
+CAPPED = {"chart", "pie", "machine", "sqpat", "rectfig", "shapeq", "table:Here is part of a train timetable.", "table:The table shows the time in three cities"}   # kinds of picture that had become the usual one
+FAMS = collections.defaultdict(list)
+for d in (fam_a.FAMS_A, fam_b.FAMS_B, fam_c.FAMS_C):
+    for k, v in d.items(): FAMS[k] += v
+GROUP = {"pow": "3", "md": "3", "fact": "3", "prime": "3", "dec": "5", "order": "5", "cash": "5", "pv": "5", "place": "5", "units": "6", "unitc": "6", "pct": "7", "money": "7", "ratio": "8", "rates": "8",
+         "puz2": "9", "wp": "9", "seq": "10", "mach": "11", "eq": "11", "ang": "12", "shape": "12", "coord": "13", "round": "14", "chart": "15", "time": "16", "mean": "17", "rect": "19", "puz1": "20", "count": "20"}
+META = {"as": "Add and subtract", "md": "Multiply and divide", "fact": "Factors and multiples", "prime": "Prime numbers", "pow": "Powers", "dec": "Calculations with decimals", "order": "Ordering fractions and decimals", "cash": "Money",
+        "units": "Units and measures", "unitc": "Unit cost and best buys", "pct": "Percentages", "money": "Fraction and percentage word problems", "ratio": "Sharing in a ratio", "rates": "Recipes, maps and rates", "puz2": "Logic puzzles",
+        "seq": "Sequences and patterns", "mach": "Formula machines", "eq": "Equations", "ang": "Angles", "shape": "2D and 3D shapes", "coord": "Coordinates and reflections", "round": "Rounding", "chart": "Charts and graphs",
+        "time": "Time and timetables", "mean": "Averages", "rect": "Perimeter and area", "puz1": "Number puzzles", "count": "Counting and combinations"}
+NAMES = r"\b(Jo|Dev|Ravi|Isla|Omar|Rosa|Vik|Kai|Sam|Mei|Yusuf|Ava|Jay|Noah|Harry|Grace|Lena|Mia|Zara|Tom|Ella|Lily|Ben|Amy|Max|Leo|Eva|Ali|Nia|Finn|Maya|Luca|Ruby|Jack|Emma|Oscar|Anna|Theo|Lucy|Adam|Sara|Hana|Raj|Tia|Zoe|Ivy|Eli|Priya|Leah|Amir)\b"
+def shape(q):
+    if q.get("fam"): return "fam:" + q["fam"]
+    t = q["q"].split("\n"); s = (t[0] if len(t) > 1 else "") + " / " + t[-1]
+    s = re.sub(r"^[a-h]\) ", "", s); s = re.sub(r"/ [a-h]\) ", "/ ", s); s = re.sub(NAMES, "X", s); return re.sub(r"\d+(\.\d+)?", "#", s)[:110]
+def qnum(q): return re.sub(r"[a-z]", "", str(q.get("pq")))
+def hasfig(qs): return any(q.get("pic") or " | " in q["q"] for q in qs)
+def pickey(qs):
+    out = set()
+    for q in qs:
+        if q.get("pic"): out.add((str(q["pic"]).split(" ")[0], q.get("skill")))
+        if " | " in q["q"]: out.add(("table:" + q["q"].split("\n")[0][:44], q.get("skill")))
+    return {k for k in out if k[0] in CAPPED}
+def seed(*a): return int(hashlib.md5("|".join(map(str, a)).encode()).hexdigest()[:12], 16)
+
+P = "/home/claude/pkg/app/source/"; dec = json.JSONDecoder()
+sc = open(P + "questions-cem.js", encoding="utf-8").read(); ic = sc.index("window.CEM_Q = ") + 15; CQ, ec = dec.raw_decode(sc, ic)
+st = open(P + "papers-retake.js", encoding="utf-8").read(); it = st.index("window.CEM_TWIN = ") + 18; TW, et = dec.raw_decode(st, it)
+
+def make(fam, code, num, n, twin):
+    """one new question (all its parts) for paper `code`, question number `num`"""
+    for attempt in range(40):
+        r = random.Random(seed(code, num, fam.__name__, "twin" if twin else "paper", attempt)); v = random.Random(seed(code, num, fam.__name__, "story"))
+        try: qd = check(fam(r, v, n)); break
+        except AssertionError: continue
+    else: raise RuntimeError(("cannot make", fam.__name__, code, num))
+    parts = qd["parts"]; out = []; pn = int(code[2:]); topic = META[qd["skill"]]
+    for i, p in enumerate(parts):
+        letter = "abcdefgh"[i]; multi = len(parts) > 1
+        text = (qd["stem"] + "\n" if qd["stem"] else "") + (f"{letter}) " if multi else "") + p["q"]
+        o = {"id": f"{code}-{int(num):02d}{letter}" + ("-R" if twin else ""), "paper": code, "pq": f"{num}{letter}" if multi else str(num), "q": text, "a": p["a"], "s": p["s"], "hint": p["hint"],
+             "k": topic, "t": topic, "tab": topic, "bp": topic, "skill": qd["skill"], "m": 1, "wp": False, "yr": 6, "lv": "Hard", "fam": qd["fam"],
+             "src": f"Original CSSE-style practice paper {pn} (more variety and pictures, 21 Dec 2026), written for this app"}
+        if p.get("optOrder"): o["optOrder"] = p["optOrder"]; o["wrong"] = p["wrong"]
+        else: o["wrong"] = p["wrong"]
+        pic = p.get("pic") or (qd["pic"] if i == 0 else None)
+        if pic: o["pic"] = pic
+        out.append(o)
+    return out
+
+FIG = {}; KIND = {}
+for g, fs in FAMS.items():
+    for f in fs:
+        qd = f(random.Random(1), random.Random(1), 3); pics = [qd["pic"]] + [p.get("pic") for p in qd["parts"]]; pics = [p for p in pics if p]
+        FIG[f.__name__] = bool(pics or " | " in (qd["stem"] or "")); KIND[f.__name__] = (pics[0].split(" ")[0], qd["skill"]) if pics else None
+use = collections.Counter(); picuse = collections.Counter(); famuse = collections.Counter(); log = []; stats = []
+codes = sorted({q["paper"] for q in CQ if q.get("paper")}, key=lambda c: int(c[2:]))
+for code in codes:
+    if int(code[2:]) < 5: continue
+    idx = [i for i, q in enumerate(CQ) if q.get("paper") == code]; lo, hi = idx[0], idx[-1] + 1; assert idx == list(range(lo, hi))
+    paper = CQ[lo:hi]; twin = TW[code]; assert len(twin) == len(paper), code
+    groups = []          # [num, [positions]]
+    for pos, q in enumerate(paper):
+        if groups and groups[-1][0] == qnum(q): groups[-1][1].append(pos)
+        else: groups.append([qnum(q), [pos]])
+    swap = {}; usedfam = set()
+    def pick(g, needfig, avoid=()):
+        c = [f for f in FAMS[g] if f.__name__ not in usedfam and (FIG[f.__name__] or not needfig) and KIND[f.__name__] not in avoid and not (KIND[f.__name__] and KIND[f.__name__][0] in CAPPED and picuse[KIND[f.__name__]] >= PICCAP)]
+        if not c: return None
+        c.sort(key=lambda f: (famuse[f.__name__], seed(code, f.__name__) % 97)); return c[0]
+    # B: wording already used in CAP papers
+    for gi, (num, poss) in enumerate(groups):
+        qs = [paper[p] for p in poss]; g = GROUP.get(qs[0].get("skill"))
+        pk = pickey(qs); overpic = {k for k in pk if picuse[k] >= PICCAP}
+        if g and (any(use[shape(q)] >= CAP for q in qs) or overpic):
+            f = pick(g, bool(overpic), avoid=overpic)
+            if f: swap[gi] = f; usedfam.add(f.__name__); famuse[f.__name__] += 1
+    for gi, (num, poss) in enumerate(groups):
+        if gi not in swap:
+            for s_ in {shape(paper[p]) for p in poss}: use[s_] += 1
+            for k in pickey([paper[p] for p in poss]): picuse[k] += 1
+        elif KIND[swap[gi].__name__]: picuse[KIND[swap[gi].__name__]] += 1
+    # C: at least TARGET questions with a picture or a table
+    def figcount(): return sum(1 for gi, (num, poss) in enumerate(groups) if (gi in swap and FIG[swap[gi].__name__]) or (gi not in swap and hasfig([paper[p] for p in poss])))
+    cand = [gi for gi, (num, poss) in enumerate(groups) if gi not in swap and not hasfig([paper[p] for p in poss]) and GROUP.get(paper[poss[0]].get("skill"))]
+    while figcount() < TARGET and cand:
+        def best(gi):
+            f = pick(GROUP[paper[groups[gi][1][0]]["skill"]], True); return (famuse[f.__name__] if f else 999, -max(use[shape(paper[p])] for p in groups[gi][1]))
+        cand.sort(key=best); gi = cand.pop(0)
+        f = pick(GROUP[paper[groups[gi][1][0]]["skill"]], True)
+        if f:
+            swap[gi] = f; usedfam.add(f.__name__); famuse[f.__name__] += 1
+            for s_ in {shape(paper[p]) for p in groups[gi][1]}: use[s_] -= 1
+            if KIND[f.__name__]: picuse[KIND[f.__name__]] += 1
+    # build
+    newp, newt = [], []
+    for gi, (num, poss) in enumerate(groups):
+        if gi in swap:
+            n = max(2, min(3, len(poss))); a = make(swap[gi], code, num, n, False); b = make(swap[gi], code, num, len(a), True)
+            assert len(a) == len(b), (code, num); newp += a; newt += b; log.append((code, num, swap[gi].__name__, len(poss), len(a)))
+        else: newp += [paper[p] for p in poss]; newt += [twin[p] for p in poss]
+    marks = sum(q.get("m", 1) for q in newp)
+    # keep the paper between 50 and 56 marks: drop a third part of a new question if it has grown too long
+    while marks > 56:
+        for gi in sorted(swap, reverse=True):
+            num = groups[gi][0]; ids = [k for k, q in enumerate(newp) if q.get("fam") and qnum(q) == num]
+            if len(ids) == 3: k = ids[-1]; del newp[k]; del newt[k]; marks -= 1; break
+        else: break
+    CQ[lo:hi] = newp; TW[code] = newt
+    stats.append((code, len(newp), marks, len(swap), figcount(), sum(1 for q in newp if q.get("pic"))))
+for s_ in stats: print(*s_)
+print("questions swapped", len(log), "families used", len(famuse)); print(sorted(famuse.items(), key=lambda x: -x[1]))
+ids = [q.get("id") for q in CQ]; dup = [k for k, v in collections.Counter(ids).items() if v > 1]; assert not dup, dup[:5]
+if "--dry" not in sys.argv:
+    open(P + "questions-cem.js", "w", encoding="utf-8").write(sc[:ic] + json.dumps(CQ, ensure_ascii=False) + sc[ec:])
+    open(P + "papers-retake.js", "w", encoding="utf-8").write(st[:it] + json.dumps(TW, ensure_ascii=False) + st[et:])
+    print("written")

@@ -115,6 +115,9 @@ table.tt { border-collapse: collapse; font-size: 1rem; font-weight: 600; font-va
 table.tt th, table.tt td { border: 1.5px solid var(--line); padding: 6px 12px; text-align: center; white-space: nowrap; }
 table.tt thead th { background: var(--bg); color: var(--accent); font-weight: 800; }
 table.tt tbody th { text-align: left; font-weight: 700; }
+/* 21 Dec: tables with four or more columns fit a phone screen; row names may wrap */
+table.tt { max-width: 100%; } table.tt tbody th, table.tt thead th:first-child { white-space: normal; }
+table.tt.wide th, table.tt.wide td { padding: 5px 6px; font-size: .9rem; } table.tt.wide { min-width: 0; }
 table.tt tbody tr:nth-child(even) td, table.tt tbody tr:nth-child(even) th { background: color-mix(in srgb, var(--bg) 55%, transparent); }
 #options { margin-top: 6px; }
 .ttafter { display: block; margin-top: 10px; }
@@ -202,6 +205,10 @@ header.top { display: flex; align-items: center; justify-content: space-between;
 .typed-row { flex-wrap: nowrap; }
 .unit { font-size: 1.3rem; font-weight: 700; }
 #typedAnswer { flex: 1; min-width: 0; font: inherit; font-size: 1.2rem; font-weight: 700; padding: 12px 14px; border: 2px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); }
+.typed-row.twoin input[type=text] { width: 3.4em !important; max-width: 3.4em !important; flex: none !important; font: inherit; font-size: 1.2rem; font-weight: 700; text-align: center; padding: 10px 4px; border: 2px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); }
+.typed-row.twoin input[type=text]:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+.examrow { display: flex; align-items: center; gap: 10px; margin: 4px 0 14px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 12px; cursor: pointer; }
+.examrow input { width: 22px; height: 22px; flex: none; accent-color: var(--accent, currentColor); }
 #typedAnswer.nudge, input.nudge { border-color: var(--sun) !important; }
 #typedAnswer:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 #typedAnswer.right { border-color: var(--good); background: var(--good-bg); color: var(--good); }
@@ -563,6 +570,7 @@ header.top h1 { color: var(--accent); }
 .ptile { background: var(--surface); color: var(--ink); border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; gap: 2px; text-align: left; min-height: 60px; }
 .ptile.done { border-color: var(--accent); }
 .report { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 2px 0; }
+#qreport .report { justify-content: flex-end; margin: 10px 0 2px; font-size: .85rem; opacity: .8; } #qreport .rbox { flex-basis: 100%; }
 .report .qid { font: 600 .78rem/1.2 ui-monospace, Menlo, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; color: var(--muted); }
 .linkbtn { background: none; border: 0; padding: 4px 0; color: var(--muted); font-size: .82rem; text-decoration: underline; min-height: 32px; }
 .report .rbox { flex-basis: 100%; display: grid; gap: 6px; }
@@ -720,7 +728,6 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <div class="leave" id="leave" hidden><p>Leave this set? Your answers so far won't count.</p><div class="row"><button class="primary" id="leaveYes" type="button">Leave</button><button class="ghost" id="leaveNo" type="button">Keep going</button></div></div>
     <div class="qtopic" id="qtopic"></div>
     <div class="qhead"><span><span id="qcount"></span> · <strong id="qmarks"></strong></span><span id="qtime"></span></div>
-    <div id="qreport"></div>
     <div class="progress" id="qprog"><div id="bar" style="width:0%"></div></div>
     <div class="qline" id="qline" aria-hidden="true"></div>
     <p class="question" id="qtext"></p>
@@ -729,6 +736,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <p class="paper" id="qpaper" hidden></p>
     <div class="options" id="options"></div>
     <div id="feedback" class="feedback" hidden></div>
+    <div id="qreport"></div>   <!-- 21 Dec (owner): under the question, so the question comes first -->
     <div class="row quizfoot"><button class="ghost navbtn" id="prev" type="button" hidden aria-label="Previous question">‹ Previous</button><button class="primary" id="next" type="button" hidden>Next</button><button class="ghost" id="skip" type="button" hidden>Next question</button><button class="ghost" id="pause" type="button" hidden>Pause</button><button class="ghost" id="quit" type="button">Finish</button><span class="total">Total: <strong id="qscore"></strong></span></div>
   </section>
 
@@ -842,7 +850,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
       <li><b>Initial assessment.</b> Two short tests, A and B, show which topics your child knows and which need work.</li>
       <li><b>Today's practice.</b> A short mixed set each day, taken from the topics that need it most.</li>
       <li><b>Practise by topic.</b> Over 9000 questions in 8 topics and 34 smaller parts, from easy to challenge. Pick one, mix several, or do them all.</li>
-      <li><b>Practice papers.</b> 60 CSSE-style papers with 20 questions in the exam's topic order, each with a retake that has new numbers. Paper 1 is the easiest; each one after it is a little harder, and more answers are typed in, as in the real exam.</li>
+      <li><b>Practice papers.</b> 60 CSSE-style papers with 20 questions in the exam's topic order, each with a retake that has new numbers. Paper 1 is the easiest; each one after it is a little harder, and more answers are typed in, as in the real exam. With exam mode switched on, on the Practice papers page, every answer is written.</li>
       <li><b>Mistakes come back.</b> Questions your child got wrong come back in the next days' practice until they are right. After a paper, every question shows how to work it out.</li>
     </ol>
     <h2>Why parents choose it</h2>
@@ -867,7 +875,8 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <div class="topbar"><button class="back" id="backPast" type="button">← Home</button></div>
     <div id="pvPT">
     <h2>Practice papers</h2>
-    <p class="muted">Written for this app in the style of the CSSE maths paper: about 20 questions, 55 to 60 marks, 60 minutes, no calculator. Pencil and paper ready.</p>
+    <p class="muted">Written for this app in the style of the CSSE maths paper: about 20 questions, 50 to 54 marks, 60 minutes, no calculator. Pencil and paper ready.</p>
+    <label class="examrow"><input type="checkbox" id="examMode"><span><b>Exam mode.</b> Write every answer, as in the real test.</span></label>
     <div class="row" id="ptList"></div>
     </div>
     <div id="pvPast">
@@ -1287,17 +1296,109 @@ function mistakeOptions(q) {
   if (m) { const n = +m[1]; c = m[2] === "²" ? [n * 2, n * (n + 1), n * (n - 1), n + 2] : [n * 3, n * n, n * n * (n + 1)]; c = c.map(String); }
   const seen = new Set([norm(a)]); return c.map(String).filter(x => { const k = norm(x); if (seen.has(k) || !(val(x) > 0)) return false; seen.add(k); return true; });
 }
+/* 21 Dec (owner's option rules): an answer in words gets its options from the question itself, never from other questions:
+   Always, Sometimes, Never · Yes, No · the packs, people, words or corners named in the question · the days either side. */
+let NAME_POOL = null;
+function wordOptions(q) {
+  const a = String(q.a).trim(), text = String(q.q); if (/\d/.test(a) || /^PT[1-4]$/.test(String(q.paper || ""))) return null;
+  const rest = l => l.filter(x => x !== a), has = w => new RegExp("(^|[^A-Za-z])" + w + "([^A-Za-z]|$)").test(text);
+  if (/^(Always|Sometimes|Never)$/.test(a)) return rest(["Always", "Sometimes", "Never"]);
+  if (/^(Always|Sometimes|Never) true$/.test(a)) return rest(["Always true", "Sometimes true", "Never true"]);
+  if (/^(Yes|No)$/.test(a)) return rest(["Yes", "No"]);
+  if (/^(True|False)$/.test(a)) return rest(["True", "False"]);
+  { const m = a.match(/^(Pack|Shop|Box|Offer|Bag|Deal) [A-D]$/);
+    if (m) { const ls = [...new Set(text.match(new RegExp(m[1] + " [A-D](?![A-Za-z])", "g")) || [])]; if (ls.includes(a) && ls.length >= 2) return rest(ls).concat(ls.length === 2 ? [/value/i.test(text) ? "They are the same value" : "They cost the same"] : []); } }
+  for (const L of [["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]]) {
+    const i = L.indexOf(a); if (i >= 0) return [1, L.length - 1, 2].map(k => L[(i + k) % L.length]); }
+  { const m = text.match(/(?:[A-Z]{2,}\s{2,}){2,}[A-Z]{2,}/); if (m) { const ws = m[0].split(/\s{2,}/); if (ws.includes(a)) return rest(ws); } }
+  if (/^[A-Z]$/.test(a)) {
+    const pts = [...new Set((text.match(/(^|[^A-Za-z])[A-Z]\(/g) || []).map(s => s.slice(-2, -1)))];
+    if (pts.includes(a) && pts.length >= 3) return rest(pts).concat(pts.length === 3 && !pts.includes("D") && /corner/i.test(text) ? ["D"] : []);
+    const c = a.charCodeAt(0); return [-1, 1, 2, 3].map(k => c + k).filter(k => k >= 65 && k <= 90).slice(0, 3).map(k => String.fromCharCode(k));
+  }
+  if (/^[A-Z][a-z]+$/.test(a) && has(a)) {   /* a name: the other people or things named in the question */
+    if (!NAME_POOL) NAME_POOL = new Set(QUESTIONS.map(x => String(x.a)).filter(x => /^[A-Z][a-z]+$/.test(x)));
+    const out = new Set();
+    (text.match(/[A-Z][a-z]+(?:, [A-Z][a-z]+)* and [A-Z][a-z]+/g) || []).forEach(l => { const ws = l.split(/, | and /); if (ws.includes(a)) ws.forEach(w => out.add(w)); });
+    (text.match(/[A-Z][a-z]+/g) || []).forEach(w => { if (NAME_POOL.has(w) && !/^(The|What|Which|Who|How|Find|Write|Work|Here|There|Each|Both|Give|Yes|No|Always|Sometimes|Never|True|False)$/.test(w)) out.add(w); });
+    [...text.matchAll(/[a-z,] ([A-Z][a-z]+)(?= [a-z])/g)].forEach(m => { if (!/^(January|February|March|April|May|June|July|August|September|October|November|December|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Pack|Shop|Train|Class|Year|Paper)$/.test(m[1])) out.add(m[1]); });
+    out.delete(a); const l = [...out];
+    if (l.length) return shuffle(l).slice(0, 3).concat(l.length === 1 && /more|most|less|least|longer|shorter|faster|further|bigger|smaller|taller|older|younger|heavier|lighter/i.test(text) ? ["They are the same"] : []);
+  }
+  return null;
+}
 function wrongAnswersFor(q) {
   if (Array.isArray(q.wrong) && q.wrong.length >= 3) return q.wrong.slice(0, 3);   /* options written by hand always win */
+  { const wo = wordOptions(q); if (wo && wo.length) return wo; }
   { const mo = mistakeOptions(q).filter(realisticOption(q)); if (mo.length >= 3) return mo.slice(0, 3); }
   let res = wrongAnswersRaw(q).filter(w => norm(w) !== norm(q.a));   /* never 08 next to 8 */
   if (res.length < 3) for (let k = 0; k < 8 && res.length < 3; k++) numberDistractors(q.a, 6).forEach(w => { if (res.length < 3 && norm(w) !== norm(q.a) && !res.includes(w)) res.push(w); });
   const ctx = sensibleFor(q), zero = /^[£]?[1-9][\d.]*\D*$/.test(q.a) && !/[−-]/.test(q.q);   /* a count or amount above 0 never gets 0 as an option */
   const real = realisticOption(q);   /* 4 Dec (owner): no 50 for 5, 360 for 36, 51 for 15 unless the question is about place value */
-  const ok = w => (!ctx || ctx(w)) && !(zero && /^£?0(\.0+)?(\D*)$/.test(w)) && real(w);
+  const own = ownerRule(q);
+  const ok = w => (!ctx || ctx(w)) && !(zero && /^£?0(\.0+)?(\D*)$/.test(w)) && real(w) && (!own || own(w));
   res = res.filter(ok);
+  if (own && res.length < 3) nearOptions(q.a).forEach(w => { if (res.length < 3 && norm(w) !== norm(q.a) && ok(w) && !res.includes(w)) res.push(w); });
   for (let k = 0; k < 8 && res.length < 3; k++) numberDistractors(q.a, 6).forEach(w => { if (res.length < 3 && w !== q.a && ok(w) && !res.includes(w)) res.push(w); });
   return res.slice(0, 3);
+}
+/* 21 Dec (owner): the rules read from the options the owner corrected, for every question whose options the app makes itself
+   (not Papers 1 to 4, which the owner has checked):
+   1 the same kind and the same unit as the answer
+   2 close to the answer and the same size: no 2 or 120 next to 12, no 48 next to 148
+   3 as round as the answer: 160 goes with 150, 170 and 180, and £9.00 with £9.50 and £10.00
+   4 the same number of decimal places
+   5 no fraction that could not be an answer: 0 2/5, 4 11/9, 7/0, or 5/4 next to 3/4
+   6 a real angle
+   Place-value and unit questions keep their ten-times options, because those are the real mistakes there. */
+const OWN_PV = /(×|÷)\s*(10|100|1000)\b|place value|value of the (digit|\d)|tenths|hundredths|thousandths|[×÷] □|□ [×÷]|decimals?\b|\d\.\d+ [×÷] \d|\bin (mm|cm|m|km|g|kg|ml|litres?|pence|grams|millilitres)\b|how many (mm|cm|metres|grams|millilitres|pence)|\bdigits?\b|in figures/i;
+const ownNum = t => { const m = String(t).replace(/,/g, "").match(/^([−-]?)(£?)(\d+(?:\.(\d+))?)(\D*)$/); return m ? { v: +m[3] * (m[1] ? -1 : 1), neg: m[1], pre: m[2], suf: m[5].trim(), dp: (m[4] || "").length, raw: m } : null; };
+function ownerRule(q) {
+  if (/^PT[1-4]$/.test(String(q.paper || ""))) return null;
+  const a = String(q.a).trim(), A = ownNum(a), pv = OWN_PV.test(q.q), toks = t => String(t).match(/\d+/g) || [], at = toks(a);
+  const fm = a.match(/^(?:(\d+) )?(\d+)\/(\d+)$/), proper = fm && !fm[1] && +fm[2] < +fm[3];
+  return w => {
+    w = String(w);
+    if (/^(1[3-9]|2\d|0):\d\d\s*[ap]m/i.test(w)) return false;   /* no 14:50 pm */
+    const mx = w.match(/^(\d+) (\d+)\/(\d+)$/), fr = w.match(/(\d+)\/(\d+)/);
+    if (mx && (+mx[1] === 0 || +mx[2] >= +mx[3])) return false;
+    if (fr && (+fr[2] < 2 || +fr[1] === 0)) return false;
+    if (fm) {
+      const wt = toks(w), wf = w.match(/^(?:(\d+) )?(\d+)\/(\d+)$/);
+      if (wt.length === at.length && wt.some((x, i) => x !== at[i] && +at[i] < 20 && Math.abs(+x - +at[i]) === 10)) return false;   /* 2 1/2 → 2 11/2, 1/3 → 1/13 */
+      if (wf && fm[1] && wf[1] && Math.abs(+wf[1] - +fm[1]) > 2) return false;
+      if (wf && fm[1] && wf[1]) { const g = (p, r) => r ? g(r, p % r) : p; if (g(+fm[2], +fm[3]) === 1 && (g(+wf[2], +wf[3]) !== 1 || +wf[3] > Math.max(12, +fm[3] + 2) || wf[3].length !== fm[3].length)) return false; }
+      if (wf && proper && !wf[1] && +wf[2] >= +wf[3]) return false;
+      return true;
+    }
+    if (!A) return true;
+    const W = ownNum(w); if (!W) return /\d/.test(w);
+    if (W.pre !== A.pre || W.suf !== A.suf) return false;
+    if (A.suf === "°" && A.v >= 10 && W.v < 5) return false;
+    if (A.v > 0 && W.v === 0) return false;
+    if (A.v <= 0) return true;
+    const x = A.v, r = W.v / x, d = Math.abs(W.v - x), c = v => Math.round(v * 100), pounds = A.pre === "£" && A.dp === 2 && c(x) % 100 === 0;
+    if (pv && [0.001, 0.01, 0.1, 10, 100, 1000].some(k => Math.abs(W.v - x * k) < 1e-9)) return true;   /* the ten-times mistakes of a place-value question */
+    if ((A.dp === 0 || pounds) && W.dp === A.dp) {   /* as round as the answer */
+      if (pounds && c(W.v) % 100 !== 0 && !(x < 20 && c(W.v) % 50 === 0)) return false;
+      if (x >= 20 && x % 10 === 0 && c(W.v) % 500 !== 0) return false;
+      if (x >= 200 && x % 100 === 0 && c(W.v) % 1000 !== 0) return false;
+    }
+    if (A.pre === "£" && A.dp === 2 && !pounds && c(x) % 10 === 0 && c(W.v) % 5 !== 0) return false;
+    if (pv) return true;
+    if (W.v <= 0 || W.dp !== A.dp) return false;
+    if (x >= 100 ? (r <= 0.5 || r >= 2) : x >= 20 ? (d > 12 && (r <= 0.34 || r >= 3)) : (W.v > x + Math.max(6, x) || (x >= 8 && W.v < x / 2))) return false;
+    return true;
+  };
+}
+function nearOptions(ans) {   /* near values in the owner's style: one, two, three or ten steps either side, where a step is as round as the answer */
+  const A = ownNum(String(ans).trim()); if (!A || A.v <= 0) return [];
+  const x = A.v, c = Math.round(x * 100);
+  const round = x >= 200 && x % 100 === 0 ? 50 : x >= 20 && x % 10 === 0 ? 10 : 1;
+  const s = A.dp === 0 ? round : A.pre === "£" && A.dp === 2 ? (c % 100 === 0 ? (x < 20 ? 0.5 : round) : c % 10 === 0 ? 0.1 : 0.01) : Math.pow(10, -A.dp);
+  const out = [];
+  [1, -1, 2, -2, 3, -3, 10, -10, 5, -5].forEach(k => { const v = x + k * s; if (v > 0) out.push(A.neg + A.pre + v.toFixed(A.dp) + A.raw[5]); });
+  return shuffle(out.slice(0, 6)).concat(out.slice(6));
 }
 function realisticOption(q) {
   const pv = /(×|÷)\s*(10|100|1000)\b|place value|value of the (digit|\d)|tenths|hundredths|thousandths|[×÷] □|□ [×÷]|decimals?\b|\d\.\d+ [×÷] \d|\bin (mm|cm|m|km|g|kg|ml|litres?|pence|grams|millilitres)\b|how many (mm|cm|metres|grams|millilitres|pence)/i.test(q.q);
@@ -1369,6 +1470,11 @@ function typeChance(q) {
   let h = 2166136261; for (const c of String(q.id).replace(/-R$/, "")) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
   return (h >>> 0) / 4294967296 < share;
 }
+/* 21 Dec (owner): exam mode, switched on from the Practice papers page. Every paper answer that can be written is typed, as in the real test:
+   also angles, areas, percentages, litres, speeds, coordinates and "2 hours 15 minutes". Tick-type answers (Always, a name, a sign) keep their options. */
+const examMode = () => !!store.get("examMode");
+const EXAM_UNIT = /(°|%| (?:m²|cm²|mm²|litres?|km per hour|hours?))$/;
+const EXAM_MORE = /^([−-]?\d+(\.\d+)?(°|%| (m²|cm²|mm²|litres?|km per hour|hours?))|\([−-]?\d+, ?[−-]?\d+\)|\d+ hours? \d+ minutes?)$/;
 function norm(s) {
   s = String(s).trim().replace(/^(-?\d+),(\d{1,2})$/, "$1.$2");   /* 0,4 typed for 0.4 */
   s = s.toLowerCase().replace(/[−–]/g, "-").replace(/£|,|°c|°|²/g, "").replace(/\s*(km per hour|km\/h|kph)$/, "").replace(/\(\s*(-?\d+)\s*,\s*(-?\d+)\s*\)/, "($1, $2)");
@@ -1396,7 +1502,7 @@ function buildQuestion(q) {   /* every option once only (owner, 1 Dec) */
   const r = buildQuestionBase(q);
   if (r && r.options) r.options = r.options.map(o => o === q.a ? o : unitWord(o)).filter(o => o === q.a || norm(o) !== norm(q.a));   /* never 0.40 beside 0.4 */
   /* 13 Dec (owner): a mixed-number answer gets mixed-number options that look right: no 11 2/5 beside 1 2/5, no 0 2/5, 1 2/4, 4 11/9 or 1 0/5 */
-  const mx = r && r.options && !q.optOrder && String(q.a).match(/^(\d+) (\d+)\/(\d+)$/);
+  const mx = r && r.options && r.options.length && !q.optOrder && String(q.a).match(/^(\d+) (\d+)\/(\d+)$/);
   if (mx) {
     const [w, n, d] = [+mx[1], +mx[2], +mx[3]], g = (x, y) => y ? g(y, x % y) : x;
     const okMix = o => { const m = String(o).match(/^(\d+) (\d+)\/(\d+)$/); if (!m) return !/^\d+(\/\d+)?$/.test(String(o)) || o === q.a;
@@ -1408,12 +1514,18 @@ function buildQuestion(q) {   /* every option once only (owner, 1 Dec) */
   if (r && r.options && r.options.length > 1) {
     const seen = new Set(), out = [];
     r.options.forEach(o => { const k = String(o).replace(/\s+/g, " ").trim(); const n = norm(k); if (!seen.has(k) && !seen.has("n:" + n)) { seen.add(k); seen.add("n:" + n); out.push(o); } });
-    for (let k = 0; k < 8 && out.length < r.options.length; k++) numberDistractors(q.a, 6).forEach(w => { if (out.length < r.options.length && !seen.has("n:" + norm(w))) { seen.add("n:" + norm(w)); out.splice(Math.floor(Math.random() * (out.length + 1)), 0, w); } });
+    const own = ownerRule(q), more = () => own ? nearOptions(q.a).concat(numberDistractors(q.a, 6)).filter(own) : numberDistractors(q.a, 6);   /* 21 Dec: the top-up follows the owner's option rules too */
+    for (let k = 0; k < 8 && out.length < r.options.length; k++) more().forEach(w => { if (out.length < r.options.length && !seen.has("n:" + norm(w))) { seen.add("n:" + norm(w)); out.splice(Math.floor(Math.random() * (out.length + 1)), 0, w); } });
     r.options = out;
     if (!r.listed && !(q.optOrder && q.optOrder.length < 4)) {   /* four options whenever the child chooses (owner, 1 Dec); 13 Dec: < > = stays three */
-      for (let k = 0; k < 10 && r.options.length < 4; k++) numberDistractors(q.a, 6).forEach(w => { if (r.options.length < 4 && !r.options.some(o => norm(o) === norm(w))) r.options.splice(Math.floor(Math.random() * (r.options.length + 1)), 0, w); });
+      for (let k = 0; k < 10 && r.options.length < 4; k++) more().forEach(w => { if (r.options.length < 4 && !r.options.some(o => norm(o) === norm(w))) r.options.splice(Math.floor(Math.random() * (r.options.length + 1)), 0, w); });
       if (r.options.length > 4) { const right = r.options.find(o => o === q.a), rest = r.options.filter(o => o !== q.a).slice(0, 3); r.options = right ? shuffle([right, ...rest]) : r.options.slice(0, 4); }
     }
+  }
+  if (r && r.options && r.options.length) {   /* 21 Dec: never "0 1/2" or "3 0/4" as an option, even after the top-up */
+    const odd = o => o !== q.a && /^0 \d+\/\d+$|^\d+ 0\/\d+$/.test(String(o));
+    if (r.options.some(odd)) { r.options = r.options.filter(o => !odd(o));
+      if (mx) { const [w, n, d] = [+mx[1], +mx[2], +mx[3]]; [`${w + 1} ${n}/${d}`, `${w + 2} ${n}/${d}`, `${w} ${n}/${d + 1}`, `${w + 1} ${n}/${d + 1}`].forEach(c => { if (r.options.length < 4 && !r.options.some(o => norm(o) === norm(c)) && !/^(\d+) (\d+)\/\2$/.test(c)) r.options.push(c); }); } }
   }
   return r;
 }
@@ -1434,7 +1546,8 @@ function buildQuestionBase(q) {
     if (shown.length === items.length && [...shown].sort().join("|") === [...items].sort().join("|")) return { text: q.q.split("\n")[0], order: true, items: shown };
   }
   const listed = (() => { const t = String(q.q), m = t.match(/which (one )?of (these|the following)|which (shape|letter|word|card)s? /i); if (!m) return true; return /\d/.test(t.slice(m.index + m[0].length).replace(/^[^?]*\?/, "")) || /\|/.test(t) || !!q.pic; })();   /* "Which of these is prime?" with the numbers only in the options: always show the options (owner, 5 Dec) */
-  const typed = q.typed === true || (listed && TYPEABLE.test(q.a) && !(q.optOrder && q.optOrder.length >= 3) && typeChance(q));   /* a mix of typing and choosing, as before (owner, 1 Dec); the owner's options always show */
+  const exam = !!q.paper && typeof run !== "undefined" && !!run && !!run.mock && examMode() && !/\bwhich (item|pack|of (his|her|their) two)\b/i.test(String(q.q).split("\n").pop());
+  const typed = q.typed === true || (listed && (exam ? TYPEABLE.test(q.a) || EXAM_MORE.test(q.a) : TYPEABLE.test(q.a) && !(q.optOrder && q.optOrder.length >= 3) && typeChance(q)));   /* a mix of typing and choosing, as before (owner, 1 Dec); the owner's options always show */
   if (!typed && Array.isArray(q.optOrder) && q.optOrder.length >= 3) return { text: q.q, typed: false, options: q.optOrder.slice() };   /* the owner's options, in the owner's order */   /* papers: the child writes the answer, as in the real test (owner, 1 Dec) */
   const ord = o => o.replace(/^(\d+)(st|nd|rd|th)$/, (m, k) => k + (k % 100 >= 10 && k % 100 <= 20 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" })[k % 10] || "th"));   /* 42nd, not 42st */
   { /* coordinates: wrong options are the easy slips (x and y swapped), not random numbers */
@@ -1506,10 +1619,10 @@ function columnMethod(qt, ans = "") {
     for (let k = 0; k < n - dp - 1 && (res[k] === "0" || res[k] === " "); k++) res[k] = " ";
     const row = (cells, cls = "", lead = "") => `<div class="cmrow ${cls}"><b>${lead}</b>${cells.map((d, k) => `<span>${d === " " ? "" : d}</span>${dp && k === n - dp - 1 ? "<i>.</i>" : ""}`).join("")}</div>`;
     const html = `<div class="colmeth" aria-label="Column method">${op === "+" ? row(carry, "carry") : ""}${row(da)}${row(db, "", op)}<div class="cmline"></div>${row(res, "ans")}</div>`;
-    return { html, steps: [dp ? "Line up the decimal points. Fill the gaps with 0" : "Line up the digits: ones under ones, tens under tens", "Start from the right-hand column", ...steps] };
+    return { html, steps: [dp ? "Line up the decimal points. Fill the gaps with 0" : "Line up the digits: ones under ones, tens under tens", "Start from the right-hand column", ...steps, `So ${A} ${op} ${B} = ${(op === "+" ? (+A + +B) : (+A - +B)).toFixed(dp).replace(/^-/, "−")}`] };   /* 21 Dec: end with the answer */
   }
   m = line.match(/^(\d+) ÷ (\d+)$/);
-  if (m && +m[2] >= 2 && +m[2] <= 12 && +m[1] >= 10 * +m[2] && +m[1] < 100000) {   /* 10 Dec (owner): short division set out in full */
+  if (m && +m[2] >= 2 && +m[2] <= 12 && +m[2] !== 10 && +m[1] >= 10 * +m[2] && +m[1] < 100000) {   /* 21 Dec: ÷ 10 moves the digits, it is not short division */   /* 10 Dec (owner): short division set out in full */
     const A = m[1], B = +m[2], ds = A.split("").map(Number), q = [], carries = [], steps = [];
     let r = 0, started = false;
     ds.forEach((d, i) => { const cur = r * 10 + d, k = Math.floor(cur / B); r = cur - k * B;
@@ -1587,6 +1700,7 @@ function workHTML(q) {
   /* 9 Dec (owner): a written sum or difference of big numbers inside the working is also shown in columns */
   const colBlock = t => {
     if (cm) return "";
+    if (!q.paper && !["as", "md", "place"].includes(q.skill)) return "";   /* 21 Dec (owner): no column sums in the working of word problems such as % and area */
     const m = t.match(/(?:^|[^\d.£])(\d{3,}(?: [+−] \d{2,}){1,3}) = (\d{3,})(?![\d.])/); if (!m) return "";
     const parts = m[1].split(" "), nums = parts.filter((x, i) => i % 2 === 0), ops = parts.filter((x, i) => i % 2 === 1);
     if (new Set(ops).size > 1 || (ops[0] === "−" && nums.length > 2)) return "";
@@ -1874,7 +1988,7 @@ function drawPic(spec) {
       <path d="M78,112 Q130,152 182,112" fill="none" stroke="${col}" stroke-width="2.5" marker-end="url(#eqa)"/>
       <text x="130" y="164" text-anchor="middle" font-size="18" font-weight="700" fill="${col}">${sym}${k}</text></svg>`;
   }
-  if (["venn", "pie", "angline", "tri", "rectfig", "dicenet", "symgrid", "spinner", "shapeq", "sqpat", "tilepat", "lshape", "travel", "journeys", "machine", "bars", "pyramid", "flow", "trisides", "ruler", "border", "cubes", "net", "linegraph", "jug", "bottlejug"].includes(kind)) return picMore(kind, rest);
+  if (["venn", "pie", "angline", "tri", "rectfig", "dicenet", "symgrid", "spinner", "shapeq", "sqpat", "tilepat", "lshape", "travel", "journeys", "machine", "bars", "pyramid", "flow", "trisides", "ruler", "border", "cubes", "net", "linegraph", "jug", "bottlejug", "pictogram", "scale", "chart2", "gshape", "angpoint", "balance", "calendar"].includes(kind)) return picMore(kind, rest);
   if (kind === "helpfig") return helpFig(rest);
   if (kind === "pattern") return picPattern(rest[0]);
   if (kind === "cgrid") return picCgrid(rest);
@@ -2621,7 +2735,7 @@ const PAPER = {
 };
 function paperHint(q) {
   if (PAPER[q.t]) return PAPER[q.t];
-  if (/column|long division|short division/i.test(q.q)) return "Get a pencil and paper ready: work this one out in columns.";
+  if (/in columns|column (method|multiplication|addition|subtraction)|long division|short division/i.test(q.q)) return "Get a pencil and paper ready: work this one out in columns.";
   if ((q.m || 1) >= 3) return "Get a pencil and paper ready: this one has several steps.";
   return "";
 }
@@ -2737,7 +2851,7 @@ function splitTable(lines) {
 function tableHTML(rows) {
   const cells = r => r.split(" | ").map(c => fracHTML(c.trim()));
   const [h, ...b] = rows;
-  return `<div class="ttwrap"><table class="tt"><thead><tr>${cells(h).map(c => `<th scope="col">${c}</th>`).join("")}</tr></thead><tbody>${b.map(r => `<tr>${cells(r).map((c, i) => i ? `<td>${c}</td>` : `<th scope="row">${c}</th>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  return `<div class="ttwrap"><table class="tt${cells(h).length >= 4 ? " wide" : ""}"><thead><tr>${cells(h).map(c => `<th scope="col">${c}</th>`).join("")}</tr></thead><tbody>${b.map(r => `<tr>${cells(r).map((c, i) => i ? `<td>${c}</td>` : `<th scope="row">${c}</th>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 function renderQ() {
   $("endCheck").hidden = true;
@@ -2865,10 +2979,29 @@ function renderQ0() {
   if (built.typed) {
     box.className = "typed";
     const pre = q.a.startsWith("£") ? "£" : "";
-    const sm = q.a.match(/(p|°C| ?(?:m|km|cm|mm|g|kg|ml|l)| minutes?| seconds| days| years| sheets| minibuses)$/);
+    const two = q.a.match(/^\(([−-]?\d+), ?([−-]?\d+)\)$/) ? "xy" : /^\d+ hours? \d+ minutes?$/.test(q.a) ? "hm" : "";
+    if (two) {   /* exam mode: coordinates as ( x , y ) and a length of time as hours and minutes */
+      const g = paperNav() && run.given && run.given[q.id], om = g && String(g.a).match(two === "xy" ? /^\(([−-]?\d*), ?([−-]?\d*)\)$/ : /^(\d*) hours? (\d*) minutes?$/), old = om ? [om[1], om[2]] : ["", ""];
+      const inp = (id, lab, v) => `<input id="${id}" type="text" autocomplete="off" inputmode="${two === "xy" ? "text" : "numeric"}" aria-label="${lab}" value="${stEsc(v)}">`, u = t => `<span class="unit">${t}</span>`;
+      box.innerHTML = `<label class="muted">Type your answer</label><div class="row typed-row twoin">${two === "xy" ? u("(") + inp("tA", "First number", old[0]) + u(",") + inp("tB", "Second number", old[1]) + u(")") : inp("tA", "Hours", old[0]) + u("hours") + inp("tB", "Minutes", old[1]) + u("minutes")}<input id="typedAnswer" type="hidden"><button class="primary" id="checkTyped" type="button">Submit</button></div>`;
+      const ins = [$("tA"), $("tB")];
+      const go = () => {
+        const a = ins[0].value.trim().replace(/-/g, "−"), b = ins[1].value.trim().replace(/-/g, "−");
+        if (!a || !b) { (a ? ins[1] : ins[0]).focus(); return; }
+        answer(null, two === "xy" ? `(${a}, ${b})` : `${+a} hour${+a === 1 ? "" : "s"} ${+b} minute${+b === 1 ? "" : "s"}`);
+      };
+      ins.forEach((el, i) => {
+        el.addEventListener("input", () => { el.value = el.value.replace(two === "xy" ? /[^0-9\-−]/g : /[^0-9]/g, ""); });
+        el.onkeydown = e => { if (e.key !== "Enter") return; e.preventDefault(); if (e.repeat) return; if (i === 0 && !ins[1].value) ins[1].focus(); else go(); };
+      });
+      $("checkTyped").onclick = go;
+      ins[0].focus({ preventScroll: true });
+      return;
+    }
+    const sm = q.a.match(EXAM_UNIT) || q.a.match(/(p|°C| ?(?:m|km|cm|mm|g|kg|ml|l)| minutes?| seconds| days| years| sheets| minibuses)$/);
     const suf = sm && !/^\d+:\d{2}/.test(q.a) ? sm[1].trim() : "";
     const core = q.a.replace(/^£/, "").replace(sm && suf ? sm[1] : "", "");
-    const mode = /[a-z:\/ ]/i.test(core) ? "text" : "decimal";
+    const mode = /[a-z:\/ −-]/i.test(core) ? "text" : "decimal";   /* a negative answer needs a keyboard with a minus sign */
     const fm = core.trim().match(/^(?:(\d+) )?(\d+)\/(\d+)$/);
     if (fm) {
       box.innerHTML = `<label class="muted">Type your answer: top number, then bottom number</label><div class="row typed-row fracin">${fm[1] ? '<input id="fW" type="text" inputmode="numeric" aria-label="Whole number" class="fw">' : ""}<span class="fracbox"><input id="fN" type="text" inputmode="numeric" aria-label="Top number"><span class="fline"></span><input id="fD" type="text" inputmode="numeric" aria-label="Bottom number"></span><input id="typedAnswer" type="hidden"><button class="primary" id="checkTyped" type="button">Submit</button></div>`;
@@ -2926,9 +3059,18 @@ function answer(btn, choice) {
   const typed = btn === null || btn === undefined, ordered = btn === "order";
   /* 0.4 = 0.40 = 0,4 (owner, 8 Dec): a plain decimal is compared as a number, never read as a time */
   const decEq = (x, y) => /^-?\d+(\.\d+)?$/.test(String(y).trim()) && /^\s*-?(\d+([.,]\d+)?|[.,]\d+)\s*$/.test(String(x)) && parseFloat(String(x).replace(",", ".")) === parseFloat(y);
-  let ok = typed ? norm(choice) === norm(q.a) || decEq(choice, q.a) : choice === q.a || norm(choice) === norm(q.a);
+  /* 21 Dec: 5.85 typed for "5.85 kg" was read as a time and marked wrong; an answer with a unit is compared as a number too */
+  const UNIT = / ?(p|m|km|cm|mm|g|kg|ml|l|litres?|minutes?|seconds|days|years)$/i, bare = v => String(v).trim().replace(/^£/, "").replace(UNIT, "");
+  const unitEq = (x, y) => UNIT.test(String(y)) && !/:/.test(String(y)) && decEq(bare(x), bare(y));
+  let ok = typed ? norm(choice) === norm(q.a) || decEq(choice, q.a) || unitEq(choice, q.a) : choice === q.a || norm(choice) === norm(q.a);
   if (typed && q.parts) { const v = String(choice).split(" · "); ok = q.parts.every((p, k) => norm(v[k] || "") === norm(p.a) || decEq(v[k] || "", p.a)); }   /* every part must be right */
   if (!ok && typed && timeOk(choice, q.a)) ok = true;   /* 8:57 pm = 20:57 = 8:57 */
+  if (!ok && typed && !/:/.test(String(q.a))) {   /* 21 Dec: 5.85 typed for "5.85 kg" was read as a time and marked wrong; a number with a unit is compared as a number */
+    const un = s => String(s).trim().toLowerCase().replace(/[−–]/g, "-").replace(/^£/, "").replace(/^(-?\d*),(\d{1,3})$/, "$1.$2").replace(/\s*(p|m|km|cm|mm|g|kg|ml|l|litres?|°c|°|%|cm²|m²|mm²|km per hour|minutes?|seconds?|days?|years?)$/, "").trim();
+    const A = un(q.a), C = un(choice); if (/^-?\d+(\.\d+)?$/.test(A) && /^-?(\d+(\.\d+)?|\.\d+)$/.test(C) && parseFloat(A) === parseFloat(C)) ok = true;
+  }
+  if (!ok && typed && EXAM_UNIT.test(String(q.a))) { const A = String(q.a).replace(EXAM_UNIT, "").replace(/−/g, "-"), C = String(choice).trim().replace(/−/g, "-").replace(",", "."); if (/^-?\d+(\.\d+)?$/.test(A) && /^-?(\d+(\.\d+)?|\.\d+)$/.test(C) && parseFloat(A) === parseFloat(C)) ok = true; }
+  { const mins = v => { const m = String(v).match(/^(\d+) hours? (\d+) minutes?$/); return m ? +m[1] * 60 + +m[2] : null; }; if (typed && mins(q.a) !== null) ok = mins(choice) === mins(q.a); }
   if (!ok && typed && /^(Adding|Subtracting), same denominator$/.test(q.t) && !/simplest|mixed|improper/i.test(q.q)) {
     const x = String(choice).trim().match(/^(\d+)\/(\d+)$/), y = q.a.match(/^(\d+)\/(\d+)$/);
     if (x && y && +x[2] > 0 && +x[1] * +y[2] === +y[1] * +x[2]) ok = true;
@@ -2988,8 +3130,8 @@ function answer(btn, choice) {
     fb.className = "feedback bad";
     fb.innerHTML = `<strong></strong><div class="sol"></div>`;
     fb.querySelector("strong").innerHTML = fracHTML("Not quite. " + (q.parts ? "The answers are " + q.parts.map((p, k) => "abcdef"[k] + ") " + p.a).join(", ") : "The answer is " + q.a.split(" · ").join(/order/i.test(q.q) ? ", " : " and ")) + ".");
-    fb.querySelector(".sol").innerHTML = workDetails(q, false);
-    const hc = helpFor(q);   /* after two wrong answers: how to do it, without the whole help card */
+    fb.querySelector(".sol").innerHTML = workDetails(q, true);   /* 21 Dec: the working for this question, open; no general help card under it */
+    const hc = !q.s && helpFor(q);
     if (hc) fb.insertAdjacentHTML("beforeend", `<div class="helpbox">${helpSteps(hc, q)}</div>`);
   }
   if (levelMsg) fb.insertAdjacentHTML("beforeend", `<span class="levelmsg">${levelMsg}</span>`);
@@ -3212,7 +3354,7 @@ function logHistory() {
   (run.log || []).forEach(l => { const k = l.tab + " · " + l.t; types[k] = types[k] || [0, 0]; types[k][1]++; if (l.ok) types[k][0]++; });
   const h = getHistory();
   if (run.assignedAt) { store.set("assignedDone", run.assignedAt); if (DB) DB.doc("assigned/current").update({ doneAt: Date.now(), marks: run.marks, total: run.totalMarks }).catch(() => {}); }
-  h.push({ retake: run.retake || undefined, again: run.again || undefined, at: Date.now(), topic: run.assignedAt ? "Set test" : run.paperName ? run.paperName + (run.retake ? " · retake" : "") : run.mock ? "Mock test" : run.label || topic, level: run.mock ? "All" : level, mock: !!run.mock, marks: run.marks, total: run.totalMarks, right: run.score, answered: run.answered, secs: Math.round(run.times.reduce((a, b) => a + b, 0)), types });
+  h.push({ exam: (run.paperName && run.items.some(x => x.q.paper) && examMode()) || undefined, retake: run.retake || undefined, again: run.again || undefined, at: Date.now(), topic: run.assignedAt ? "Set test" : run.paperName ? run.paperName + (run.retake ? " · retake" : "") : run.mock ? "Mock test" : run.label || topic, level: run.mock ? "All" : level, mock: !!run.mock, marks: run.marks, total: run.totalMarks, right: run.score, answered: run.answered, secs: Math.round(run.times.reduce((a, b) => a + b, 0)), types });
   store.set("history", h.slice(-300));
   saveProgress(); renderStreak();
 }
@@ -3489,7 +3631,7 @@ function renderPast() {
   const h = getHistory().filter(x => x.paper).reverse(), box = $("ppList");
   if (!h.length) { box.innerHTML = '<p class="muted">No scores yet.</p>'; return; }
   const d = t => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-  box.innerHTML = `<table class="ptable"><tr><th>Date</th><th>Paper</th><th class="n">Score</th><th class="n">%</th><th class="n">Time</th></tr>${h.map(x => `<tr><td>${d(x.at)}</td><td>${escH(x.topic)}</td><td class="n">${x.marks}/${x.total}</td><td class="n">${Math.round(x.marks / x.total * 100)}%</td><td class="n">${x.secs ? Math.round(x.secs / 60) + " min" : ""}</td></tr>`).join("")}</table>`;
+  box.innerHTML = `<table class="ptable"><tr><th>Date</th><th>Paper</th><th class="n">Score</th><th class="n">%</th><th class="n">Time</th></tr>${h.map(x => `<tr><td>${d(x.at)}</td><td>${escH(x.topic)}${x.exam ? " · exam mode" : ""}</td><td class="n">${x.marks}/${x.total}</td><td class="n">${Math.round(x.marks / x.total * 100)}%</td><td class="n">${x.secs ? Math.round(x.secs / 60) + " min" : ""}</td></tr>`).join("")}</table>`;
 }
 const PRACTICE_TESTS = Array.from({ length: 60 }, (_, i) => ["PT" + (i + 1), "Practice test " + (i + 1)]);
 /* two papers are open from the start; one more opens after 55% or more on the first try of a paper
@@ -3574,7 +3716,8 @@ function renderPracticeTests() {
   const more = box.querySelectorAll(".ptile[hidden]").length;
   if (more) { const m = document.createElement("button"); m.type = "button"; m.className = "ghost ptmore"; m.textContent = `Load more papers (${more} more)`; m.onclick = () => { window.__ptShow += 5; renderPracticeTests(); }; box.appendChild(m); }
 }
-function openPapers(mode) { $("pvPT").hidden = mode !== "pt"; $("pvPast").hidden = mode !== "past"; renderPast(); renderPracticeTests(); showPanel("pastView"); }
+$("examMode").onchange = e => store.set("examMode", !!e.target.checked);
+function openPapers(mode) { $("examMode").checked = examMode(); $("pvPT").hidden = mode !== "pt"; $("pvPast").hidden = mode !== "past"; renderPast(); renderPracticeTests(); showPanel("pastView"); }
 $("pastBtn").onclick = () => openPapers("past");
 $("pPastBtn").onclick = () => openPapers("past");   /* past papers live on the Parents page (owner, 6 Dec) */
 $("ptBtn").onclick = () => openPapers("pt");
@@ -3720,6 +3863,12 @@ function hintForBase(q) {
   }
   { const tt = flat.match(/(?<![\d./])(\d+) ([×÷]) (\d+)(?![\d./])|(?:___|□) ([×÷]) (\d+)|How many (\d+)s are there/);
     if (tt && (q.t === "Times table facts" || q.t === "Dividing by 6, 7, 9, 11, 12" || q.skill === "tt")) { const n = tt[6] || tt[5] || (tt[2] === "÷" ? tt[3] : Math.min(+tt[1], +tt[3])); if (+n <= 12) return say("", `Use your ${n} times table.`); } }
+  /* 21 Dec: hints that fit these kinds */
+  if (/ribbon is tied round the box/i.test(flat)) return say("", "The ribbon goes round two different faces of the box. Add the four sides of each face, then add the bow.");
+  if (/How many cubes with edges of/i.test(flat)) return say("", "How many small cubes fit along each edge of the box? Multiply the three numbers.");
+  if (/mirror line/i.test(flat) && /squares/i.test(flat)) return say("", "Imagine folding along the mirror line. Each shaded square needs a partner the same distance away on the other side.");
+  if (/Write in figures the sum of/i.test(flat)) return say("", "Write each number in figures first, then add them.");
+  if (/Write this number in figures/i.test(flat)) return say("", "Write the thousands first, then the hundreds, tens and ones. Use 0 for any place that is missing.");
   if (q.skill && PART_HINT[q.skill]) return say("", PART_HINT[q.skill]);
   if (/Choose the sign/i.test(flat)) return say("", "< means smaller than and > means bigger than. The open side faces the bigger number.");
   if (TOPIC_HINT[q.t]) return say("", TOPIC_HINT[q.t]);   /* topic hint when there is no hint made for this question */
@@ -4702,14 +4851,11 @@ function welcome(step, o = {}) {
   if (step === "intro") {
     box.innerHTML = `<div class="wc"><h1>Mind the Gap 11+</h1><p class="lead">Maths practice for the CSSE 11+ test in Essex.</p>
       <ul class="wcsteps sell">
-        <li><b>It starts with a check.</b> Two short tests show what your child knows and what to work on.</li>
-        <li><b>Practice by topic.</b> Over 5000 questions in 8 topics. Every question shows how to work it out.</li>
-        <li><b>60+ practice papers.</b> They follow the CSSE topics and question order and get harder. Two are open from the start, and each paper passed opens one more.</li>
-        <li><b>Mistakes get fixed.</b> After a paper, your child gets new questions like the ones they got wrong.</li>
-        <li><b>Calm and clear.</b> No adverts and no prizes. Works on phones, tablets and computers.</li>
-        <li><b>For the whole family.</b> A profile for each child, and a parents' area with progress and printing.</li>
+        <li><b>Practice by topic.</b> Every question shows how to work it out.</li>
+        <li><b>60 CSSE-style papers.</b> In the exam order, with new questions for any mistakes.</li>
+        <li><b>Calm and clear.</b> No adverts and no prizes.</li>
       </ul>
-      <p class="muted">10 to 20 minutes a day is enough. First, add your child: it takes a minute.</p><button class="primary big" type="button" id="wcAdd">Add your child</button></div>`;
+      <button class="primary big" type="button" id="wcAdd">Add your child</button><p class="muted" style="margin-top:10px">10 to 20 minutes a day is enough.</p></div>`;
     $("wcAdd").onclick = () => welcome("form", { mode: "first" });
     return;
   }
