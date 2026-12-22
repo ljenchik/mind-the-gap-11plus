@@ -1,4 +1,4 @@
-# Mind the Gap 11+
+# Maths 11+
 
 Maths practice for the Essex (CSSE) 11+ exam, for Year 5 children and their parents.
 Not connected with or endorsed by CSSE.

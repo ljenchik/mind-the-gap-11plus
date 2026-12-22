@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Terms and refunds · Mind the Gap 11+</title><meta name="theme-color" content="#0f7c8c"><link rel="stylesheet" href="style.css"></head>
+<title>Terms and refunds · Maths 11+</title><meta name="theme-color" content="#0f7c8c"><link rel="stylesheet" href="style.css"></head>
 <body>
-<header><div class="wrap"><a class="brand" href="/">Mind the Gap 11+</a><a class="btn" href="app/">Open the app</a></div></header>
+<header><div class="wrap"><a class="brand" href="/">Maths 11+</a><a class="btn" href="app/">Open the app</a></div></header>
 <main class="wrap"><article class="doc">
 <h1>Terms and refunds</h1>
-<p><b>Last updated:</b> 22 December 2026. Mind the Gap 11+ is run by Olena Pelagenko, [address]. Contact: <a href="mailto:pelagenkolena@gmail.com">pelagenkolena@gmail.com</a></p>
-<p>Mind the Gap 11+ is maths practice for the CSSE 11+ test. It is independent and not connected with CSSE.</p>
+<p><b>Last updated:</b> 22 December 2026. Maths 11+ is run by Olena Pelagenko, 18 Garbutt Road, Upminster, RM14 2XA. Contact: <a href="mailto:pelagenkolena@gmail.com">pelagenkolena@gmail.com</a></p>
+<p>Maths 11+ is practice for the maths paper of the CSSE 11+ test. It is independent and not connected with CSSE.</p>
 
 <h2>Plans</h2>
 <ul>
@@ -40,7 +40,7 @@
 <h2>Note</h2>
 <p>The app helps your child practise and shows where the gaps are. The papers are CSSE-style papers written for this app. We cannot promise a mark in the real test or a place at a school.</p>
 <p>If you find a mistake, use "Report a problem" in the app and we will correct it. The app may be down for a short time for updates.</p>
-<p>The questions and papers belong to Mind the Gap 11+. Please do not copy them or share your account outside your family.</p>
+<p>The questions and papers belong to Maths 11+. Please do not copy them or share your account outside your family.</p>
 
 <h2>Changes</h2>
 <p>If the price or these terms change, we email parents on the monthly plan 30 days before. A one year plan already paid for stays the same.</p>

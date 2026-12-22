@@ -5,18 +5,18 @@ The site works without any of this: progress is kept on each device. Do these st
 ## 1. Database (Supabase, free plan)
 1. Create a project at supabase.com. Choose the London (eu-west-2) region.
 2. SQL Editor → New query → paste all of `supabase/schema.sql` → Run.
-3. Authentication → URL Configuration: Site URL `https://mind-the-gap-11plus.netlify.app/app/`, and add the same address under Redirect URLs.
+3. Authentication → URL Configuration: Site URL `https://maths11plus.co.uk/app/`, and add the same address under Redirect URLs.
 4. Authentication → Providers → Email: keep it on (sign-in links, no passwords).
 5. Project settings → API: copy the **Project URL** and the **anon public** key.
 
 ## 2. Payments (Stripe)
 1. Create two products: "Monthly" £6 recurring monthly, and "One year" £39 one-off (the app gives 12 months from the day it is paid).
-2. Make a Payment Link for each. In each link's settings, after payment redirect to `https://mind-the-gap-11plus.netlify.app/app/`.
-3. Developers → Webhooks → Add endpoint `https://mind-the-gap-11plus.netlify.app/.netlify/functions/stripe-webhook`, events: `checkout.session.completed`, `invoice.paid`, `customer.subscription.deleted`. Copy the signing secret (`whsec_…`).
+2. Make a Payment Link for each. In each link's settings, after payment redirect to `https://maths11plus.co.uk/app/`.
+3. Developers → Webhooks → Add endpoint `https://maths11plus.co.uk/.netlify/functions/stripe-webhook`, events: `checkout.session.completed`, `invoice.paid`, `customer.subscription.deleted`. Copy the signing secret (`whsec_…`).
 
 4. **Manage or cancel my plan.** Stripe → Settings → Billing → Customer portal: switch on "Cancel subscriptions" and "Update payment methods", then copy the portal link (it starts `https://billing.stripe.com/p/login/`). Put it in `app/config.js` as `portal: "…"`. Paying parents then see "Manage or cancel my plan" in Parents → Plan and access.
 5. Stripe → Settings → Customer emails: switch on emails for successful payments, refunds and cancelled subscriptions, so parents get a confirmation each time.
-6. In each Payment Link, switch on "Require customers to accept your terms of service" and give `https://mind-the-gap-11plus.netlify.app/terms.html` as the terms address (Stripe → Settings → Public details).
+6. In each Payment Link, switch on "Require customers to accept your terms of service" and give `https://maths11plus.co.uk/terms.html` as the terms address (Stripe → Settings → Public details).
 
 ## 3. Netlify
 Site configuration → Environment variables:

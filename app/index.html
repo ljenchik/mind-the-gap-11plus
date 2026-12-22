@@ -11,7 +11,7 @@ if (/[?&]check=/.test(location.search)) { window.__CHECK = true; try { Storage.p
 <meta name="theme-color" content="#0f7c8c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Mind the Gap 11+</title>
+<title>Maths 11+</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -678,7 +678,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
 <body>
 <main>
   <header class="top">
-    <h1>Mind the Gap 11+</h1>
+    <h1>Maths 11+</h1>
     <div class="topright">
       <select class="year" id="yearSel" aria-label="School year" hidden><option value="5">Year 5</option></select>
       <button class="mebtn ghost small" id="meBtn" type="button"></button>
@@ -843,7 +843,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
 
   <section id="welcomeView" class="panel" hidden><div id="wcBox"></div></section>
   <section id="aboutView" class="panel about" hidden>
-    <h1 style="margin:0">About Mind the Gap 11+</h1>
+    <h1 style="margin:0">About Maths 11+</h1>
     <p>Maths practice for children getting ready for the CSSE 11+ test in Essex. A little practice most days works better than a lot at once: 10 to 20 minutes is enough.</p>
     <h2>How it works</h2>
     <ol>
@@ -869,7 +869,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <h2>Children</h2>
     <p>Each child has their own name, picture, colours and progress. Tap the name at the top to switch child or change the picture. Add children in Parents → Children.</p>
     <div class="row"><button class="ghost" type="button" id="aboutPlans">See the plans</button><a class="ghost linkbtn" href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a></div>
-    <p class="muted small">Mind the Gap 11+ is independent and not connected with CSSE.</p>
+    <p class="muted small">Maths 11+ is independent and not connected with CSSE.</p>
   </section>
   <section id="pastView" class="panel" hidden>
     <div class="topbar"><button class="back" id="backPast" type="button">← Home</button></div>
@@ -3469,13 +3469,13 @@ function renderKidProgress(id) {
   asChild(id, () => {
     renderProfile(box, { id });
     box.firstElementChild.insertAdjacentHTML("beforeend", `<details class="weekly"><summary><b>This week</b> (a short note you can share)</summary><pre class="wnote">${stEsc(weeklyNote(k))}</pre>
-      <div class="row"><button class="ghost" type="button" id="kShare">Share or copy</button><a class="ghost linkbtn" href="mailto:?subject=${encodeURIComponent("This week in Mind the Gap 11+")}&body=${encodeURIComponent(weeklyNote(k))}">Email it</a></div></details>
+      <div class="row"><button class="ghost" type="button" id="kShare">Share or copy</button><a class="ghost linkbtn" href="mailto:?subject=${encodeURIComponent("This week in Maths 11+")}&body=${encodeURIComponent(weeklyNote(k))}">Email it</a></div></details>
       <details><summary><b>Practice log</b></summary><div id="pLog"></div></details>`);
     renderProgress(box.querySelector("#pLog"));
   });
   const sh = box.querySelector("#kShare"), text = asChild(id, () => weeklyNote(k));
   sh.onclick = async () => {
-    try { if (navigator.share) { await navigator.share({ title: "This week in Mind the Gap 11+", text }); return; } } catch (e) { return; }
+    try { if (navigator.share) { await navigator.share({ title: "This week in Maths 11+", text }); return; } } catch (e) { return; }
     try { await navigator.clipboard.writeText(text); sh.textContent = "Copied"; } catch (e) { sh.textContent = "Select the note and copy it"; }
   };
 }
@@ -4645,7 +4645,7 @@ function weeklyNote(k) {
     const right = week.filter(h => !h.mock).reduce((a, h) => a + (h.right || 0), 0), tried = week.filter(h => !h.mock).reduce((a, h) => a + (h.answered || 0), 0);
     const days = new Set(week.map(h => dayKey(h.at))).size, papers = week.filter(h => h.paper && !h.retake && h.total);
     const weak = getHistory().length || stAttempts().length ? weakSkills(3).map(c => c.name) : [], nm = k.name || "Your child";
-    const lines = [`${nm}: this week in Mind the Gap 11+`,
+    const lines = [`${nm}: this week in Maths 11+`,
       `${days} day${days === 1 ? "" : "s"} of practice, about ${mins} minutes, ${qs} questions answered${tried ? `, ${Math.round(right / tried * 100)}% right in topic practice` : ""}.`,
       papers.length ? "Practice papers (first try): " + papers.map(h => `${h.topic.replace("Practice test", "Paper")} ${h.marks}/${h.total} (${Math.round(h.marks / h.total * 100)}%)`).join("; ") + "." : "No practice paper this week.",
       weak.length ? "Practise next: " + weak.join(", ") + "." : "",
@@ -4849,7 +4849,7 @@ function welcome(step, o = {}) {
   const box = $("wcBox"), kids = namedKids();
   show("welcomeView", true);
   if (step === "intro") {
-    box.innerHTML = `<div class="wc"><h1>Mind the Gap 11+</h1><p class="lead">Maths practice for the CSSE 11+ test in Essex.</p>
+    box.innerHTML = `<div class="wc"><h1>Maths 11+</h1><p class="lead">Maths practice for the CSSE 11+ test in Essex.</p>
       <ul class="wcsteps sell">
         <li><b>Practice by topic.</b> Every question shows how to work it out.</li>
         <li><b>60 CSSE-style papers.</b> In the exam order, with new questions for any mistakes.</li>
@@ -4977,7 +4977,7 @@ function renderPlan() {
     ${PAYWALL && !cloudAccess() && !a ? `<p class="muted small">Free: the starting check, Papers 1 and ${FREE.papers}, and ${FREE.sessionsPerDay} topic sessions a day.</p>
       ${card("monthly", "Monthly", "£6 a month", "Everything, for all your children. Cancel any time.")}
       ${card("oneoff", "One year", "£39", "Everything for 12 months, for all your children. One payment.")}
-      <p class="muted small"><b>Before you pay.</b> Monthly: £6 is taken each month until you cancel, and we remind you by email every six months. One year: £39 is taken once and does not renew. You can cancel on this page at any time. Ask within 14 days of your first payment and you get a full refund. Payment is taken by Stripe. Mind the Gap 11+ is independent and not connected with CSSE. <a href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></p>` : ""}
+      <p class="muted small"><b>Before you pay.</b> Monthly: £6 is taken each month until you cancel, and we remind you by email every six months. One year: £39 is taken once and does not renew. You can cancel on this page at any time. Ask within 14 days of your first payment and you get a full refund. Payment is taken by Stripe. Maths 11+ is independent and not connected with CSSE. <a href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></p>` : ""}
     ${cloudAccess() && PORTAL ? `<p><a class="ghost" style="display:inline-block;text-decoration:none;padding:10px 16px;border-radius:12px" href="${PORTAL + (Cloud.email ? (PORTAL.includes("?") ? "&" : "?") + "prefilled_email=" + encodeURIComponent(Cloud.email) : "")}" target="_blank" rel="noopener">Manage or cancel my plan</a></p>` : ""}
     <p class="muted" id="planMsg"></p>
     <details><summary>Have an access code?</summary><div class="row" style="margin-top:8px"><input id="codeIn" type="text" autocomplete="off" autocapitalize="characters" placeholder="Access code" ${inp}><button class="ghost" id="codeGo" type="button">Use code</button></div></details>
