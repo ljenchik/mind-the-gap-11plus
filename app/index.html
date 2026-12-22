@@ -862,7 +862,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
       <li><b>Calm and clear.</b> Big buttons and simple screens. Bigger text, a dark screen and colour-blind friendly colours are one tap away.</li>
       <li><b>Nothing to distract.</b> No adverts, no prizes, no chat.</li>
       <li><b>Progress you can read.</b> An estimated CSSE exam score, a score for each topic, what to practise next and a short weekly note.</li>
-      <li><b>Fair price.</b> £6 a month or £39 a year, with brothers and sisters at half price.</li>
+      <li><b>Fair price.</b> £6 a month or £39 a year. One plan covers all the children in your family.</li>
     </ul>
     <h2>How the papers open</h2>
     <p>Papers 1 and 2 are open from the start. One more paper opens each time your child scores 55% or more on a paper, either on the first try or on a retake with new numbers. Only the first try counts towards the score. Doing the same paper again is for practice and does not open the next one.</p>
@@ -4975,10 +4975,9 @@ function renderPlan() {
     <h2>Account</h2><div id="acctBox"></div>
     <h3>Plan</h3><p>${status}</p>
     ${PAYWALL && !cloudAccess() && !a ? `<p class="muted small">Free: the starting check, Papers 1 and ${FREE.papers}, and ${FREE.sessionsPerDay} topic sessions a day.</p>
-      ${card("monthly", "Monthly", "£6 a month", "Everything for one child. Cancel any time.")}
-      ${card("oneoff", "One year", "£39", "Everything for one child for 12 months. One payment.")}
-      <p class="muted small">Each extra child is half price.</p>
-      <p class="muted small"><b>Before you pay.</b> Monthly: £6 is taken each month until you cancel, and we remind you by email every six months. One year: £39 is taken once and does not renew. You can cancel on this page at any time. Ask within 14 days of paying and you get a full refund. Payment is taken by Stripe. Mind the Gap 11+ is independent and not connected with CSSE. <a href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></p>` : ""}
+      ${card("monthly", "Monthly", "£6 a month", "Everything, for all your children. Cancel any time.")}
+      ${card("oneoff", "One year", "£39", "Everything for 12 months, for all your children. One payment.")}
+      <p class="muted small"><b>Before you pay.</b> Monthly: £6 is taken each month until you cancel, and we remind you by email every six months. One year: £39 is taken once and does not renew. You can cancel on this page at any time. Ask within 14 days of your first payment and you get a full refund. Payment is taken by Stripe. Mind the Gap 11+ is independent and not connected with CSSE. <a href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></p>` : ""}
     ${cloudAccess() && PORTAL ? `<p><a class="ghost" style="display:inline-block;text-decoration:none;padding:10px 16px;border-radius:12px" href="${PORTAL + (Cloud.email ? (PORTAL.includes("?") ? "&" : "?") + "prefilled_email=" + encodeURIComponent(Cloud.email) : "")}" target="_blank" rel="noopener">Manage or cancel my plan</a></p>` : ""}
     <p class="muted" id="planMsg"></p>
     <details><summary>Have an access code?</summary><div class="row" style="margin-top:8px"><input id="codeIn" type="text" autocomplete="off" autocapitalize="characters" placeholder="Access code" ${inp}><button class="ghost" id="codeGo" type="button">Use code</button></div></details>
