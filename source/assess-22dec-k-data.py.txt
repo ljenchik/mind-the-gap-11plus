@@ -1,0 +1,201 @@
+# 22 Dec (k): "how to work it out" lines for every part of the two Year 5-6 assessment papers.
+# One list of lines for each part, in order. No numbering, no commas in thousands, money with two pence digits.
+W = {
+"y561A-01": [
+  ["4966 + 34 = 5000", "68 − 34 = 34 still to add", "5000 + 34 = 5034"],
+  ["5914 − 700 = 5214", "That takes away 12 too many, so add 12 back", "5214 + 12 = 5226"],
+  ["600 ÷ 6 = 100, which leaves 384", "360 ÷ 6 = 60, which leaves 24", "24 ÷ 6 = 4", "100 + 60 + 4 = 164"],
+],
+"y561A-02": [
+  ["Add the whole numbers: 2 + 1 = 3", "1/2 = 2/4, so 1/4 + 2/4 = 3/4", "The answer is 3 3/4"],
+  ["1/3 = 2/6", "5/6 − 2/6 = 3/6", "3/6 = 1/2"],
+  ["3/4 is 3 lots of 1/4", "So 1/4 × 3 = 3/4"],
+  ["Multiply the tops: 2 × 1 = 2", "Multiply the bottoms: 5 × 4 = 20", "2/20 = 1/10"],
+],
+"y561A-03": [
+  ["2 × 2 = 4, then 4 × 2 = 8, then 8 × 2 = 16", "That is four 2s multiplied together", "So 2⁴ = 16, and the box is 4"],
+  ["3 × 3 = 9 and 9 × 3 = 27", "So 3³ = 27, and the box is 3"],
+],
+"y561A-04": [
+  ["Change the fractions to decimals: 2/5 = 0.4, 5/8 = 0.625, 4/5 = 0.8", "The numbers are 0.72, 0.4, 0.56, 0.625 and 0.8", "The smallest is 0.4, which is 2/5"],
+  ["As decimals the numbers are 0.72, 0.4, 0.56, 0.625 and 0.8", "0.4 is only 0.05 away from 0.35", "All the others are further away, so the answer is 2/5"],
+],
+"y561A-05": [
+  ["1 m = 100 cm", "4.72 × 100 = 472"],
+  ["Area = length × width", "45 ÷ 5 = 9"],
+  ["1 yard = 3 feet, and 3 × 12 = 36 inches", "2 yards: 2 × 36 = 72 inches"],
+],
+"y561A-06": [
+  ["Write 3.9 as 3.90", "3.90 − 1.50 = 2.40", "2.40 − 0.09 = 2.31"],
+  ["13 × 4 = 52", "1.3 is 13 ÷ 10, so the answer is 52 ÷ 10 = 5.2"],
+],
+"y561A-07": [
+  ["25% is one quarter", "£240.00 ÷ 4 = £60.00"],
+  ["10% of £60.00 is £6.00", "20% is 2 × £6.00 = £12.00", "£60.00 + £12.00 = £72.00"],
+  ["10% of £50.00 is £5.00", "30% is 3 × £5.00 = £15.00", "£50.00 − £15.00 = £35.00"],
+],
+"y561A-08": [
+  ["Priya gets 1 part and Ben gets 4 parts, so there are 5 parts", "£70.00 ÷ 5 = £14.00", "Priya gets 1 part, which is £14.00"],
+  ["One part is £70.00 ÷ 5 = £14.00", "Ben gets 4 parts: 4 × £14.00 = £56.00"],
+],
+"y561A-09": [
+  ["There are 5 choices for the first digit", "There are 5 choices for the second digit", "5 × 5 = 25"],
+  ["There are 5 choices for the first digit", "The second digit must be different, so 4 choices are left", "5 × 4 = 20"],
+  ["There are 3 choices for the letter and 5 choices for the digit", "3 × 5 = 15"],
+],
+"y561A-10": [
+  ["The gaps are 2, 3, 4 and 5", "The next gap is 6", "23 + 6 = 29"],
+  ["The first two gaps are 2 and 4", "The next gap is 6, so 9 + 6 = 15", "Check: the gap after that is 8, and 15 + 8 = 23"],
+  ["These are the square numbers: 1 × 1, 2 × 2, 3 × 3, 4 × 4, 5 × 5", "The next one is 6 × 6 = 36"],
+],
+"y561A-11": [
+  ["38 × 3 = 114", "114 + 8 = 122", "122 ÷ 2 = 61"],
+  ["Work backwards and undo each step", "Undo the halving: 25 × 2 = 50", "Undo + 8: 50 − 8 = 42", "Undo × 3: 42 ÷ 3 = 14"],
+  ["4 × 3 = 12", "12 + 8 = 20", "20 ÷ 2 = 10"],
+],
+"y561A-12": [
+  ["The angles of a triangle add up to 180°", "48° + 75° = 123°", "180° − 123° = 57°"],
+  ["The angles of a triangle add up to 180°", "180° − 110° = 70°", "The other two angles are equal, so each one is 70° ÷ 2 = 35°"],
+],
+"y561A-13": [
+  ["B is at (-5, -5)", "A reflection in the x-axis keeps the x number and changes the sign of the y number", "B moves to (-5, 5)"],
+  ["A is at (-3, -1)", "4 squares to the right: -3 + 4 = 1", "3 squares up: -1 + 3 = 2", "A moves to (1, 2)"],
+  ["C is at (-1, -2)", "A reflection in the y-axis changes the sign of the x number and keeps the y number", "C moves to (1, -2)"],
+],
+"y561A-14": [
+  ["The whole numbers that round to 620 are 615 to 624", "625 rounds up to 630", "So the largest is 624"],
+  ["The whole numbers that round to 570 are 565 to 574", "564 rounds down to 560", "So the smallest is 565"],
+  ["The largest X is 624 and the largest Y is 574", "624 + 574 = 1198"],
+  ["The whole numbers that round to 620 are 615 to 624", "614 rounds down to 610", "So the smallest is 615"],
+],
+"y561A-15": [
+  ["Add the heights of the bars", "3 + 6 + 9 + 7 + 4 + 1 = 30"],
+  ["For each bar, multiply the goals by the number of games", "0 × 3 = 0, 1 × 6 = 6, 2 × 9 = 18, 3 × 7 = 21, 4 × 4 = 16, 5 × 1 = 5", "0 + 6 + 18 + 21 + 16 + 5 = 66"],
+  ["Mean = total goals ÷ number of games", "66 ÷ 30 = 2.2"],
+],
+"y561A-16": [
+  ["The train leaves Reading at 17:00 and reaches Swindon at 17:15", "17:00 to 17:15 is 15 minutes"],
+  ["The train leaves Swindon at 17:15 and reaches Bristol at 17:35", "17:15 to 17:35 is 20 minutes"],
+  ["Reading to Bristol is normally 17:00 to 17:35, which is 35 minutes", "Doubled: 35 × 2 = 70 minutes, which is 1 hour 10 minutes", "17:25 and 1 hour 10 minutes later is 18:35"],
+],
+"y561A-17": [
+  ["10 + 3 + 9 + 6 + 3 + 9 + 9 = 49", "49 ÷ 7 = 7"],
+  ["Boys' total: 5 × 5 = 25", "Girls' total: 10 × 8 = 80", "25 + 80 = 105", "105 ÷ 15 = 7"],
+  ["Total = mean × how many numbers", "8 × 5 = 40"],
+],
+"y561A-18": [
+  ["Try some: 1 + 2 + 3 = 6, 4 + 5 + 6 = 15, 9 + 10 + 11 = 30", "The total is always 3 times the middle number", "So it is always a multiple of 3"],
+  ["9 − 1 = 8, which is even", "4 − 1 = 3, which is odd", "So it is sometimes true"],
+  ["Factors come in pairs. For 16 the pairs are 1 × 16, 2 × 8 and 4 × 4", "In 4 × 4 the factor 4 is counted only once", "So 16 has 5 factors: 1, 2, 4, 8 and 16", "Every square number has an odd number of factors, so it is never true"],
+  ["7 − 3 = 4, which is even", "5 − 2 = 3, which is odd", "So it is sometimes true"],
+],
+"y561A-19": [
+  ["Left rectangle: 17 + 14 = 31, and 31 × 2 = 62 cm", "In the right rectangle, 6 + y must also be 31", "31 − 6 = 25"],
+  ["Right rectangle: 6 × 35 = 210 cm²", "In the left rectangle, x × 14 must also be 210", "210 ÷ 14 = 15"],
+  ["Area of the square: 6 × 6 = 36 cm²", "Width of the rectangle: 36 ÷ 12 = 3"],
+],
+"y561A-20": [
+  ["Call C 1 part", "B is three times C, so B is 3 parts", "A is double B, so A is 6 parts", "1 + 3 + 6 = 10 parts", "110 ÷ 10 = 11, so C = 11"],
+  ["C = 11, so B = 3 × 11 = 33", "A is double B: 2 × 33 = 66"],
+  ["A = 66 and B = 33", "66 − 33 = 33"],
+],
+
+"y561B-01": [
+  ["3608 + 2000 = 5608", "5608 + 400 = 6008", "6008 + 75 = 6083"],
+  ["7003 − 2000 = 5003", "5003 − 600 = 4403", "4403 − 48 = 4355"],
+  ["200 × 4 = 800", "30 × 4 = 120", "6 × 4 = 24", "800 + 120 + 24 = 944"],
+],
+"y561B-02": [
+  ["36 ÷ 4 = 9, so 1/4 of 36 is 9", "3/4 is 3 × 9 = 27"],
+  ["17 ÷ 5 = 3 remainder 2", "So 17/5 = 3 2/5"],
+  ["3 × 4 = 12, so multiply the top by 4 as well", "2 × 4 = 8"],
+  ["1/2 = 3/6 and 1/3 = 2/6", "3/6 + 2/6 = 5/6"],
+],
+"y561B-03": [
+  ["6² means 6 × 6", "6 × 6 = 36"],
+  ["4³ means 4 × 4 × 4", "4 × 4 = 16 and 16 × 4 = 64"],
+  ["8 × 8 = 64, 9 × 9 = 81, 10 × 10 = 100", "Only 81 is between 70 and 90"],
+],
+"y561B-04": [
+  ["1/4 = 0.25", "3/4 is 3 × 0.25 = 0.75"],
+  ["Change the fractions to decimals: 5/8 = 0.625 and 3/5 = 0.6", "The numbers are 0.6, 0.625, 0.65 and 0.6", "The largest is 0.65"],
+],
+"y561B-05": [
+  ["1 kg = 1000 g", "3.5 × 1000 = 3500"],
+  ["1 litre = 1000 ml", "2.4 × 1000 = 2400"],
+  ["3 m = 300 cm", "300 ÷ 25 = 12"],
+],
+"y561B-06": [
+  ["Write 4.6 as 4.60", "4.60 + 2.00 = 6.60", "6.60 + 0.75 = 7.35"],
+  ["6 − 2 = 4", "4 − 0.38 = 3.62"],
+],
+"y561B-07": [
+  ["25% is one quarter", "60 ÷ 4 = 15"],
+  ["1/5 = 20%", "3/5 is 3 × 20% = 60%"],
+  ["10% of £40.00 is £4.00", "5% is half of that, £2.00", "15% is £4.00 + £2.00 = £6.00", "£40.00 − £6.00 = £34.00"],
+],
+"y561B-08": [
+  ["2 + 3 = 5 parts", "30 ÷ 5 = 6 sweets in one part", "Ben gets 3 parts: 3 × 6 = 18"],
+  ["12 ÷ 3 = 4, so 1 egg makes 4 cakes", "20 ÷ 4 = 5 eggs"],
+],
+"y561B-09": [
+  ["Multiples of 4 between 30 and 40: 32 and 36", "Multiples of 6 between 30 and 40: 36", "36 is in both lists"],
+  ["Find the pairs: 1 × 24, 2 × 12, 3 × 8, 4 × 6", "The factors are 1, 2, 3, 4, 6, 8, 12 and 24", "That is 8 factors"],
+  ["The prime numbers between 20 and 30 are 23 and 29", "2 + 3 = 5 and 2 + 9 = 11", "So the number is 29"],
+],
+"y561B-10": [
+  ["25 + 7 = 32"],
+  ["The 1st number is 4. To reach the 10th number, add 7 nine times", "9 × 7 = 63", "4 + 63 = 67"],
+  ["Every number in the sequence is 4 more than a multiple of 7", "60 − 4 = 56, and 56 = 7 × 8", "So 60 is in the sequence"],
+],
+"y561B-11": [
+  ["10 − 4 = 6", "6 × 5 = 30"],
+  ["Work backwards and undo each step", "Undo × 5: 45 ÷ 5 = 9", "Undo − 4: 9 + 4 = 13"],
+  ["10 × 5 = 50", "50 − 4 = 46"],
+],
+"y561B-12": [
+  ["Angles on a straight line add up to 180°", "180° − 125° = 55°"],
+  ["The angles of a triangle add up to 180°, and a right angle is 90°", "90° + 38° = 128°", "180° − 128° = 52°"],
+],
+"y561B-13": [
+  ["A is at (1, 1), B is at (1, 4) and C is at (4, 4)", "D is straight below C and level with A", "D is at (4, 1)"],
+  ["From A (1, 1) up to B (1, 4) is 3 squares, so each side is 3 units", "3 × 3 = 9"],
+  ["C is at (4, 4)", "2 squares to the left: 4 − 2 = 2", "3 squares down: 4 − 3 = 1", "C moves to (2, 1)"],
+],
+"y561B-14": [
+  ["46382 is between 46000 and 47000", "The hundreds digit is 3, which is less than 5, so round down", "The answer is 46000"],
+  ["7.46 is between 7.4 and 7.5", "The second decimal digit is 6, which is 5 or more, so round up", "The answer is 7.5"],
+  ["398 rounds to 400", "21 rounds to 20", "400 × 20 = 8000"],
+],
+"y561B-15": [
+  ["Add the heights of the bars", "8 + 5 + 7 + 4 + 6 = 30"],
+  ["Apple is 8 and Grape is 4", "8 − 4 = 4"],
+  ["5 of the 30 children chose Banana, which is 5/30", "Divide the top and the bottom by 5", "5/30 = 1/6"],
+],
+"y561B-16": [
+  ["18:45 and 1 hour later is 19:45", "15 minutes more takes it to 20:00", "50 − 15 = 35 minutes are left, so it ends at 20:35"],
+  ["3 hours: 3 × 60 = 180 minutes", "Half an hour is 30 minutes", "180 + 30 = 210"],
+  ["Keep adding 25 minutes: 07:10, 07:35, 08:00, 08:25, 08:50, 09:15", "08:50 is before 09:00, so the first bus after 09:00 is at 09:15"],
+],
+"y561B-17": [
+  ["4 + 7 + 9 + 12 = 32", "32 ÷ 4 = 8"],
+  ["Total = mean × how many numbers", "6 × 5 = 30"],
+  ["The total of the 5 numbers is 30", "2 + 5 + 7 + 9 = 23", "30 − 23 = 7"],
+],
+"y561B-18": [
+  ["Try some: 3 × 5 = 15, 7 × 9 = 63, 1 × 11 = 11", "Odd × odd is always odd"],
+  ["24 ends in 4 and 24 = 4 × 6, so it is a multiple of 4", "14 ends in 4, but it is not a multiple of 4", "So it is sometimes true"],
+  ["Try some: 1 + 3 = 4, 5 + 7 = 12, 9 + 11 = 20", "Odd + odd is always even, so it is never true"],
+  ["A square is a rectangle, and it has 4 lines of symmetry", "A rectangle that is not a square has only 2", "So it is sometimes true"],
+],
+"y561B-19": [
+  ["9 + 4 = 13", "13 × 2 = 26 cm"],
+  ["Area = length × width", "9 × 4 = 36 cm²"],
+  ["The perimeter of the rectangle is 26 cm", "A square has 4 equal sides", "26 ÷ 4 = 6.5 cm"],
+],
+"y561B-20": [
+  ["Try an age for Amy and check it", "If Amy is 4, Tom is 3 × 4 = 12", "In 4 years Amy is 8 and Tom is 16", "16 is twice 8, so Amy is 4"],
+  ["Amy is 4", "Tom is 3 times as old: 3 × 4 = 12"],
+  ["Tom is always 12 − 4 = 8 years older than Amy", "2 years ago Amy was 2 and Tom was 10", "10 = 5 × 2, so the answer is 2 years ago"],
+],
+}

@@ -1,0 +1,123 @@
+# 22 Dec (k), owner: "let's have 1 assessment. and add explanations"
+# One Initial assessment (the second time brings the other set of questions), and "how to work it out" for every part.
+import json, re, sys, importlib.util
+spec = importlib.util.spec_from_file_location("d", "/home/claude/fix/assess-22dec-k-data.py"); D = importlib.util.module_from_spec(spec); spec.loader.exec_module(D)
+ROOT = "/home/claude/pkg/"
+R = []
+def rep(a, b, n=1): R.append((a, b, n))
+
+rep('/* ---------- Initial assessment: two sittings (A and B), marked automatically, with a skill map ---------- */',
+    '/* ---------- Initial assessment: one assessment (22 Dec, owner). Paper A the first time; doing it again brings paper B. Marked automatically, with a skill map ---------- */')
+rep('''function stDefaultForm(lv) {   // finish the set that is half done; otherwise the set done fewer times, so a re-test brings new questions
+  const rec = store.get("starter:pair:" + lv); if (rec && STARTER.papers.some(p => p.level === lv && p.form === rec.form)) return rec.form;
+  const n = f => stAttempts().filter(a => a.level === lv && a.form === f).length;
+  return n(2) < n(1) ? 2 : 1;
+}''',
+'''function stDefaultForm(lv) { return 1; }
+/* which paper comes next: the one in progress; otherwise the one not used last time */
+function stNextSit(lv, form) {
+  const has = s => stPaper(lv, form, s), busy = ["A", "B"].find(s => has(s) && store.get(stProgKey(has(s).id)));
+  if (busy) return busy;
+  const att = stAttempts().filter(a => a.level === lv && a.form === form), last = att[att.length - 1];
+  return last && last.sit === "A" && has("B") ? "B" : "A";
+}''')
+rep('''/* the skill map: the latest sittings A and B of the same set */
+function stMap(lv) {
+  const att = stAttempts().filter(a => a.level === lv); if (!att.length) return null;
+  const f = att[att.length - 1].form, pick = sit => { const x = att.filter(a => a.form === f && a.sit === sit); return x[x.length - 1]; };
+  const parts = [pick("A"), pick("B")].filter(Boolean), skills = {}; let marks = 0, total = 0;
+  parts.forEach(a => { marks += a.marks; total += a.total; Object.entries(a.skills).forEach(([k, [e, t]]) => { const s = skills[k] = skills[k] || [0, 0]; s[0] += e; s[1] += t; }); });
+  return { level: lv, form: f, parts, skills, marks, total };
+}''',
+'''/* the skill map: the most recent assessment */
+function stMap(lv) {
+  const att = stAttempts().filter(a => a.level === lv); if (!att.length) return null;
+  const a = att[att.length - 1];
+  return { level: lv, form: a.form, parts: [a], skills: a.skills, marks: a.marks, total: a.total };
+}''')
+rep('''  const sits = map.parts.map(a => a.sit).join(" and ");
+  return `<p class="muted small">Based on Initial assessment ${sits}${map.parts.length < 2 ? " only. Do the other one on another day for a fuller picture." : "."}</p>''',
+'''  return `<p class="muted small">From the initial assessment on ${new Date(map.parts[0].at).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}.</p>''')
+rep('''  const sit = s => {
+    const P = stPaper(lv, ST.form, s), prog = store.get(stProgKey(P.id)), done = stAttempts().filter(a => a.id === P.id), last = done[done.length - 1];
+    const state = prog ? `In progress · ${Object.keys(prog.ans || {}).filter(k => { const [qi, pi] = k.split(".").map(Number); return stPartDone(P.qs[qi].parts[pi], prog.ans[k]); }).length} of ${stParts(P)} parts answered` : last ? `Done ${new Date(last.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · ${last.marks} / ${last.total} marks` : `${P.qs.length} questions · ${P.marks} marks`;
+    return `<div class="st-sit"><div><b>Initial assessment ${s}</b><br><span class="muted">${state}</span></div><button class="${prog || !last ? "primary" : "ghost"}" type="button" data-sit="${s}">${prog ? "Continue" : last ? "Do it again" : "Start"}</button></div>`;
+  };
+  box.innerHTML = `<div style="display:grid;gap:14px"><h2>Initial assessment</h2>
+    <p>Two parts, Initial assessment A and Initial assessment B, with about ${stPaper(lv, ST.form, "A").qs.length} questions each in real exam order. Do them on two different days, with paper and pencil and no calculator. Each takes up to ${minutes} minutes. The app notes how long you take but never stops you.</p>
+    <p class="muted">When both are done you can see your progress in each topic. Your answers are saved as you go, so you can stop and carry on later.</p>
+    ${sit("A")}${sit("B")}''',
+'''  const sit = s => {
+    const P = stPaper(lv, ST.form, s), prog = store.get(stProgKey(P.id)), done = stAttempts().filter(a => a.level === lv), last = done[done.length - 1];
+    const state = prog ? `In progress · ${Object.keys(prog.ans || {}).filter(k => { const [qi, pi] = k.split(".").map(Number); return stPartDone(P.qs[qi].parts[pi], prog.ans[k]); }).length} of ${stParts(P)} parts answered` : last ? `Done on ${new Date(last.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · ${last.marks} / ${last.total} marks` : `${P.qs.length} questions · ${P.marks} marks`;
+    return `<div class="st-sit"><div><b>${prog ? "Carry on where you stopped" : last ? "Do it again with new questions" : "Ready to start"}</b><br><span class="muted">${state}</span></div><button class="${prog || !last ? "primary" : "ghost"}" type="button" data-sit="${s}">${prog ? "Continue" : last ? "Do it again" : "Start"}</button></div>`;
+  };
+  box.innerHTML = `<div style="display:grid;gap:14px"><h2>Initial assessment</h2>
+    <p>${stPaper(lv, ST.form, "A").qs.length} questions in real exam order. Use paper and pencil and no calculator. It takes up to ${minutes} minutes. The app notes how long you take but never stops you.</p>
+    <p class="muted">The questions are at exam level, so it is normal to find some of them hard the first time. At the end you see your progress in each topic and how to work out every question you missed. Your answers are saved as you go, so you can stop and carry on later.</p>
+    ${sit(stNextSit(lv, ST.form))}''')
+rep('''function stStart(sit) {
+  const P = stPaper(ST.level, ST.form, sit), prog''', '''function stStart(sit) {
+  sit = sit || stNextSit(ST.level, ST.form);
+  const P = stPaper(ST.level, ST.form, sit), prog''')
+rep('''$("stTitle").textContent = "Initial assessment " + sit;''', '''$("stTitle").textContent = "Initial assessment";''')
+rep('''  const pk = "starter:pair:" + P.level, rec = store.get(pk);
+  if (rec && rec.form === P.form && !rec.done.includes(P.sit)) store.set(pk, rec.done.length + 1 >= 2 ? null : { form: rec.form, done: [...rec.done, P.sit] }); else store.set(pk, { form: P.form, done: [P.sit] });
+''', '''  store.set("starter:pair:" + P.level, null);   /* 22 Dec: no pairs of sittings any more */
+''')
+rep('''topic: "Initial assessment " + P.sit, level: "All", mock: true''', '''topic: "Initial assessment", level: "All", mock: true''')
+rep('''name: "Initial assessment " + P.sit, marks: sc.marks''', '''name: "Initial assessment", marks: sc.marks''')
+rep('''  const other = att.sit === "A" ? "B" : "A", otherDone = map.parts.some(a => a.sit === other);
+  box.innerHTML = `<div style="display:grid;gap:14px"><h2>Initial assessment ${att.sit} finished</h2>''',
+'''  const lost = att.marks < att.total;
+  box.innerHTML = `<div style="display:grid;gap:14px"><h2>Initial assessment finished</h2>''')
+rep('''    <p>${otherDone ? (weak.length ? "Start with " + weak.join(", ") + ". Today's practice now leans towards these topics." : "No weak skills. Keep practising a mix.") : `Do Initial assessment ${other} on another day to complete your skill map.`}</p>''',
+'''    <p>${weak.length ? "Start with " + weak.join(", ") + ". Today's practice now leans towards these topics." : "No weak skills. Keep practising a mix."}</p>''')
+rep('''    <div class="row"><button class="primary" id="stAgain" type="button">${otherDone ? "Back to Initial assessment" : "Do Initial assessment " + other}</button><button class="ghost" id="stHome" type="button">Home</button></div>
+    <h3>Your answers</h3><div class="st-rev" id="stRev">${stReviewHTML(P, att)}</div></div>`;''',
+'''    <div class="row"><button class="primary" id="stHome" type="button">Home</button><button class="ghost" id="stAgain" type="button">Back to Initial assessment</button></div>
+    <h3>Your answers</h3>${lost ? '<p class="muted small">Open a question to see how to work out the parts you missed.</p>' : ""}<div class="st-rev" id="stRev">${stReviewHTML(P, att)}</div></div>`;''')
+rep('''  $("stAgain").onclick = () => { if (!otherDone) { ST.level = att.level; ST.form = att.form; stStart(other); } else stOpen(); };''',
+    '''  $("stAgain").onclick = () => stOpen();''')
+rep('''${att.ok[qi][pi] ? "" : " · Correct answer: " + fracHTML(p.a)}</span></div></div>`;''',
+    '''${att.ok[qi][pi] ? "" : " · Correct answer: " + fracHTML(p.a)}</span>${att.ok[qi][pi] || !p.w ? "" : `<div class="st-how"><b>How to work it out</b>${p.w.map(l => `<span>${fracHTML(l)}</span>`).join("")}</div>`}</div></div>`;''')
+rep('''<td>Initial assessment ${a.sit}</td>''', '''<td>Initial assessment</td>''')
+rep('''$("starterT2").textContent = "Two short tests that show what to practise"; return; }''', '''$("starterT2").textContent = "One test that shows what to practise"; return; }''')
+rep('''  $("starterT2").textContent = (map.parts.length < 2 ? "Initial assessment " + (map.parts[0].sit === "A" ? "B" : "A") + " still to do · " : "") + "tap to open";''',
+    '''  $("starterT2").textContent = "tap to open";''')
+rep('''name: "Initial assessment " + a.sit, marks: a.marks''', '''name: "Initial assessment", marks: a.marks''')
+rep('''<span class="t2" id="starterT2">Two short tests that show what to practise</span>''', '''<span class="t2" id="starterT2">One test that shows what to practise</span>''')
+rep('''<li><b>Initial assessment.</b> Two short tests, A and B, show which topics your child knows and which need work.</li>''',
+    '''<li><b>Initial assessment.</b> One test shows which topics your child knows and which need work, and explains every question that was missed.</li>''')
+rep('''  /* compare whole sets (sittings A+B of form 1 vs form 2), not one sitting with the other */
+  const sets = {}; stAttempts().filter(a => a.level === lv).forEach(a => { const s = sets[a.form] = sets[a.form] || { at: 0, sk: {} }; s.at = Math.max(s.at, a.at); Object.entries(a.skills).forEach(([k, [e, t]]) => { const v = s.sk[k] = s.sk[k] || [0, 0]; v[0] += e; v[1] += t; }); });
+  const last = {}, prev = {};
+  Object.values(sets).sort((x, y) => x.at - y.at).forEach(s => Object.entries(s.sk).forEach(([k, [e, t]]) => { if (!t) return; if (k in last) prev[k] = last[k]; last[k] = e / t; }));''',
+'''  /* 22 Dec: one assessment at a time, so compare the latest assessment with the one before it */
+  const last = {}, prev = {};
+  stAttempts().filter(a => a.level === lv).sort((x, y) => x.at - y.at).forEach(a => Object.entries(a.skills).forEach(([k, [e, t]]) => { if (!t) return; if (k in last) prev[k] = last[k]; last[k] = e / t; }));''')
+rep('''.st-rev .rp div:nth-child(2) { white-space: pre-line; }''',
+    '''.st-rev .rp div:nth-child(2) { white-space: pre-line; }
+.st-how { margin: 6px 0 4px; padding: 7px 10px; border-left: 3px solid var(--accent); background: var(--soft, #f3f6f7); border-radius: 0 8px 8px 0; display: grid; gap: 3px; white-space: normal; } .st-how b { font-size: .85rem; }''')
+
+for path in ["app/index.html", "source/app-template.html.txt"]:
+    s = open(ROOT + path).read()
+    for a, b, n in R:
+        c = s.count(a)
+        if c != n: print("MISSING" if c == 0 else "COUNT %d" % c, path, a[:90]); sys.exit(1)
+        s = s.replace(a, b)
+    if path == "app/index.html":
+        lines = s.split("\n"); i = next(k for k, l in enumerate(lines) if l.startswith("const STARTER = "))
+        d = json.loads(lines[i][len("const STARTER = "):].rstrip().rstrip(";"))
+        nparts = 0
+        for P in d["papers"]:
+            for q in P["qs"]:
+                if q["id"] in D.W:
+                    w = D.W[q["id"]]; assert len(w) == len(q["parts"]), q["id"]
+                    for p, lines_w in zip(q["parts"], w): p["w"] = lines_w; nparts += 1
+                for p in q["parts"]:   # money answers always show two pence digits
+                    if re.fullmatch(r"£\d+", p["a"]): p["a"] += ".00"
+            if P["level"] == "y56": assert all("w" in p for q in P["qs"] for p in q["parts"]), P["id"]
+        lines[i] = "const STARTER = " + json.dumps(d, ensure_ascii=False) + ";"
+        s = "\n".join(lines); print("explanations added to", nparts, "parts")
+    open(ROOT + path, "w").write(s); print("patched", path)

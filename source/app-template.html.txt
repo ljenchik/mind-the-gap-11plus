@@ -445,7 +445,8 @@ select.year { font: inherit; font-weight: 700; border: 0; border-radius: 999px; 
 .starter-btn .t2 { font-size: .92rem; color: var(--muted); }
 .st-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .st-timer { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 700; }
-.st-nav { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 8px; }
+.st-nav { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 16px; scrollbar-width: thin; }   /* 22 Dec (owner): room between the numbers and the scroll bar */
+@media (min-width: 700px) { .st-nav { flex-wrap: wrap; overflow-x: visible; padding-bottom: 8px; } }   /* on a wide screen the numbers wrap, so there is no scroll bar */
 .st-nav button { flex: 0 0 auto; min-width: 38px; height: 38px; padding: 0 8px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; border-radius: 10px; }
 .st-nav button.part { border-color: var(--sun); }
 .st-nav button.done { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
@@ -497,6 +498,7 @@ select.year { font: inherit; font-weight: 700; border: 0; border-radius: 999px; 
 .st-rev .rp { display: grid; grid-template-columns: 1.6em 1fr; gap: 2px 6px; padding: 6px 0 6px 4px; font-size: .95rem; }
 .st-rev .rp .ok { color: var(--good); font-weight: 700; } .st-rev .rp .no { color: var(--bad); font-weight: 700; }
 .st-rev .rp div:nth-child(2) { white-space: pre-line; }
+.st-how { margin: 6px 0 4px; padding: 7px 10px; border-left: 3px solid var(--accent); background: var(--soft, #f3f6f7); border-radius: 0 8px 8px 0; display: grid; gap: 3px; white-space: normal; } .st-how b { font-size: .85rem; }
 .st-rev .ans { color: var(--muted); }
 
 
@@ -693,7 +695,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
   </header>
   <dialog id="meDlg" class="medlg" aria-labelledby="meTitle"><div id="meBox"></div></dialog>
   <div class="assigned" id="assigned" hidden><div><strong>A test has been set for you</strong><br><span id="assignedInfo" class="muted"></span></div><button class="primary" id="assignedGo" type="button">Start test</button></div>
-  <button class="starter-btn" id="starterBtn" type="button"><span class="t1" id="starterT1">Initial assessment</span><span class="t2" id="starterT2">Two short tests that show what to practise</span></button>
+  <button class="starter-btn" id="starterBtn" type="button"><span class="t1" id="starterT1">Initial assessment</span><span class="t2" id="starterT2">One test that shows what to practise</span></button>
   <button class="checkup-btn" id="checkupBtn" type="button" hidden><span class="t1" id="checkupT1">Starting check-up</span><span class="t2" id="checkupT2">20 harder questions like a real test · finds your strong and weak topics</span></button>
   <p class="planline" id="planLine" hidden style="display:none"></p>
   <button class="today-btn" id="todayBtn" type="button"><span class="t1" id="todayT1">Today's practice</span><span class="t2" id="todayT2">About 10 minutes · mixed topics</span></button>
@@ -852,7 +854,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <p>Maths practice for children getting ready for the CSSE 11+ test in Essex. A little practice most days works better than a lot at once: 10 to 20 minutes is enough.</p>
     <h2>How it works</h2>
     <ol>
-      <li><b>Initial assessment.</b> Two short tests, A and B, show which topics your child knows and which need work.</li>
+      <li><b>Initial assessment.</b> One test shows which topics your child knows and which need work, and explains every question that was missed.</li>
       <li><b>Today's practice.</b> A short mixed set each day, taken from the topics that need it most.</li>
       <li><b>Practise by topic.</b> Over 9000 questions in 8 topics and 34 smaller parts, from easy to challenge. Pick one, mix several, or do them all.</li>
       <li><b>Practice papers.</b> 60 CSSE-style papers with 20 questions in the exam's topic order, each with a retake that has new numbers. Paper 1 is the easiest; each one after it is a little harder, and more answers are typed in, as in the real exam. With exam mode switched on, on the Practice papers page, every answer is written.</li>
@@ -3008,14 +3010,14 @@ function renderQ0() {
     const mode = /[a-z:\/ −-]/i.test(core) ? "text" : "decimal";   /* a negative answer needs a keyboard with a minus sign */
     const fm = core.trim().match(/^(?:(\d+) )?(\d+)\/(\d+)$/);
     if (fm) {
-      box.innerHTML = `<label class="muted">Type your answer: top number, then bottom number</label><div class="row typed-row fracin">${fm[1] ? '<input id="fW" type="text" inputmode="numeric" aria-label="Whole number" class="fw">' : ""}<span class="fracbox"><input id="fN" type="text" inputmode="numeric" aria-label="Top number"><span class="fline"></span><input id="fD" type="text" inputmode="numeric" aria-label="Bottom number"></span><input id="typedAnswer" type="hidden"><button class="primary" id="checkTyped" type="button">Submit</button></div>`;
+      box.innerHTML = `<label class="muted">Type your answer</label><div class="row typed-row fracin">${fm[1] ? '<input id="fW" type="text" inputmode="numeric" aria-label="Whole number" class="fw">' : ""}<span class="fracbox"><input id="fN" type="text" inputmode="numeric" aria-label="Top number"><span class="fline"></span><input id="fD" type="text" inputmode="numeric" aria-label="Bottom number"></span><input id="typedAnswer" type="hidden"><button class="primary" id="checkTyped" type="button">Submit</button></div>`;
       const ins = [...box.querySelectorAll(".fracin input:not([type=hidden])")];
       ins.forEach((el, i) => {
         el.addEventListener("input", () => { el.value = el.value.replace(/[^0-9]/g, ""); });
         el.onkeydown = e => { if (e.key !== "Enter") return; e.preventDefault(); if (e.repeat) return; if (i < ins.length - 1 && !ins[i + 1].value) ins[i + 1].focus(); else go(); };
       });
       const go = () => {
-        const w = $("fW") ? $("fW").value.trim() : "", n = $("fN").value.trim(), d = $("fD").value.trim();
+        const w = $("fW") ? $("fW").value.trim().replace(/^0+$/, "") : "", n = $("fN").value.trim(), d = $("fD").value.trim();   /* a whole part of 0 is no whole part */
         if (!n || !d) { (n ? $("fD") : $("fN")).focus(); return; }
         answer(null, (w ? w + " " : "") + n + "/" + d);
       };
@@ -4204,7 +4206,7 @@ function renderSettings() {
 })();
 renderAssigned();
 
-/* ---------- Initial assessment: two sittings (A and B), marked automatically, with a skill map ---------- */
+/* ---------- Initial assessment: one assessment (22 Dec, owner). Paper A the first time; doing it again brings paper B. Marked automatically, with a skill map ---------- */
 const ST = { level: "y56", form: 1, paper: null, ans: {}, qi: 0, secs: 0, active: false, tick: null, saveT: null };
 const stEsc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const stSkills = lv => lv === "y4" ? STARTER.sk4 : STARTER.sk56;
@@ -4214,10 +4216,13 @@ const stProgKey = id => "starter:prog:" + id;
 const stBand = pct => pct >= 80 ? ["Strong", "strong"] : pct >= 50 ? ["Getting there", "mid"] : ["Needs work", "weak"];
 const stDefaultLevel = () => "y56";   /* Year 5 only for now */
 const stParts = P => P.qs.reduce((a, q) => a + q.parts.length, 0);
-function stDefaultForm(lv) {   // finish the set that is half done; otherwise the set done fewer times, so a re-test brings new questions
-  const rec = store.get("starter:pair:" + lv); if (rec && STARTER.papers.some(p => p.level === lv && p.form === rec.form)) return rec.form;
-  const n = f => stAttempts().filter(a => a.level === lv && a.form === f).length;
-  return n(2) < n(1) ? 2 : 1;
+function stDefaultForm(lv) { return 1; }
+/* which paper comes next: the one in progress; otherwise the one not used last time */
+function stNextSit(lv, form) {
+  const has = s => stPaper(lv, form, s), busy = ["A", "B"].find(s => has(s) && store.get(stProgKey(has(s).id)));
+  if (busy) return busy;
+  const att = stAttempts().filter(a => a.level === lv && a.form === form), last = att[att.length - 1];
+  return last && last.sit === "A" && has("B") ? "B" : "A";
 }
 const stValue = (qi, pi) => ST.ans[qi + "." + pi];
 function stPartDone(part, v) {
@@ -4239,21 +4244,18 @@ function stScore(P, ans) {
   });
   return { marks, total, answered, skills, ok };
 }
-/* the skill map: the latest sittings A and B of the same set */
+/* the skill map: the most recent assessment */
 function stMap(lv) {
   const att = stAttempts().filter(a => a.level === lv); if (!att.length) return null;
-  const f = att[att.length - 1].form, pick = sit => { const x = att.filter(a => a.form === f && a.sit === sit); return x[x.length - 1]; };
-  const parts = [pick("A"), pick("B")].filter(Boolean), skills = {}; let marks = 0, total = 0;
-  parts.forEach(a => { marks += a.marks; total += a.total; Object.entries(a.skills).forEach(([k, [e, t]]) => { const s = skills[k] = skills[k] || [0, 0]; s[0] += e; s[1] += t; }); });
-  return { level: lv, form: f, parts, skills, marks, total };
+  const a = att[att.length - 1];
+  return { level: lv, form: a.form, parts: [a], skills: a.skills, marks: a.marks, total: a.total };
 }
 function stMapRows(map) {
   return stSkills(map.level).filter(s => map.skills[s.id]).map(s => { const [e, t] = map.skills[s.id], pct = t ? Math.round(e / t * 100) : 0; return { ...s, e, t, pct, band: stBand(pct) }; });
 }
 function stMapHTML(map) {
   const rows = stMapRows(map).sort((a, b) => a.pct - b.pct || a.name.localeCompare(b.name));
-  const sits = map.parts.map(a => a.sit).join(" and ");
-  return `<p class="muted small">Based on Initial assessment ${sits}${map.parts.length < 2 ? " only. Do the other one on another day for a fuller picture." : "."}</p>
+  return `<p class="muted small">From the initial assessment on ${new Date(map.parts[0].at).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}.</p>
     <div class="st-map">${rows.map(r => `<div class="st-row"><span><strong>${stEsc(r.name)}</strong></span><span class="st-bar" aria-hidden="true"><i class="${r.band[1]}" style="width:${r.pct}%"></i></span><span class="band ${r.band[1]}">${r.band[0]}</span><span class="sc">${r.e}/${r.t}</span>${r.pct < 80 ? `<button class="ghost" type="button" data-topic="${stEsc(r.topic)}" data-type="${stEsc(r.name)}">Practise</button>` : ""}</div>`).join("")}</div>`;
 }
 function stWireMap(box) {
@@ -4269,14 +4271,14 @@ function stOpen() {
 function stRenderIntro() {
   const lv = ST.level, box = $("stIntro"), minutes = lv === "y4" ? 45 : 60, map = stMap(lv);
   const sit = s => {
-    const P = stPaper(lv, ST.form, s), prog = store.get(stProgKey(P.id)), done = stAttempts().filter(a => a.id === P.id), last = done[done.length - 1];
-    const state = prog ? `In progress · ${Object.keys(prog.ans || {}).filter(k => { const [qi, pi] = k.split(".").map(Number); return stPartDone(P.qs[qi].parts[pi], prog.ans[k]); }).length} of ${stParts(P)} parts answered` : last ? `Done ${new Date(last.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · ${last.marks} / ${last.total} marks` : `${P.qs.length} questions · ${P.marks} marks`;
-    return `<div class="st-sit"><div><b>Initial assessment ${s}</b><br><span class="muted">${state}</span></div><button class="${prog || !last ? "primary" : "ghost"}" type="button" data-sit="${s}">${prog ? "Continue" : last ? "Do it again" : "Start"}</button></div>`;
+    const P = stPaper(lv, ST.form, s), prog = store.get(stProgKey(P.id)), done = stAttempts().filter(a => a.level === lv), last = done[done.length - 1];
+    const state = prog ? `In progress · ${Object.keys(prog.ans || {}).filter(k => { const [qi, pi] = k.split(".").map(Number); return stPartDone(P.qs[qi].parts[pi], prog.ans[k]); }).length} of ${stParts(P)} parts answered` : last ? `Done on ${new Date(last.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · ${last.marks} / ${last.total} marks` : `${P.qs.length} questions · ${P.marks} marks`;
+    return `<div class="st-sit"><div><b>${prog ? "Carry on where you stopped" : last ? "Do it again with new questions" : "Ready to start"}</b><br><span class="muted">${state}</span></div><button class="${prog || !last ? "primary" : "ghost"}" type="button" data-sit="${s}">${prog ? "Continue" : last ? "Do it again" : "Start"}</button></div>`;
   };
   box.innerHTML = `<div style="display:grid;gap:14px"><h2>Initial assessment</h2>
-    <p>Two parts, Initial assessment A and Initial assessment B, with about ${stPaper(lv, ST.form, "A").qs.length} questions each in real exam order. Do them on two different days, with paper and pencil and no calculator. Each takes up to ${minutes} minutes. The app notes how long you take but never stops you.</p>
-    <p class="muted">When both are done you can see your progress in each topic. Your answers are saved as you go, so you can stop and carry on later.</p>
-    ${sit("A")}${sit("B")}
+    <p>${stPaper(lv, ST.form, "A").qs.length} questions in real exam order. Use paper and pencil and no calculator. It takes up to ${minutes} minutes. The app notes how long you take but never stops you.</p>
+    <p class="muted">The questions are at exam level, so it is normal to find some of them hard the first time. At the end you see your progress in each topic and how to work out every question you missed. Your answers are saved as you go, so you can stop and carry on later.</p>
+    ${sit(stNextSit(lv, ST.form))}
     ${map ? `<h3>Your progress</h3><div id="stMapBox">${stMapHTML(map)}</div>` : ""}</div>`;
   box.querySelectorAll("[data-lv]").forEach(b => b.onclick = () => { ST.level = b.dataset.lv; store.set("starter:level:" + YEAR, ST.level); ST.form = stDefaultForm(ST.level); stRenderIntro(); });
   box.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { ST.form = +b.dataset.f; stRenderIntro(); });
@@ -4286,10 +4288,11 @@ function stRenderIntro() {
 
 /* ----- the exam ----- */
 function stStart(sit) {
+  sit = sit || stNextSit(ST.level, ST.form);
   const P = stPaper(ST.level, ST.form, sit), prog = store.get(stProgKey(P.id));
   ST.paper = P; ST.ans = prog && prog.ans ? prog.ans : {}; ST.secs = prog ? prog.secs || 0 : 0; ST.qi = prog ? Math.min(prog.qi || 0, P.qs.length - 1) : 0; ST.active = true;
   $("stIntro").hidden = true; $("stResult").hidden = true; $("stExam").hidden = false; $("stConfirm").hidden = true;
-  $("stTitle").textContent = "Initial assessment " + sit; clearInterval(ST.tick);
+  $("stTitle").textContent = "Initial assessment"; clearInterval(ST.tick);
   ST.tick = setInterval(() => { if (!document.hidden && !$("starterView").hidden && ST.active) { ST.secs++; stTimer(); } }, 1000);
   stNav(); stShowQ(); window.scrollTo(0, 0);
 }
@@ -4327,10 +4330,10 @@ function stField(qi, pi, spec, idx, label, part) {
     f.innerHTML = `<input class="fw" type="text" inputmode="numeric" aria-label="Whole number (leave empty if none)" placeholder=" "${whole ? "" : " hidden"}><span class="fracbox"><input type="text" inputmode="numeric" aria-label="Top number"><span class="fline"></span><input type="text" inputmode="numeric" aria-label="Bottom number"></span>`;
     const [w, n, d] = f.querySelectorAll("input"), v0 = String(cur() || ""), m0 = /^\s*(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)\s*$/.exec(v0);
     if (m0) { w.value = m0[1] || ""; n.value = m0[2]; d.value = m0[3]; } else if (/^\s*\d+\s*$/.test(v0)) w.value = v0.trim();
-    const upd = () => { const W = w.value.trim(), N = n.value.trim(), D = d.value.trim(); put(N || D ? (W ? W + " " : "") + N + "/" + D : W); };
+    const upd = () => { const W = w.value.trim().replace(/^0+$/, ""), N = n.value.trim(), D = d.value.trim();   /* a whole part of 0 is no whole part */ put(N || D ? (W ? W + " " : "") + N + "/" + D : W); };
     [w, n, d].forEach((el, i, all) => { el.oninput = () => { const v = el.value.replace(/[^0-9]/g, ""); if (v !== el.value) { el.value = v; nudge(el); } upd(); }; el.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); (all[i + 1] || el).focus(); } }; });
     wrap.appendChild(f);
-    const hint = document.createElement("div"); hint.className = "muted"; hint.style.fontSize = ".85rem"; hint.textContent = whole ? "Whole number (if any), then top and bottom of the fraction." : "Top and bottom of the fraction."; wrap.appendChild(hint);
+    /* 22 Dec (owner): no line under the boxes; the layout shows what goes where */
     return wrap;
   }
   const f = document.createElement("label"); f.className = "st-field";
@@ -4389,11 +4392,10 @@ function stFinish() {
   const P = ST.paper, sc = stScore(P, ST.ans); ST.active = false; clearInterval(ST.tick); clearTimeout(ST.saveT);
   const att = { at: Date.now(), id: P.id, level: P.level, form: P.form, sit: P.sit, secs: ST.secs, marks: sc.marks, total: sc.total, answered: sc.answered, skills: sc.skills, ans: ST.ans, ok: sc.ok };
   const all = stAttempts(); all.push(att); store.set("starter:attempts", all.slice(-24)); store.set(stProgKey(P.id), null);
-  const pk = "starter:pair:" + P.level, rec = store.get(pk);
-  if (rec && rec.form === P.form && !rec.done.includes(P.sit)) store.set(pk, rec.done.length + 1 >= 2 ? null : { form: rec.form, done: [...rec.done, P.sit] }); else store.set(pk, { form: P.form, done: [P.sit] });
+  store.set("starter:pair:" + P.level, null);   /* 22 Dec: no pairs of sittings any more */
   const hist = getHistory(), types = {}; Object.entries(sc.skills).forEach(([k, v]) => { const s = stSkills(P.level).find(x => x.id === k); types["Initial assessment · " + (s ? s.name : k)] = v; });
-  hist.push({ at: att.at, topic: "Initial assessment " + P.sit, level: "All", mock: true, marks: sc.marks, total: sc.total, right: sc.marks, answered: sc.answered, secs: ST.secs, types }); store.set("history", hist.slice(-300));
-  Log.add("sessions", { kind: "assessment", name: "Initial assessment " + P.sit, marks: sc.marks, total: sc.total, answered: sc.answered, secs: Math.min(20000, ST.secs | 0), details: sc.skills });
+  hist.push({ at: att.at, topic: "Initial assessment", level: "All", mock: true, marks: sc.marks, total: sc.total, right: sc.marks, answered: sc.answered, secs: ST.secs, types }); store.set("history", hist.slice(-300));
+  Log.add("sessions", { kind: "assessment", name: "Initial assessment", marks: sc.marks, total: sc.total, answered: sc.answered, secs: Math.min(20000, ST.secs | 0), details: sc.skills });
   stSaveCheckup(P.level); saveProgress(); renderStreak(); stResult(att);
 }
 /* feed the map into Today's practice, which already weights topics by a check-up result */
@@ -4406,15 +4408,15 @@ function stResult(att) {
   const P = STARTER.papers.find(p => p.id === att.id), map = stMap(att.level), box = $("stResult"), pct = att.total ? Math.round(att.marks / att.total * 100) : 0;
   const weak = stMapRows(map).filter(r => r.pct < 80).sort((a, b) => a.pct - b.pct).slice(0, 3).map(r => r.name);
   $("stIntro").hidden = true; $("stExam").hidden = true; box.hidden = false;
-  const other = att.sit === "A" ? "B" : "A", otherDone = map.parts.some(a => a.sit === other);
-  box.innerHTML = `<div style="display:grid;gap:14px"><h2>Initial assessment ${att.sit} finished</h2>
+  const lost = att.marks < att.total;
+  box.innerHTML = `<div style="display:grid;gap:14px"><h2>Initial assessment finished</h2>
     <p class="score">${att.marks} / ${att.total}</p><p class="muted">${pct}% · time ${fmtTime(att.secs)}${att.secs > (att.level === "y4" ? 45 : 60) * 60 ? " (over the " + (att.level === "y4" ? 45 : 60) + "-minute exam time)" : ""}</p>
-    <p>${otherDone ? (weak.length ? "Start with " + weak.join(", ") + ". Today's practice now leans towards these topics." : "No weak skills. Keep practising a mix.") : `Do Initial assessment ${other} on another day to complete your skill map.`}</p>
+    <p>${weak.length ? "Start with " + weak.join(", ") + ". Today's practice now leans towards these topics." : "No weak skills. Keep practising a mix."}</p>
     <h3>Your progress</h3><div id="stMapBox2">${stMapHTML(map)}</div>
-    <div class="row"><button class="primary" id="stAgain" type="button">${otherDone ? "Back to Initial assessment" : "Do Initial assessment " + other}</button><button class="ghost" id="stHome" type="button">Home</button></div>
-    <h3>Your answers</h3><div class="st-rev" id="stRev">${stReviewHTML(P, att)}</div></div>`;
+    <div class="row"><button class="primary" id="stHome" type="button">Home</button><button class="ghost" id="stAgain" type="button">Back to Initial assessment</button></div>
+    <h3>Your answers</h3>${lost ? '<p class="muted small">Open a question to see how to work out the parts you missed.</p>' : ""}<div class="st-rev" id="stRev">${stReviewHTML(P, att)}</div></div>`;
   stWireMap($("stMapBox2"));
-  $("stAgain").onclick = () => { if (!otherDone) { ST.level = att.level; ST.form = att.form; stStart(other); } else stOpen(); };
+  $("stAgain").onclick = () => stOpen();
   $("stHome").onclick = () => show("home"); window.scrollTo(0, 0);
 }
 function stReviewHTML(P, att) {
@@ -4423,7 +4425,7 @@ function stReviewHTML(P, att) {
     const e = att.ok[qi].reduce((a, b) => a + b, 0);
     return `<details><summary>Question ${q.n} · ${e} / ${q.parts.length}</summary>${q.parts.map((p, pi) => {
       const mine = show1(att.ans[qi + "." + pi]);
-      return `<div class="rp"><div class="${att.ok[qi][pi] ? "ok" : "no"}">${att.ok[qi][pi] ? "✓" : "✗"}</div><div>${fracHTML(p.t)}<br><span class="ans">${mine ? "Your answer: " + fracHTML(String(mine)) : "No answer"}${att.ok[qi][pi] ? "" : " · Correct answer: " + fracHTML(p.a)}</span></div></div>`;
+      return `<div class="rp"><div class="${att.ok[qi][pi] ? "ok" : "no"}">${att.ok[qi][pi] ? "✓" : "✗"}</div><div>${fracHTML(p.t)}<br><span class="ans">${mine ? "Your answer: " + fracHTML(String(mine)) : "No answer"}${att.ok[qi][pi] ? "" : " · Correct answer: " + fracHTML(p.a)}</span>${att.ok[qi][pi] || !p.w ? "" : `<div class="st-how"><b>How to work it out</b>${p.w.map(l => `<span>${fracHTML(l)}</span>`).join("")}</div>`}</div></div>`;
     }).join("")}</details>`;
   }).join("");
 }
@@ -4434,14 +4436,14 @@ function starterParentHTML() {
   const d = t => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
   const lvName = l => l === "y4" ? "Year 4" : "Year 5–6";
   const shown = [...new Set(att.map(a => a.level))].map(lv => { const m = stMap(lv); return m ? `<h4>Your progress</h4>${stMapHTML(m)}` : ""; }).join("");
-  return `<h3>Initial assessment</h3>${shown}<table class="ptable"><tr><th>Date</th><th>Assessment</th><th class="n">Marks</th><th class="n">Time</th></tr>${att.slice(0, 8).map(a => `<tr><td>${d(a.at)}</td><td>Initial assessment ${a.sit}</td><td class="n">${a.marks}/${a.total}</td><td class="n">${fmtTime(a.secs)}</td></tr>`).join("")}</table>`;
+  return `<h3>Initial assessment</h3>${shown}<table class="ptable"><tr><th>Date</th><th>Assessment</th><th class="n">Marks</th><th class="n">Time</th></tr>${att.slice(0, 8).map(a => `<tr><td>${d(a.at)}</td><td>Initial assessment</td><td class="n">${a.marks}/${a.total}</td><td class="n">${fmtTime(a.secs)}</td></tr>`).join("")}</table>`;
 }
 function renderStarterHome() {
   const att = stAttempts(), lv = stDefaultLevel(), map = stMap(lv);
-  if (!map) { $("starterT1").textContent = att.length ? "Initial assessment" : "Initial assessment: start here"; $("starterT2").textContent = "Two short tests that show what to practise"; return; }
+  if (!map) { $("starterT1").textContent = att.length ? "Initial assessment" : "Initial assessment: start here"; $("starterT2").textContent = "One test that shows what to practise"; return; }
   const rows = stMapRows(map).filter(r => r.pct < 80).sort((a, b) => a.pct - b.pct).slice(0, 3).map(r => r.name);
   $("starterT1").textContent = "Your progress";
-  $("starterT2").textContent = (map.parts.length < 2 ? "Initial assessment " + (map.parts[0].sit === "A" ? "B" : "A") + " still to do · " : "") + "tap to open";
+  $("starterT2").textContent = "tap to open";
 }
 /* ----- three plans: papers / papers and topics / topics first ----- */
 const PLANS = { papers: ["Papers", "a paper every week, then go over what went wrong", 7], mixed: ["Papers and topics", "daily topic practice on your weaker skills, a paper every 2 weeks", 14], topics: ["Topics first", "daily practice on the skills that need work, a topic test each week, a paper each month", 28] };
@@ -4525,7 +4527,7 @@ $("topicsToggle").onclick = () => { document.body.classList.toggle("show-topics"
 /* ----- child profile ----- */
 function profResults() {
   const out = [];
-  stAttempts().forEach(a => out.push({ at: a.at, name: "Initial assessment " + a.sit, marks: a.marks, total: a.total, secs: a.secs, att: a }));
+  stAttempts().forEach(a => out.push({ at: a.at, name: "Initial assessment", marks: a.marks, total: a.total, secs: a.secs, att: a }));
   getHistory().filter(h => h.mock && !h.retake && !/^Initial assessment|^Starter/.test(h.topic)).forEach(h => out.push({ at: h.at, name: h.topic, marks: h.marks, total: h.total, secs: h.secs, exam: !!h.paper || /^Practice test|^Exam-like/.test(h.topic) }));
   return out.sort((a, b) => b.at - a.at);
 }
@@ -4550,10 +4552,9 @@ function profTrendSVG(rows) {
     <path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>${pts.map((r, i) => `<circle cx="${x(i)}" cy="${y(r.marks / r.total * 100)}" r="4" fill="var(--accent)"><title>${stEsc(r.name)}: ${Math.round(r.marks / r.total * 100)}%</title></circle>`).join("")}</svg>`;
 }
 function profSkillTrend(lv) {
-  /* compare whole sets (sittings A+B of form 1 vs form 2), not one sitting with the other */
-  const sets = {}; stAttempts().filter(a => a.level === lv).forEach(a => { const s = sets[a.form] = sets[a.form] || { at: 0, sk: {} }; s.at = Math.max(s.at, a.at); Object.entries(a.skills).forEach(([k, [e, t]]) => { const v = s.sk[k] = s.sk[k] || [0, 0]; v[0] += e; v[1] += t; }); });
+  /* 22 Dec: one assessment at a time, so compare the latest assessment with the one before it */
   const last = {}, prev = {};
-  Object.values(sets).sort((x, y) => x.at - y.at).forEach(s => Object.entries(s.sk).forEach(([k, [e, t]]) => { if (!t) return; if (k in last) prev[k] = last[k]; last[k] = e / t; }));
+  stAttempts().filter(a => a.level === lv).sort((x, y) => x.at - y.at).forEach(a => Object.entries(a.skills).forEach(([k, [e, t]]) => { if (!t) return; if (k in last) prev[k] = last[k]; last[k] = e / t; }));
   return k => !(k in prev) ? "" : last[k] > prev[k] + 0.05 ? ' <span class="up" title="Better than last time">↑</span>' : last[k] < prev[k] - 0.05 ? ' <span class="down" title="Lower than last time">↓</span>' : "";
 }
 

@@ -1,0 +1,48 @@
+# recalculates every "a op b = c" in the assessment explanations and checks the last line leads to the answer
+import json, re
+from fractions import Fraction as F
+s = open("/home/claude/pkg/app/index.html").read()
+line = [l for l in s.split("\n") if l.startswith("const STARTER = ")][0]
+d = json.loads(line[len("const STARTER = "):].rstrip().rstrip(";"))
+num = r"-?\d+(?:\.\d+)?"
+term = rf"(?:\d+ \d+/\d+|\d+/\d+|{num})"
+chain = re.compile(rf"({term}(?: [+−×÷] {term})+) = ({term})(?! remainder)")
+eqfr = re.compile(rf"(?<![\d/+−×÷] )(\d+/\d+|{num}) = (\d+ \d+/\d+|\d+/\d+|{num})(?![\d/])")
+def val(t):
+    t = t.strip(); m = re.fullmatch(r"(\d+) (\d+)/(\d+)", t)
+    if m: return int(m[1]) + F(int(m[2]), int(m[3]))
+    if "/" in t: a, b = t.split("/"); return F(int(a), int(b))
+    return F(t)
+def ev(e):
+    toks = re.split(r" ([+−×÷]) ", e); v = [val(toks[0])]; ops = []
+    for i in range(1, len(toks), 2):
+        op, x = toks[i], val(toks[i + 1])
+        if op == "×": v[-1] *= x
+        elif op == "÷": v[-1] /= x
+        else: ops.append(op); v.append(x)
+    r = v[0]
+    for op, x in zip(ops, v[1:]): r = r + x if op == "+" else r - x
+    return r
+checked = bad = 0; noans = []; rules = []
+for P in d["papers"]:
+    if P["level"] != "y56": continue
+    for q in P["qs"]:
+        for pi, p in enumerate(q["parts"]):
+            for l in p["w"]:
+                c = re.sub(r"[£°%]", "", l); c = re.sub(r"(\d) (cm²|cm|minutes|inches|sweets|eggs|g|ml)\b", r"\1", c)
+                c = c.replace("²", "").replace("³", "")
+                for m in chain.finditer(c):
+                    checked += 1
+                    if ev(m[1]) != val(m[2]): bad += 1; print("WRONG", q["id"], pi, l, "|", m[0], ev(m[1]))
+                for m in eqfr.finditer(c):
+                    if chain.search(c) and m.start() >= chain.search(c).start(): continue
+                    checked += 1
+                    if val(m[1]) != val(m[2]): bad += 1; print("WRONG eq", q["id"], pi, l, "|", m[0])
+                if re.search(r"\d,\d{3}", l) or "!" in l or re.match(r"\d+[.)] ", l) or "column" in l.lower() or "average" in l.lower() or re.search(r"£\d+(?!\.\d\d)(?!\d)", l): rules.append((q["id"], pi, l))
+            core = re.sub(r"\s*(cm²|cm)$", "", p["a"]); core = re.sub(r"\.00$", "", core) if core.startswith("£") else core
+            last = " ".join(p["w"][-2:])
+            if p["s"]["k"] == "ch" and not re.search(r"\d", p["a"]):
+                ok = p["a"].split()[0].lower() in " ".join(p["w"]).lower()
+            else: ok = core.replace("£", "") in last or core in last
+            if not ok: noans.append((q["id"], pi, p["a"], p["w"][-1]))
+print("calculations checked", checked, "wrong", bad); print("rule breaks", rules); print("answer not in the last lines", noans)
