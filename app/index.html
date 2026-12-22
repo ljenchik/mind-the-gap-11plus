@@ -498,6 +498,7 @@ select.year { font: inherit; font-weight: 700; border: 0; border-radius: 999px; 
 .st-rev .rp { display: grid; grid-template-columns: 1.6em 1fr; gap: 2px 6px; padding: 6px 0 6px 4px; font-size: .95rem; }
 .st-rev .rp .ok { color: var(--good); font-weight: 700; } .st-rev .rp .no { color: var(--bad); font-weight: 700; }
 .st-rev .rp div:nth-child(2) { white-space: pre-line; }
+.pmore-h { margin: 14px 0 4px; }
 .st-how { margin: 6px 0 4px; padding: 7px 10px; border-left: 3px solid var(--accent); background: var(--soft, #f3f6f7); border-radius: 0 8px 8px 0; display: grid; gap: 3px; white-space: normal; } .st-how b { font-size: .85rem; }
 .st-rev .ans { color: var(--muted); }
 
@@ -3453,7 +3454,8 @@ function pStripHTML(sel) {
     if (!ex.length) return ""; const sc = xs => Math.round(xs.reduce((a, r) => a + r.marks / r.total, 0) / xs.length * 60);
     const now = sc(ex.slice(0, 3)), before = ex.length > 1 ? sc(ex.slice(1, 4)) : null, d = before === null ? 0 : now - before;
     return `Estimated score ${now}/60` + (before === null || !d ? "" : d > 0 ? ` · up ${d}` : ` · down ${-d}`); });
-  return `<div class="pkids" role="group" aria-label="Your children">${children().map(k => `<button type="button" class="pkid" data-pk="${stEsc(k.id)}" aria-pressed="${k.id === sel}">${avatarHTML(k, "kidav")}<span><b>${stEsc(k.name || "Child")}</b>${est(k) ? `<small class="est">${stEsc(est(k))}</small>` : ""}<small>${stEsc(week(k))}</small><small>${stEsc(line(k))}</small></span></button>`).join("")}
+  const many = children().length > 1;   /* 22 Dec (owner): no repeats of what is shown just below */
+  return `<div class="pkids" role="group" aria-label="Your children">${children().map(k => `<button type="button" class="pkid" data-pk="${stEsc(k.id)}" aria-pressed="${k.id === sel}">${avatarHTML(k, "kidav")}<span><b>${stEsc(k.name || "Child")}</b>${many && est(k) ? `<small class="est">${stEsc(est(k))}</small>` : ""}<small>${stEsc(line(k))}</small></span></button>`).join("")}
     <button type="button" class="pkid add" id="pkAdd"><span class="plus" aria-hidden="true">+</span><span><b>Add a child</b><small>Each child has their own progress</small></span></button></div>`;
 }
 function pDefaultTab() { return "kid:" + (window.__pkid || meKid().id); }
@@ -3476,10 +3478,10 @@ function renderKidProgress(id) {
   const box = $("pKids"), k = children().find(c => c.id === id) || { id, name: "" };
   asChild(id, () => {
     renderProfile(box, { id });
-    box.firstElementChild.insertAdjacentHTML("beforeend", `<details class="weekly psec"><summary><b>This week's note</b> <span class="muted small">to share</span></summary><pre class="wnote">${stEsc(weeklyNote(k))}</pre>
-      <div class="row"><button class="ghost" type="button" id="kShare">Share or copy</button><a class="ghost linkbtn" href="mailto:?subject=${encodeURIComponent("This week in Maths 11+")}&body=${encodeURIComponent(weeklyNote(k))}">Email it</a></div></details>
-      <details class="psec"><summary><b>Practice log</b></summary><div id="pLog"></div></details>`);
-    renderProgress(box.querySelector("#pLog"));
+    /* 22 Dec (owner): less repetition. No separate note and log; the practice sets and the note buttons sit under Results */
+    const sets = getHistory().filter(x => x.answered > 0 && (!x.mock || x.retake)).slice(-12).reverse(), d = t => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    box.querySelector("#pMore").innerHTML = `${sets.length ? `<p class="pmore-h"><b>Topic practice</b></p><table><thead><tr><th>Date</th><th>Topic</th><th>Score</th><th>Time</th></tr></thead><tbody>${sets.map(x => `<tr><td>${d(x.at)}</td><td>${stEsc(x.topic)}</td><td>${x.marks} / ${x.total}</td><td>${x.secs ? fmtTime(x.secs) : ""}</td></tr>`).join("")}</tbody></table>` : ""}
+      <div class="row" style="margin-top:12px"><button class="ghost" type="button" id="kShare">Share this week's note</button><a class="ghost linkbtn" href="mailto:?subject=${encodeURIComponent("This week in Maths 11+")}&body=${encodeURIComponent(weeklyNote(k))}">Email it</a></div>`;
   });
   const sh = box.querySelector("#kShare"), text = asChild(id, () => weeklyNote(k));
   sh.onclick = async () => {
@@ -4692,6 +4694,7 @@ function renderProfile(into, parent) {   /* parent = { id }: shown inside Parent
   const days = new Set(hist.map(h => dayKey(h.at))).size, due = dueReviews().length, missed = Object.keys(store.get("review") || {}).length;
   const ready = res.filter(r => r.total).slice(0, 3), readiness = ready.length ? Math.round(ready.reduce((a, r) => a + r.marks / r.total, 0) / ready.length * 100) : null;
   const tr = profSkillTrend(lv), d = t => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const sets = hist.filter(h => h.answered > 0 && (!h.mock || h.retake)).length;   /* topic practice and retakes: listed under Results in Parents */
   /* 22 Dec (owner): in Parents the long parts are folded and open with a tap; the child's own page shows them as before */
   const fold = (title, note, html) => parent ? `<details class="psec"><summary><b>${title}</b>${note ? ` <span class="muted small">${note}</span>` : ""}</summary>${html}</details>` : `<h3>${title}</h3>${html}`;
   box.innerHTML = `<div class="prof" style="display:grid;gap:12px">
@@ -4704,13 +4707,13 @@ function renderProfile(into, parent) {   /* parent = { id }: shown inside Parent
     ${due && !parent ? `<button class="primary" id="profMistakes" type="button">Review my mistakes (${due} due)</button>` : ""}
     ${(() => { const h = heatHTML(heatData()), all = (h.match(/class="hcell /g) || []).length, none = (h.match(/not tried yet<\/span>/g) || []).length; return fold("Topic scores", `${all - none} of ${all} parts tried`, `<p class="muted small">Every topic and part, from the Initial assessment and practice. Tap a square to practise it.</p>${h}${HEAT_LEGEND}`); })()}
     ${fold("This week's plan", "", weekPlanHTML(weekPlan()))}
-    ${map ? `<details${parent ? ' class="psec"' : ""}><summary><strong>Initial assessment results</strong></summary>` : ""}
-    ${map ? stMapHTML(map).replace(/<strong>([^<]+)<\/strong>/g, (m, nm) => { const sk = stSkills(lv).find(s => s.name === nm.replace(/&amp;/g, "&")); return m + (sk ? tr(sk.id) : ""); }) : parent ? "" : `<p class="muted">No results yet. Do the Initial assessment to see your strong and weak skills.</p><button class="primary" id="profStart" type="button">Start the Initial assessment</button>`}
-    ${map ? "</details>" : ""}
-    ${parent ? `<details class="psec"><summary><b>Results</b> <span class="muted small">${res.length ? res.length + " test" + (res.length > 1 ? "s" : "") : "none yet"}</span></summary>` : "<h3>Results</h3>"}
+    ${map && !parent ? `<details><summary><strong>Initial assessment results</strong></summary>` : ""}
+    ${map && !parent ? stMapHTML(map).replace(/<strong>([^<]+)<\/strong>/g, (m, nm) => { const sk = stSkills(lv).find(s => s.name === nm.replace(/&amp;/g, "&")); return m + (sk ? tr(sk.id) : ""); }) : parent ? "" : `<p class="muted">No results yet. Do the Initial assessment to see your strong and weak skills.</p><button class="primary" id="profStart" type="button">Start the Initial assessment</button>`}
+    ${map && !parent ? "</details>" : ""}
+    ${parent ? `<details class="psec"><summary><b>Results</b> <span class="muted small">${[res.length ? res.length + " test" + (res.length > 1 ? "s" : "") : "", sets ? sets + " practice set" + (sets > 1 ? "s" : "") : ""].filter(Boolean).join(" · ") || "none yet"}</span></summary>` : "<h3>Results</h3>"}
     ${profTrendSVG(res)}
     ${res.length ? `<table><thead><tr><th>Date</th><th>Test</th><th>Score</th><th>Time</th><th></th></tr></thead><tbody>${res.slice(0, 30).map((r, i) => `<tr><td>${d(r.at)}</td><td>${stEsc(r.name)}</td><td>${r.marks} / ${r.total}${r.total ? " (" + Math.round(r.marks / r.total * 100) + "%)" : ""}</td><td>${r.secs ? fmtTime(r.secs) : ""}</td><td>${r.att ? `<button class="ghost" type="button" data-rev="${i}">Answers</button>` : ""}</td></tr>`).join("")}</tbody></table>` : `<p class="muted">No tests yet. Results from the Initial assessment, practice tests and mock tests appear here.</p>`}
-    ${parent ? "</details>" : ""}
+    ${parent ? '<div id="pMore"></div></details>' : ""}
     </div>`;
   box.querySelectorAll("[data-kid]").forEach(b => b.onclick = () => switchChild(b.dataset.kid));
   box.querySelectorAll("[data-rev]").forEach(b => b.onclick = () => { const r = res[+b.dataset.rev]; ST.level = r.att.level; show("starterView"); stResult(r.att); });
@@ -4980,7 +4983,7 @@ function renderPlan() {
   const status = cloudAccess() ? `Full access until ${d(cloudAccess().until)}.` : a ? `Full access on this device${a.kind === "code" ? " (access code)" : ""}.` : PAYWALL ? "Free plan." : "Everything is free while the app is being tested.";
   const card = (k, title, price, line) => `<div class="kidcard"><h3>${title} · ${price}</h3><p class="muted small">${line}</p><button class="primary" type="button" data-buy="${k}">Choose</button></div>`;
   const open = !!(box.querySelector("#planFold") || {}).open || window.__planOpen === true; window.__planOpen = false;
-  box.innerHTML = `<details class="psec" id="planFold"${open ? " open" : ""}><summary><b>Account and plan</b> <span class="muted small">${status.replace(/\.$/, "")}</span></summary><div style="display:grid;gap:14px;margin-top:8px">
+  box.innerHTML = `<details class="psec" id="planFold"${open ? " open" : ""}><summary><b>Account and plan</b> <span class="muted small">${!PAYWALL && !a && !cloudAccess() ? "Free during testing" : status.replace(/\.$/, "")}</span></summary><div style="display:grid;gap:14px;margin-top:8px">
     <h2>Account</h2><div id="acctBox"></div>
     <h3>Plan</h3><p>${status}</p>
     ${PAYWALL && !cloudAccess() && !a ? `<p class="muted small">Free: the initial assessment, Papers 1 and ${FREE.papers}, and ${FREE.sessionsPerDay} topic sessions a day.</p>

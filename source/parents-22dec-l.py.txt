@@ -1,0 +1,52 @@
+# 22 Dec (l), owner: the Parents page has "too much repetitive information".
+# Parents now has three progress lines (Topic scores, This week's plan, Results). Gone from Parents: Initial assessment results
+# (same as Topic scores), Practice log (its numbers repeat the boxes above; its list of sets moves into Results) and the note fold
+# (now two buttons under Results). The child card no longer repeats the score and the minutes shown just below it.
+import sys
+ROOT = "/home/claude/pkg/"
+R = []
+def rep(a, b): R.append((a, b))
+
+# 1. no "Initial assessment results" fold in Parents
+rep('''    ${map ? `<details${parent ? ' class="psec"' : ""}><summary><strong>Initial assessment results</strong></summary>` : ""}
+    ${map ? stMapHTML(map)''', '''    ${map && !parent ? `<details><summary><strong>Initial assessment results</strong></summary>` : ""}
+    ${map && !parent ? stMapHTML(map)''')
+rep('''<button class="primary" id="profStart" type="button">Start the Initial assessment</button>`}
+    ${map ? "</details>" : ""}''', '''<button class="primary" id="profStart" type="button">Start the Initial assessment</button>`}
+    ${map && !parent ? "</details>" : ""}''')
+# 2. Results: tests, then topic practice, then the note buttons
+rep('''<summary><b>Results</b> <span class="muted small">${res.length ? res.length + " test" + (res.length > 1 ? "s" : "") : "none yet"}</span></summary>` : "<h3>Results</h3>"}''',
+    '''<summary><b>Results</b> <span class="muted small">${[res.length ? res.length + " test" + (res.length > 1 ? "s" : "") : "", sets ? sets + " practice set" + (sets > 1 ? "s" : "") : ""].filter(Boolean).join(" · ") || "none yet"}</span></summary>` : "<h3>Results</h3>"}''')
+rep('''    ${parent ? "</details>" : ""}
+    </div>`;
+  box.querySelectorAll("[data-kid]")''', '''    ${parent ? '<div id="pMore"></div></details>' : ""}
+    </div>`;
+  box.querySelectorAll("[data-kid]")''')
+rep('''  const tr = profSkillTrend(lv), d = t => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  /* 22 Dec (owner): in Parents the long parts are folded''', '''  const tr = profSkillTrend(lv), d = t => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const sets = hist.filter(h => h.answered > 0 && (!h.mock || h.retake)).length;   /* topic practice and retakes: listed under Results in Parents */
+  /* 22 Dec (owner): in Parents the long parts are folded''')
+rep('''    box.firstElementChild.insertAdjacentHTML("beforeend", `<details class="weekly psec"><summary><b>This week's note</b> <span class="muted small">to share</span></summary><pre class="wnote">${stEsc(weeklyNote(k))}</pre>
+      <div class="row"><button class="ghost" type="button" id="kShare">Share or copy</button><a class="ghost linkbtn" href="mailto:?subject=${encodeURIComponent("This week in Maths 11+")}&body=${encodeURIComponent(weeklyNote(k))}">Email it</a></div></details>
+      <details class="psec"><summary><b>Practice log</b></summary><div id="pLog"></div></details>`);
+    renderProgress(box.querySelector("#pLog"));''',
+'''    /* 22 Dec (owner): less repetition. No separate note and log; the practice sets and the note buttons sit under Results */
+    const sets = getHistory().filter(x => x.answered > 0 && (!x.mock || x.retake)).slice(-12).reverse(), d = t => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    box.querySelector("#pMore").innerHTML = `${sets.length ? `<p class="pmore-h"><b>Topic practice</b></p><table><thead><tr><th>Date</th><th>Topic</th><th>Score</th><th>Time</th></tr></thead><tbody>${sets.map(x => `<tr><td>${d(x.at)}</td><td>${stEsc(x.topic)}</td><td>${x.marks} / ${x.total}</td><td>${x.secs ? fmtTime(x.secs) : ""}</td></tr>`).join("")}</tbody></table>` : ""}
+      <div class="row" style="margin-top:12px"><button class="ghost" type="button" id="kShare">Share this week's note</button><a class="ghost linkbtn" href="mailto:?subject=${encodeURIComponent("This week in Maths 11+")}&body=${encodeURIComponent(weeklyNote(k))}">Email it</a></div>`;''')
+# 3. the child card: the score only when there are two or more children to compare; minutes are in the boxes below
+rep('''${est(k) ? `<small class="est">${stEsc(est(k))}</small>` : ""}<small>${stEsc(week(k))}</small><small>${stEsc(line(k))}</small></span></button>`).join("")}''',
+    '''${many && est(k) ? `<small class="est">${stEsc(est(k))}</small>` : ""}<small>${stEsc(line(k))}</small></span></button>`).join("")}''')
+rep('''  return `<div class="pkids" role="group" aria-label="Your children">${children().map(k =>''', '''  const many = children().length > 1;   /* 22 Dec (owner): no repeats of what is shown just below */
+  return `<div class="pkids" role="group" aria-label="Your children">${children().map(k =>''')
+# 4. Account and plan: a short status on the closed line
+rep('''<summary><b>Account and plan</b> <span class="muted small">${status.replace(/\\.$/, "")}</span></summary>''',
+    '''<summary><b>Account and plan</b> <span class="muted small">${!PAYWALL && !a && !cloudAccess() ? "Free during testing" : status.replace(/\\.$/, "")}</span></summary>''')
+rep('''.st-how { margin: 6px 0 4px;''', '''.pmore-h { margin: 14px 0 4px; }
+.st-how { margin: 6px 0 4px;''')
+for path in ["app/index.html", "source/app-template.html.txt"]:
+    s = open(ROOT + path).read()
+    for a, b in R:
+        if s.count(a) != 1: print("COUNT", s.count(a), path, a[:100]); sys.exit(1)
+        s = s.replace(a, b)
+    open(ROOT + path, "w").write(s); print("patched", path)
