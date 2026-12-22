@@ -1,0 +1,66 @@
+# 21 Dec, late (owner: "please include them"):
+# 1. The option rules now apply to Papers 1 to 4 and their retakes as well (options only; the questions are not changed).
+# 2. Question 1 c) and similar: a multiplication or division labelled "Add and subtract" becomes "Multiply and divide" in all papers and retakes,
+#    so a mistake counts against the right topic on the progress map.
+import json, re, sys, collections, hashlib
+P = "/home/claude/pkg/app/"; dec = json.JSONDecoder(); log = collections.Counter(); ex = []
+DRY = "--dry" in sys.argv
+SUP = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+WHICH = re.compile(r"Which (?:is|number is|fraction is) (?:the )?(?:larger|smaller|bigger|greater|longer|shorter|heavier|lighter|more|less)[,:]? (.+?) or (.+?)\?\s*$")
+KIND = re.compile(r"What is the (largest|smallest) number (?:of boxes )?[A-Z][a-z]+ could have(?: thought of)?\?\s*$")
+def num(t):
+    m = re.match(r"^(£?)(\d+(?:\.(\d+))?)(\D*)$", str(t)); return (float(m.group(2)), m) if m else None
+for path, var in [(P + "index.html", "const QUESTIONS = "), (P + "source/questions-cem.js", "window.CEM_Q = "), (P + "source/papers-retake.js", "window.CEM_TWIN = ")]:
+    s = open(path, encoding="utf-8").read(); i = s.index(var) + len(var); O, e = dec.raw_decode(s, i)
+    for q in (O if isinstance(O, list) else [x for v in O.values() for x in v]):
+        if not isinstance(q, dict) or "q" not in q: continue
+        last = q["q"].split("\n")[-1]
+        # 2. the topic label of a written multiplication or division
+        if q.get("paper") and q.get("skill") == "as" and re.search(r"[×÷]", last) and not re.search(r"[+−]", last):
+            q["skill"] = "md"
+            for f in ("k", "t", "tab", "bp"):
+                if q.get(f) == "Add and subtract": q[f] = "Multiply and divide"
+            log["label: now Multiply and divide"] += 1
+        if q.get("paper") not in ("PT1", "PT2", "PT3", "PT4") or q.get("parts") or (q.get("optOrder") and len(q["optOrder"]) >= 3): continue
+        # 1. the data rules, for Papers 1 to 4 only (Papers 5 to 60 and the topics had them earlier today)
+        m = WHICH.search(last)
+        if m and not re.search(r"\s{4,}", last) and q["a"] in (m.group(1).strip(), m.group(2).strip()):
+            x, y = m.group(1).strip(), m.group(2).strip(); q["optOrder"] = [x, y, "They are equal"]; q["wrong"] = [y if q["a"] == x else x, "They are equal"]; log["P1-4: which of two"] += 1; continue
+        m = KIND.search(q["q"])
+        if m and re.match(r"^\d+$", str(q["a"])):
+            a = int(q["a"]); w = [a - 1, a + 1, a + 2] if m.group(1) == "largest" else [a + 1, a - 1, a - 2]
+            if min(w) >= 1: q["wrong"] = [str(x) for x in w]; log["P1-4: largest or smallest"] += 1; ex.append((q["id"], q["a"], q["wrong"]))
+        m = re.search(r"(?:(\d+)/(\d+)|(\d+)%) of (£?)(\d+(?:\.\d+)?)", last)
+        if m and isinstance(q.get("wrong"), list) and len(q["wrong"]) >= 3 and not (m.group(1) and int(m.group(1)) >= int(m.group(2))) and not (m.group(3) and int(m.group(3)) > 100):
+            N = float(m.group(5)); A = num(q["a"])
+            if A and A[0] <= N:
+                new = list(q["wrong"]); ch = False
+                for k, w in enumerate(new):
+                    Wn = num(w)
+                    if Wn and Wn[0] > N:
+                        a, mm = A; dp = len(mm.group(3) or ""); step = 10 if dp == 0 and a >= 20 and a % 10 == 0 else 1
+                        for v in [a + step, a - step, a + 2 * step, a - 2 * step, a + 3 * step, a - 3 * step]:
+                            o = mm.group(1) + f"{v:.{dp}f}" + mm.group(4)
+                            if 0 < v <= N and o != q["a"] and o not in new: new[k] = o; ch = True; break
+                if ch: ex.append((q["id"], q["a"], q["wrong"], new)); q["wrong"] = new; log["P1-4: option bigger than the whole"] += 1
+    if not DRY: open(path, "w", encoding="utf-8").write(s[:i] + json.dumps(O, ensure_ascii=False) + s[e:])
+print(dict(log)); [print(*x) for x in ex[:10]]
+if DRY: sys.exit()
+# code: the lock on Papers 1 to 4 comes off
+R = [
+('''  if (/^PT[1-4]$/.test(String(q.paper || ""))) return null;
+  const a = String(q.a).trim(), A = ownNum(a), pv = OWN_PV.test(q.q)''', '''  const a = String(q.a).trim(), A = ownNum(a), pv = OWN_PV.test(q.q)'''),
+('''if (/\\d/.test(a) || /^PT[1-4]$/.test(String(q.paper || ""))) return null;''', '''if (/\\d/.test(a)) return null;'''),
+('''   (not Papers 1 to 4, which the owner has checked):
+   1 the same kind and the same unit as the answer''', '''   (Papers 1 to 4 too, from 21 Dec, late: "please include them"):
+   1 the same kind and the same unit as the answer'''),
+]
+for path in [P + "index.html", "/home/claude/pkg/source/app-template.html.txt"]:
+    s = open(path, encoding="utf-8").read()
+    for old, new in R:
+        if s.count(old) != 1: sys.exit(f"{path}: found {s.count(old)}: {old[:60]!r}")
+        s = s.replace(old, new)
+    open(path, "w", encoding="utf-8").write(s); print("patched", path)
+
+# Also on 21 Dec g (patched by hand in index.html and the template): in a place-value or digits question an option is still rejected
+# when it is 5 times bigger or smaller than a whole-number answer of 100 or more and is not a ten-times mistake (no 26 next to 1026).

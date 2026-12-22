@@ -1,0 +1,25 @@
+# 21 Dec, late (owner, after Paper 5):
+# 1. Options such as "13 hours 51 minutes" go in two columns, not four rows. One column is kept only for really long options (over 22 characters).
+# 2. "What is the largest number Mia could have thought of?" (answer 13): 12 in place of 11. The options are now the numbers next to the answer,
+#    with the other end of the range among them: largest L gives L−1, L, L+1, L+2 and smallest S gives S−2, S−1, S, S+1.
+#    Extended to every question of the kind (a number or a number of boxes, multiplied and then rounded). Papers 1 to 4 are not touched.
+import json, re, sys, collections
+P = "/home/claude/pkg/app/"; dec = json.JSONDecoder(); log = collections.Counter()
+KIND = re.compile(r"What is the (largest|smallest) number (?:of boxes )?[A-Z][a-z]+ could have(?: thought of)?\?\s*$")
+for path, var in [(P + "index.html", "const QUESTIONS = "), (P + "source/questions-cem.js", "window.CEM_Q = "), (P + "source/papers-retake.js", "window.CEM_TWIN = ")]:
+    s = open(path, encoding="utf-8").read(); i = s.index(var) + len(var); O, e = dec.raw_decode(s, i)
+    for q in (O if isinstance(O, list) else [x for v in O.values() for x in v]):
+        if not isinstance(q, dict) or "q" not in q or q.get("paper") in ("PT1", "PT2", "PT3", "PT4"): continue
+        m = KIND.search(q["q"])
+        if not m or not re.match(r"^\d+$", str(q["a"])) or (q.get("optOrder") and len(q["optOrder"]) >= 3): continue
+        a = int(q["a"]); w = [a - 1, a + 1, a + 2] if m.group(1) == "largest" else [a + 1, a - 1, a - 2]
+        if min(w) < 1: continue
+        q["wrong"] = [str(x) for x in w]; log[m.group(1)] += 1
+    open(path, "w", encoding="utf-8").write(s[:i] + json.dumps(O, ensure_ascii=False) + s[e:])
+print(dict(log))
+old = '''  box.className = "options" + (q.optCol || built.options.some(o => o.length > 14 || /\\ba\\)/.test(o)) ? " long" : "");'''
+new = '''  box.className = "options" + (q.optCol || built.options.some(o => o.length > 22 || /\\ba\\)/.test(o)) ? " long" : "");   /* 21 Dec (owner): "13 hours 51 minutes" goes in two columns, not four rows */'''
+for path in [P + "index.html", "/home/claude/pkg/source/app-template.html.txt"]:
+    s = open(path, encoding="utf-8").read()
+    if s.count(old) != 1: sys.exit(f"{path}: found {s.count(old)}")
+    open(path, "w", encoding="utf-8").write(s.replace(old, new)); print("patched", path)

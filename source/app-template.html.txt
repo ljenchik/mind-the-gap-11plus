@@ -1300,7 +1300,7 @@ function mistakeOptions(q) {
    Always, Sometimes, Never · Yes, No · the packs, people, words or corners named in the question · the days either side. */
 let NAME_POOL = null;
 function wordOptions(q) {
-  const a = String(q.a).trim(), text = String(q.q); if (/\d/.test(a) || /^PT[1-4]$/.test(String(q.paper || ""))) return null;
+  const a = String(q.a).trim(), text = String(q.q); if (/\d/.test(a)) return null;
   const rest = l => l.filter(x => x !== a), has = w => new RegExp("(^|[^A-Za-z])" + w + "([^A-Za-z]|$)").test(text);
   if (/^(Always|Sometimes|Never)$/.test(a)) return rest(["Always", "Sometimes", "Never"]);
   if (/^(Always|Sometimes|Never) true$/.test(a)) return rest(["Always true", "Sometimes true", "Never true"]);
@@ -1343,7 +1343,7 @@ function wrongAnswersFor(q) {
   return res.slice(0, 3);
 }
 /* 21 Dec (owner): the rules read from the options the owner corrected, for every question whose options the app makes itself
-   (not Papers 1 to 4, which the owner has checked):
+   (Papers 1 to 4 too, from 21 Dec, late: "please include them"):
    1 the same kind and the same unit as the answer
    2 close to the answer and the same size: no 2 or 120 next to 12, no 48 next to 148
    3 as round as the answer: 160 goes with 150, 170 and 180, and £9.00 with £9.50 and £10.00
@@ -1354,7 +1354,6 @@ function wrongAnswersFor(q) {
 const OWN_PV = /(×|÷)\s*(10|100|1000)\b|place value|value of the (digit|\d)|tenths|hundredths|thousandths|[×÷] □|□ [×÷]|decimals?\b|\d\.\d+ [×÷] \d|\bin (mm|cm|m|km|g|kg|ml|litres?|pence|grams|millilitres)\b|how many (mm|cm|metres|grams|millilitres|pence)|\bdigits?\b|in figures/i;
 const ownNum = t => { const m = String(t).replace(/,/g, "").match(/^([−-]?)(£?)(\d+(?:\.(\d+))?)(\D*)$/); return m ? { v: +m[3] * (m[1] ? -1 : 1), neg: m[1], pre: m[2], suf: m[5].trim(), dp: (m[4] || "").length, raw: m } : null; };
 function ownerRule(q) {
-  if (/^PT[1-4]$/.test(String(q.paper || ""))) return null;
   const a = String(q.a).trim(), A = ownNum(a), pv = OWN_PV.test(q.q), toks = t => String(t).match(/\d+/g) || [], at = toks(a);
   const fm = a.match(/^(?:(\d+) )?(\d+)\/(\d+)$/), proper = fm && !fm[1] && +fm[2] < +fm[3];
   return w => {
@@ -1385,7 +1384,7 @@ function ownerRule(q) {
       if (x >= 200 && x % 100 === 0 && c(W.v) % 1000 !== 0) return false;
     }
     if (A.pre === "£" && A.dp === 2 && !pounds && c(x) % 10 === 0 && c(W.v) % 5 !== 0) return false;
-    if (pv) return true;
+    if (pv) return !(A.dp === 0 && W.dp === 0 && x >= 100 && (r <= 0.2 || r >= 5));   /* no 26 next to 1026, even in a question about digits */
     if (W.v <= 0 || W.dp !== A.dp) return false;
     if (x >= 100 ? (r <= 0.5 || r >= 2) : x >= 20 ? (d > 12 && (r <= 0.34 || r >= 3)) : (W.v > x + Math.max(6, x) || (x >= 8 && W.v < x / 2))) return false;
     return true;
@@ -3033,11 +3032,12 @@ function renderQ0() {
     inp.focus({ preventScroll: true });
     return;
   }
-  box.className = "options" + (q.optCol || built.options.some(o => o.length > 14 || /\ba\)/.test(o)) ? " long" : "");
+  box.className = "options" + (q.optCol || built.options.some(o => o.length > 22 || /\ba\)/.test(o)) ? " long" : "");   /* 21 Dec (owner): "13 hours 51 minutes" goes in two columns, not four rows */
   if (!box.classList.contains("long") && built.options.length >= 3 && built.options.length <= 5 && built.options.every(o => String(o).length <= 10)) { box.classList.add("onerow"); box.style.setProperty("--n", built.options.length); }   /* one row on a laptop (owner, 1 Dec) */
   built.options.forEach(o => {
     const b = document.createElement("button");
     b.type = "button"; b.className = "opt"; b.innerHTML = fracHTML(o); b.dataset.value = o;
+    { const hm = String(o).match(/^(\d+ hours?) (\d+ minutes?)$/); if (hm) { b.textContent = ""; hm.slice(1).forEach((part, i) => { if (i) b.append(" "); const sp = document.createElement("span"); sp.className = "nw"; sp.textContent = part; b.append(sp); }); b.dataset.value = o; } }   /* breaks between the hours and the minutes */
     if (o.includes(" · ")) { b.textContent = ""; o.split(" · ").forEach((part, i) => { if (i) b.append(/order/i.test(q.q) ? " → " : " and "); const sp = document.createElement("span"); sp.className = "nw"; sp.innerHTML = fracHTML(part); b.append(sp); }); b.dataset.value = o; }
     b.onclick = () => answer(b, o);
     box.appendChild(b);
@@ -4958,6 +4958,7 @@ function hardQuestions() {   /* questions tried 3+ times and missed 70%+ of the 
    put them in PAY_LINKS and set PAYWALL to true. Codes give full access on this device (stored as SHA-256 hashes). */
 const PAYWALL = !!CFG.paywall;
 const PAY_LINKS = { monthly: CFG.payMonthly || "", oneoff: CFG.payOneoff || "" };
+const PORTAL = CFG.portal || "";   /* Stripe customer portal link: parents change their card or cancel there, online, at any time */
 const FREE = { papers: 2, sessionsPerDay: 3 };
 const CODE_HASHES = ["e9837c8bc91ebbb254c93a20b1110f6f3428ed265423166d0fb0c92389823940", "62fba173617763b00cb3d5b8a4e31c4e07c0ba4538b7743639fbc020c118e2fe", "20f745b1197959bbd232d3bb9a73523a454e5b9ae8a3fe39eabfa948eb0adb2d"];
 const access = () => { try { return JSON.parse(localStorage.getItem("y4maths:access")) || null; } catch (e) { return null; } };
@@ -4976,11 +4977,13 @@ function renderPlan() {
     ${PAYWALL && !cloudAccess() && !a ? `<p class="muted small">Free: the starting check, Papers 1 and ${FREE.papers}, and ${FREE.sessionsPerDay} topic sessions a day.</p>
       ${card("monthly", "Monthly", "£6 a month", "Everything for one child. Cancel any time.")}
       ${card("oneoff", "One year", "£39", "Everything for one child for 12 months. One payment.")}
-      <p class="muted small">Each extra child is half price.</p>` : ""}
+      <p class="muted small">Each extra child is half price.</p>
+      <p class="muted small"><b>Before you pay.</b> Monthly: £6 is taken each month until you cancel, and we remind you by email every six months. One year: £39 is taken once and does not renew. You can cancel on this page at any time. Ask within 14 days of paying and you get a full refund. Payment is taken by Stripe. Mind the Gap 11+ is independent and not connected with CSSE. <a href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></p>` : ""}
+    ${cloudAccess() && PORTAL ? `<p><a class="ghost" style="display:inline-block;text-decoration:none;padding:10px 16px;border-radius:12px" href="${PORTAL + (Cloud.email ? (PORTAL.includes("?") ? "&" : "?") + "prefilled_email=" + encodeURIComponent(Cloud.email) : "")}" target="_blank" rel="noopener">Manage or cancel my plan</a></p>` : ""}
     <p class="muted" id="planMsg"></p>
     <details><summary>Have an access code?</summary><div class="row" style="margin-top:8px"><input id="codeIn" type="text" autocomplete="off" autocapitalize="characters" placeholder="Access code" ${inp}><button class="ghost" id="codeGo" type="button">Use code</button></div></details>
     ${Cloud.on ? `<details><summary>Send us feedback</summary><div style="display:grid;gap:8px;margin-top:8px"><textarea id="fbText" rows="3" maxlength="1000" placeholder="What works well, what is confusing, what you would like added"></textarea><div class="row"><button class="ghost" id="fbSend" type="button">Send</button><span class="muted small" id="fbMsg"></span></div></div></details>` : ""}
-    <p class="muted small"><a href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a></p></div>`;
+    <p class="muted small"><a href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></p></div>`;
   box.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => {
     const url = PAY_LINKS[b.dataset.buy];
     if (!url) { $("planMsg").textContent = "Payments are not set up yet."; return; }

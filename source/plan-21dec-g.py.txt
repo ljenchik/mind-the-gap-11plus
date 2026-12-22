@@ -1,0 +1,19 @@
+# 21 Dec, late: the payment step shows the key facts and links to the terms; paying parents get "Manage or cancel my plan" (Stripe customer portal, config.js: portal)
+import sys
+R = [
+('''const PAY_LINKS = { monthly: CFG.payMonthly || "", oneoff: CFG.payOneoff || "" };''',
+ '''const PAY_LINKS = { monthly: CFG.payMonthly || "", oneoff: CFG.payOneoff || "" };
+const PORTAL = CFG.portal || "";   /* Stripe customer portal link: parents change their card or cancel there, online, at any time */'''),
+('''      <p class="muted small">Each extra child is half price.</p>` : ""}''',
+ '''      <p class="muted small">Each extra child is half price.</p>
+      <p class="muted small"><b>Before you pay.</b> Monthly: £6 is taken each month until you cancel, and we remind you by email every six months. One year: £39 is taken once and does not renew. You can cancel on this page at any time. Ask within 14 days of paying and you get a full refund. Payment is taken by Stripe. Mind the Gap 11+ is independent and not connected with CSSE. <a href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></p>` : ""}
+    ${cloudAccess() && PORTAL ? `<p><a class="ghost" style="display:inline-block;text-decoration:none;padding:10px 16px;border-radius:12px" href="${PORTAL + (Cloud.email ? (PORTAL.includes("?") ? "&" : "?") + "prefilled_email=" + encodeURIComponent(Cloud.email) : "")}" target="_blank" rel="noopener">Manage or cancel my plan</a></p>` : ""}'''),
+('''    <p class="muted small"><a href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a></p></div>`;''',
+ '''    <p class="muted small"><a href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></p></div>`;'''),
+]
+for path in ["/home/claude/pkg/app/index.html", "/home/claude/pkg/source/app-template.html.txt"]:
+    s = open(path, encoding="utf-8").read()
+    for old, new in R:
+        if s.count(old) != 1: sys.exit(f"{path}: found {s.count(old)}: {old[:60]!r}")
+        s = s.replace(old, new)
+    open(path, "w", encoding="utf-8").write(s); print("patched", path)

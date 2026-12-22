@@ -10,22 +10,26 @@ The site works without any of this: progress is kept on each device. Do these st
 5. Project settings → API: copy the **Project URL** and the **anon public** key.
 
 ## 2. Payments (Stripe)
-1. Create two products: "Monthly" £6 recurring monthly, and "Until the test" £39 one-off.
+1. Create two products: "Monthly" £6 recurring monthly, and "One year" £39 one-off (the app gives 12 months from the day it is paid).
 2. Make a Payment Link for each. In each link's settings, after payment redirect to `https://mind-the-gap-11plus.netlify.app/app/`.
 3. Developers → Webhooks → Add endpoint `https://mind-the-gap-11plus.netlify.app/.netlify/functions/stripe-webhook`, events: `checkout.session.completed`, `invoice.paid`, `customer.subscription.deleted`. Copy the signing secret (`whsec_…`).
+
+4. **Manage or cancel my plan.** Stripe → Settings → Billing → Customer portal: switch on "Cancel subscriptions" and "Update payment methods", then copy the portal link (it starts `https://billing.stripe.com/p/login/`). Put it in `app/config.js` as `portal: "…"`. Paying parents then see "Manage or cancel my plan" in Parents → Plan and access.
+5. Stripe → Settings → Customer emails: switch on emails for successful payments, refunds and cancelled subscriptions, so parents get a confirmation each time.
+6. In each Payment Link, switch on "Require customers to accept your terms of service" and give `https://mind-the-gap-11plus.netlify.app/terms.html` as the terms address (Stripe → Settings → Public details).
 
 ## 3. Netlify
 Site configuration → Environment variables:
 - `STRIPE_WEBHOOK_SECRET` = the whsec_ secret
 - `SUPABASE_URL` = the Project URL
 - `SUPABASE_SERVICE_KEY` = Supabase → API → **service_role** key (secret: only here, never in the site files)
-- `TEST_DATE` = the day the £39 plan should end, e.g. `2027-09-30`
 
 ## 4. Switch on in the app
 Edit `app/config.js`: fill in `supabaseUrl`, `supabaseKey` (anon key), `payMonthly`, `payOneoff`. Set `paywall: true` when you want the free limits to apply. Upload the file to GitHub; Netlify redeploys.
 
 ## 5. Before launch
-- Fill in the [brackets] in `privacy.html` (your name, address, email, date).
+- Fill in the [brackets] in `privacy.html` and `terms.html` (your name, address, email, date). Read the refund wording in `terms.html` and change it if you want a different rule.
+- From 1 January 2027 new UK rules apply to subscriptions such as the monthly plan: the main facts shown before paying, an online way to cancel at any time, a confirmation when a plan ends, and a reminder about every six months. The app and `terms.html` cover the first three once the portal link is in `config.js`. The six-month reminder email you send yourself (a calendar note is enough to start with).
 - Register with the ICO (data protection fee, usually £52 a year): ico.org.uk/for-organisations/data-protection-fee.
 - Test with Stripe test mode first: pay, check the `access` table gets a row, check the app shows "Full access".
 
