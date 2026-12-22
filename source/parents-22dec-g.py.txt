@@ -1,0 +1,65 @@
+# 22 Dec (owner: "simplify parents page a bit, there is too much"; "privacy and terms need to be visible").
+# The Parents page was six phone screens long. Now the long parts are folded and open with a tap: topic scores, this week's plan, results,
+# account and plan. Nothing is removed. Past CSSE papers is one slim row at the top. Privacy policy and Terms are always at the bottom,
+# and both are on the About page. The child's own "My progress" page is not changed.
+import sys
+R = [
+# 1. folded sections in the parent view of a child's progress
+('''    <h3>Topic scores</h3>
+    <p class="muted small">Every topic and part, from the Initial assessment and practice. Tap a square to practise it.</p>
+    ${heatHTML(heatData())}${HEAT_LEGEND}
+    <h3>This week's plan</h3>
+    ${weekPlanHTML(weekPlan())}''',
+ '''    ${(() => { const h = heatHTML(heatData()), all = (h.match(/class="hcell /g) || []).length, none = (h.match(/not tried yet<\\/span>/g) || []).length; return fold("Topic scores", `${all - none} of ${all} parts tried`, `<p class="muted small">Every topic and part, from the Initial assessment and practice. Tap a square to practise it.</p>${h}${HEAT_LEGEND}`); })()}
+    ${fold("This week's plan", "", weekPlanHTML(weekPlan()))}'''),
+('''    <h3>Results</h3>
+    ${profTrendSVG(res)}
+    ${res.length ? `<table>''',
+ '''    ${parent ? `<details class="psec"><summary><b>Results</b> <span class="muted small">${res.length ? res.length + " test" + (res.length > 1 ? "s" : "") : "none yet"}</span></summary>` : "<h3>Results</h3>"}
+    ${profTrendSVG(res)}
+    ${res.length ? `<table>'''),
+('''<p class="muted">No tests yet. Results from the Initial assessment, practice tests and mock tests appear here.</p>`}
+    </div>`;''',
+ '''<p class="muted">No tests yet. Results from the Initial assessment, practice tests and mock tests appear here.</p>`}
+    ${parent ? "</details>" : ""}
+    </div>`;'''),
+('''  const tr = profSkillTrend(lv), d = t => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  box.innerHTML = `<div class="prof" style="display:grid;gap:12px">''',
+ '''  const tr = profSkillTrend(lv), d = t => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  /* 22 Dec (owner): in Parents the long parts are folded and open with a tap; the child's own page shows them as before */
+  const fold = (title, note, html) => parent ? `<details class="psec"><summary><b>${title}</b>${note ? ` <span class="muted small">${note}</span>` : ""}</summary>${html}</details>` : `<h3>${title}</h3>${html}`;
+  box.innerHTML = `<div class="prof" style="display:grid;gap:12px">'''),
+# 2. page order: past papers, children, progress, child settings, account and plan, app settings, links
+('''["pPast", "ptabs", "pKidSet", "pKids", "pPlan", "pSettings"].forEach(id => pa.appendChild($(id)));''',
+ '''["pPast", "ptabs", "pKids", "pKidSet", "pPlan", "pSettings", "pFoot"].forEach(id => pa.appendChild($(id)));'''),
+('''  renderKids(kid); renderKidProgress(kid); renderPlan(); renderSettings();''',
+ '''  if (t === "plan") window.__planOpen = true;
+  renderKids(kid); renderKidProgress(kid); renderPlan(); renderSettings();'''),
+# 3. past papers: one slim row
+('''<div id="pPast" hidden><div class="pastrow"><span><b>Past CSSE papers.</b> Real papers from the CSSE website, to print or to compare with ours.</span><button class="ghost" id="pPastBtn" type="button">Open</button></div></div>''',
+ '''<div id="pPast" hidden><div class="pastrow"><span><b>Past CSSE papers</b><br><span class="muted small">To print, or to compare with ours.</span></span><button class="ghost" id="pPastBtn" type="button">Open</button></div></div>
+      <p class="muted small" id="pFoot" style="margin-top:14px"><a href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></p>'''),
+('''.pastrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border: 2px solid var(--line); border-radius: 14px; margin-bottom: 14px; }
+.pastrow span { flex: 1 1 220px; }''',
+ '''.pastrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 2px solid var(--line); border-radius: 14px; margin-bottom: 14px; }
+.pastrow > span { flex: 1 1 auto; min-width: 0; } .pastrow .ghost { flex: none; }
+.prof details.psec, #pPlan details.psec { border-top: 1px solid var(--line); padding-top: 4px; }'''),
+# 4. account and plan: folded, with the plan named on the line
+('''  box.innerHTML = `<div style="display:grid;gap:14px">
+    <h2>Account</h2><div id="acctBox"></div>''',
+ '''  const open = !!(box.querySelector("#planFold") || {}).open || window.__planOpen === true; window.__planOpen = false;
+  box.innerHTML = `<details class="psec" id="planFold"${open ? " open" : ""}><summary><b>Account and plan</b> <span class="muted small">${status.replace(/\\.$/, "")}</span></summary><div style="display:grid;gap:14px;margin-top:8px">
+    <h2>Account</h2><div id="acctBox"></div>'''),
+('''    <p class="muted small"><a href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></p></div>`;''',
+ '''    </div></details>`;'''),
+('''<p class="muted small">Free: the starting check, Papers 1 and''', '''<p class="muted small">Free: the initial assessment, Papers 1 and'''),
+# 5. About page: terms next to privacy
+('''<a class="ghost linkbtn" href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a></div>''',
+ '''<a class="ghost linkbtn" href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a><a class="ghost linkbtn" href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></div>'''),
+]
+for path in ["/home/claude/pkg/app/index.html", "/home/claude/pkg/source/app-template.html.txt"]:
+    s = open(path, encoding="utf-8").read()
+    for old, new in R:
+        if s.count(old) != 1: sys.exit(f"{path}: found {s.count(old)}: {old[:70]!r}")
+        s = s.replace(old, new)
+    open(path, "w", encoding="utf-8").write(s); print("patched", path)

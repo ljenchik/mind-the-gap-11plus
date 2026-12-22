@@ -71,6 +71,9 @@ body[data-view="welcomeView"] header, body[data-view="welcomeView"] .tabbar { di
 .wc { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); }
 #welcomeView, .wc > *, #meBox > div > * { min-width: 0; }
 .wc h1 { font-family: var(--display); color: var(--accent); margin: 0; font-size: 2rem; line-height: 1.15; }
+.pastrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 2px solid var(--line); border-radius: 14px; margin-bottom: 14px; }
+.pastrow > span { flex: 1 1 auto; min-width: 0; } .pastrow .ghost { flex: none; }
+.prof details.psec { border-top: 1px solid var(--line); padding-top: 4px; }
 .wc h2 { margin: 0; }
 @media (max-height: 680px) { .wc { gap: 12px; } .wc h1 { font-size: 1.7rem; } .wc .lead { font-size: 1.05rem; } .wcsteps.sell { gap: 8px; } }   /* 22 Dec: the button stays on a small phone's first screen */
 .wc .lead { font-size: 1.15rem; margin: 0; }
@@ -784,7 +787,8 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
       <div id="pKidSet"></div>
       <div id="pSettings" hidden></div>
       <div id="pPlan" hidden></div>
-      <div id="pPast" hidden><button class="ghost" id="pPastBtn" type="button">Past CSSE papers</button></div>
+      <div id="pPast" hidden><div class="pastrow"><span><b>Past CSSE papers</b><br><span class="muted small">To print, or to compare with ours.</span></span><button class="ghost" id="pPastBtn" type="button">Open</button></div></div>
+      <p class="muted small" id="pFoot" style="margin-top:14px"><a href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></p>
       <div id="pReports" hidden></div>
       <div id="pSet" hidden></div>
       <div id="pKids"></div>
@@ -869,7 +873,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <p>Papers 1 and 2 are open from the start. One more paper opens each time your child scores 55% or more on a paper, either on the first try or on a retake with new numbers. Only the first try counts towards the score. Doing the same paper again is for practice and does not open the next one.</p>
     <h2>Children</h2>
     <p>Each child has their own name, picture, colours and progress. Tap the name at the top to switch child or change the picture. Add children in Parents → Children.</p>
-    <div class="row"><button class="ghost" type="button" id="aboutPlans">See the plans</button><a class="ghost linkbtn" href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a></div>
+    <div class="row"><button class="ghost" type="button" id="aboutPlans">See the plans</button><a class="ghost linkbtn" href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a><a class="ghost linkbtn" href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></div>
     <p class="muted small">Maths 11+ is independent and not connected with CSSE.</p>
   </section>
   <section id="pastView" class="panel" hidden>
@@ -3456,12 +3460,13 @@ function parentTab(t) {
   let kid = t && t.startsWith("kid:") ? t.slice(4) : window.__pkid;
   if (!ids.includes(kid)) kid = ids.includes(meKid().id) ? meKid().id : ids[0];
   window.__pkid = kid;
-  const pa = $("parentArea"); ["ptabs", "pKidSet", "pKids", "pPlan", "pPast", "pSettings"].forEach(id => pa.appendChild($(id)));   /* page order */
+  const pa = $("parentArea"); ["ptabs", "pPast", "pKids", "pKidSet", "pPlan", "pSettings", "pFoot"].forEach(id => pa.appendChild($(id)));   /* page order. 22 Dec (owner): past CSSE papers first, to compare with ours or to print */
   ["pEdit", "pSet", "pReports", "pProgress"].forEach(id => $(id).hidden = true);
   ["pKids", "pPlan", "pPast", "pSettings", "pKidSet"].forEach(id => $(id).hidden = false);
   $("ptabs").innerHTML = pStripHTML(kid);
   $("ptabs").querySelectorAll("[data-pk]").forEach(b => b.onclick = () => parentTab("kid:" + b.dataset.pk));
   $("pkAdd").onclick = () => welcome("form", { mode: "add", from: "parents" });
+  if (t === "plan") window.__planOpen = true;
   renderKids(kid); renderKidProgress(kid); renderPlan(); renderSettings();
   if (t === "plan") setTimeout(() => $("pPlan").scrollIntoView({ block: "start" }), 50);
 }
@@ -3469,9 +3474,9 @@ function renderKidProgress(id) {
   const box = $("pKids"), k = children().find(c => c.id === id) || { id, name: "" };
   asChild(id, () => {
     renderProfile(box, { id });
-    box.firstElementChild.insertAdjacentHTML("beforeend", `<details class="weekly"><summary><b>This week</b> (a short note you can share)</summary><pre class="wnote">${stEsc(weeklyNote(k))}</pre>
+    box.firstElementChild.insertAdjacentHTML("beforeend", `<details class="weekly psec"><summary><b>This week's note</b> <span class="muted small">to share</span></summary><pre class="wnote">${stEsc(weeklyNote(k))}</pre>
       <div class="row"><button class="ghost" type="button" id="kShare">Share or copy</button><a class="ghost linkbtn" href="mailto:?subject=${encodeURIComponent("This week in Maths 11+")}&body=${encodeURIComponent(weeklyNote(k))}">Email it</a></div></details>
-      <details><summary><b>Practice log</b></summary><div id="pLog"></div></details>`);
+      <details class="psec"><summary><b>Practice log</b></summary><div id="pLog"></div></details>`);
     renderProgress(box.querySelector("#pLog"));
   });
   const sh = box.querySelector("#kShare"), text = asChild(id, () => weeklyNote(k));
@@ -4686,6 +4691,8 @@ function renderProfile(into, parent) {   /* parent = { id }: shown inside Parent
   const days = new Set(hist.map(h => dayKey(h.at))).size, due = dueReviews().length, missed = Object.keys(store.get("review") || {}).length;
   const ready = res.filter(r => r.total).slice(0, 3), readiness = ready.length ? Math.round(ready.reduce((a, r) => a + r.marks / r.total, 0) / ready.length * 100) : null;
   const tr = profSkillTrend(lv), d = t => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  /* 22 Dec (owner): in Parents the long parts are folded and open with a tap; the child's own page shows them as before */
+  const fold = (title, note, html) => parent ? `<details class="psec"><summary><b>${title}</b>${note ? ` <span class="muted small">${note}</span>` : ""}</summary>${html}</details>` : `<h3>${title}</h3>${html}`;
   box.innerHTML = `<div class="prof" style="display:grid;gap:12px">
     ${kids.length > 1 && !parent ? `<div class="kids" role="group" aria-label="Choose a child">${kids.map(c => `<button type="button" class="ghost" data-kid="${stEsc(c.id)}" aria-pressed="${c.id === CHILD}">${avatarHTML(c, "kidav")}${stEsc(c.name || "Child 1")}</button>`).join("")}</div>` : ""}
     ${parent ? "" : `<h2>${stEsc(progName())}</h2>`}
@@ -4694,17 +4701,15 @@ function renderProfile(into, parent) {   /* parent = { id }: shown inside Parent
     ${profPredict(res) || '<div class="pred"><span class="muted">Estimated CSSE score</span><span>Shows after the Initial assessment or a practice paper.</span></div>'}
     <div class="stats"><div class="stat"><b>${n}</b>day${n === 1 ? "" : "s"} in a row</div><div class="stat"><b>${mins}</b>minutes this week</div><div class="stat"><b>${days}</b>days practised</div><div class="stat"><b>${missed}</b>mistakes to review</div></div>
     ${due && !parent ? `<button class="primary" id="profMistakes" type="button">Review my mistakes (${due} due)</button>` : ""}
-    <h3>Topic scores</h3>
-    <p class="muted small">Every topic and part, from the Initial assessment and practice. Tap a square to practise it.</p>
-    ${heatHTML(heatData())}${HEAT_LEGEND}
-    <h3>This week's plan</h3>
-    ${weekPlanHTML(weekPlan())}
-    ${map ? `<details><summary><strong>Initial assessment results</strong></summary>` : ""}
-    ${map ? stMapHTML(map).replace(/<strong>([^<]+)<\/strong>/g, (m, nm) => { const sk = stSkills(lv).find(s => s.name === nm.replace(/&amp;/g, "&")); return m + (sk ? tr(sk.id) : ""); }) : `<p class="muted">No results yet. Do the Initial assessment to see your strong and weak skills.</p>${parent ? "" : '<button class="primary" id="profStart" type="button">Start the Initial assessment</button>'}`}
+    ${(() => { const h = heatHTML(heatData()), all = (h.match(/class="hcell /g) || []).length, none = (h.match(/not tried yet<\/span>/g) || []).length; return fold("Topic scores", `${all - none} of ${all} parts tried`, `<p class="muted small">Every topic and part, from the Initial assessment and practice. Tap a square to practise it.</p>${h}${HEAT_LEGEND}`); })()}
+    ${fold("This week's plan", "", weekPlanHTML(weekPlan()))}
+    ${map ? `<details${parent ? ' class="psec"' : ""}><summary><strong>Initial assessment results</strong></summary>` : ""}
+    ${map ? stMapHTML(map).replace(/<strong>([^<]+)<\/strong>/g, (m, nm) => { const sk = stSkills(lv).find(s => s.name === nm.replace(/&amp;/g, "&")); return m + (sk ? tr(sk.id) : ""); }) : parent ? "" : `<p class="muted">No results yet. Do the Initial assessment to see your strong and weak skills.</p><button class="primary" id="profStart" type="button">Start the Initial assessment</button>`}
     ${map ? "</details>" : ""}
-    <h3>Results</h3>
+    ${parent ? `<details class="psec"><summary><b>Results</b> <span class="muted small">${res.length ? res.length + " test" + (res.length > 1 ? "s" : "") : "none yet"}</span></summary>` : "<h3>Results</h3>"}
     ${profTrendSVG(res)}
     ${res.length ? `<table><thead><tr><th>Date</th><th>Test</th><th>Score</th><th>Time</th><th></th></tr></thead><tbody>${res.slice(0, 30).map((r, i) => `<tr><td>${d(r.at)}</td><td>${stEsc(r.name)}</td><td>${r.marks} / ${r.total}${r.total ? " (" + Math.round(r.marks / r.total * 100) + "%)" : ""}</td><td>${r.secs ? fmtTime(r.secs) : ""}</td><td>${r.att ? `<button class="ghost" type="button" data-rev="${i}">Answers</button>` : ""}</td></tr>`).join("")}</tbody></table>` : `<p class="muted">No tests yet. Results from the Initial assessment, practice tests and mock tests appear here.</p>`}
+    ${parent ? "</details>" : ""}
     </div>`;
   box.querySelectorAll("[data-kid]").forEach(b => b.onclick = () => switchChild(b.dataset.kid));
   box.querySelectorAll("[data-rev]").forEach(b => b.onclick = () => { const r = res[+b.dataset.rev]; ST.level = r.att.level; show("starterView"); stResult(r.att); });
@@ -4973,10 +4978,11 @@ function renderPlan() {
   const inp = 'style="max-width:260px;font:inherit;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)"';   /* 30 Nov: one short reason to sign in, then the plan; prices only once payments are on */
   const status = cloudAccess() ? `Full access until ${d(cloudAccess().until)}.` : a ? `Full access on this device${a.kind === "code" ? " (access code)" : ""}.` : PAYWALL ? "Free plan." : "Everything is free while the app is being tested.";
   const card = (k, title, price, line) => `<div class="kidcard"><h3>${title} · ${price}</h3><p class="muted small">${line}</p><button class="primary" type="button" data-buy="${k}">Choose</button></div>`;
-  box.innerHTML = `<div style="display:grid;gap:14px">
+  const open = !!(box.querySelector("#planFold") || {}).open || window.__planOpen === true; window.__planOpen = false;
+  box.innerHTML = `<details class="psec" id="planFold"${open ? " open" : ""}><summary><b>Account and plan</b> <span class="muted small">${status.replace(/\.$/, "")}</span></summary><div style="display:grid;gap:14px;margin-top:8px">
     <h2>Account</h2><div id="acctBox"></div>
     <h3>Plan</h3><p>${status}</p>
-    ${PAYWALL && !cloudAccess() && !a ? `<p class="muted small">Free: the starting check, Papers 1 and ${FREE.papers}, and ${FREE.sessionsPerDay} topic sessions a day.</p>
+    ${PAYWALL && !cloudAccess() && !a ? `<p class="muted small">Free: the initial assessment, Papers 1 and ${FREE.papers}, and ${FREE.sessionsPerDay} topic sessions a day.</p>
       ${card("monthly", "Monthly", "£6 a month", "Everything, for all your children. Cancel any time.")}
       ${card("oneoff", "One year", "£39", "Everything for 12 months, for all your children. One payment.")}
       <p class="muted small"><b>Before you pay.</b> Monthly: £6 is taken each month until you cancel, and we remind you by email every six months. One year: £39 is taken once and does not renew. You can cancel on this page at any time. Ask within 14 days of your first payment and you get a full refund. Payment is taken by Stripe. Maths 11+ is independent and not connected with CSSE. <a href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></p>` : ""}
@@ -4984,7 +4990,7 @@ function renderPlan() {
     <p class="muted" id="planMsg"></p>
     <details><summary>Have an access code?</summary><div class="row" style="margin-top:8px"><input id="codeIn" type="text" autocomplete="off" autocapitalize="characters" placeholder="Access code" ${inp}><button class="ghost" id="codeGo" type="button">Use code</button></div></details>
     ${Cloud.on ? `<details><summary>Send us feedback</summary><div style="display:grid;gap:8px;margin-top:8px"><textarea id="fbText" rows="3" maxlength="1000" placeholder="What works well, what is confusing, what you would like added"></textarea><div class="row"><button class="ghost" id="fbSend" type="button">Send</button><span class="muted small" id="fbMsg"></span></div></div></details>` : ""}
-    <p class="muted small"><a href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></p></div>`;
+    </div></details>`;
   box.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => {
     const url = PAY_LINKS[b.dataset.buy];
     if (!url) { $("planMsg").textContent = "Payments are not set up yet."; return; }
