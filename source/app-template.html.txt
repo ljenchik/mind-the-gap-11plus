@@ -72,6 +72,7 @@ body[data-view="welcomeView"] header, body[data-view="welcomeView"] .tabbar { di
 #welcomeView, .wc > *, #meBox > div > * { min-width: 0; }
 .wc h1 { font-family: var(--display); color: var(--accent); margin: 0; font-size: 2rem; line-height: 1.15; }
 .wc h2 { margin: 0; }
+@media (max-height: 680px) { .wc { gap: 12px; } .wc h1 { font-size: 1.7rem; } .wc .lead { font-size: 1.05rem; } .wcsteps.sell { gap: 8px; } }   /* 22 Dec: the button stays on a small phone's first screen */
 .wc .lead { font-size: 1.15rem; margin: 0; }
 .wcsteps.sell { list-style: none; padding-left: 0; }
 .wcsteps.sell li { margin: 6px 0; }
@@ -855,7 +856,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     </ol>
     <h2>Why parents choose it</h2>
     <ul>
-      <li><b>Made by a teacher.</b> Written by an experienced teacher who has taught in secondary school and at university.</li>
+      <li><b>Made by a former maths teacher.</b> Written by an experienced teacher who has taught maths in secondary school and at university.</li>
       <li><b>Made for the CSSE maths test.</b> Questions follow its topics and order.</li>
       <li><b>Mistakes are fixed, not just marked.</b> Your child practises the method again with new numbers.</li>
       <li><b>Help when stuck.</b> Every question shows how to work it out, with the methods taught at school. Every part of a topic has a help card.</li>
@@ -4849,13 +4850,14 @@ function welcome(step, o = {}) {
   const box = $("wcBox"), kids = namedKids();
   show("welcomeView", true);
   if (step === "intro") {
-    box.innerHTML = `<div class="wc"><h1>Maths 11+</h1><p class="lead">Maths practice for the CSSE 11+ test in Essex.</p>
+    box.innerHTML = `<div class="wc"><h1>Maths 11+</h1><p class="lead">Online maths practice for the CSSE 11+ test in Essex. Made by a former maths teacher.</p>
       <ul class="wcsteps sell">
-        <li><b>Practice by topic.</b> Every question shows how to work it out.</li>
-        <li><b>60 CSSE-style papers.</b> In the exam order, with new questions for any mistakes.</li>
-        <li><b>Calm and clear.</b> No adverts and no prizes.</li>
+        <li><b>60+ CSSE-style papers</b> that get harder step by step, with every answer explained.</li>
+        <li><b>A plan for your child.</b> A short assessment finds the gaps, and topic practice helps to close them.</li>
+        <li><b>On a phone, a tablet or a computer,</b> with multiple-choice answers and pictures. Nothing to install, print or download.</li>
+        <li><b>Calm and clear.</b> No adverts, no prizes, no chat.</li>
       </ul>
-      <button class="primary big" type="button" id="wcAdd">Add your child</button><p class="muted" style="margin-top:10px">10 to 20 minutes a day is enough.</p></div>`;
+      <button class="primary big" type="button" id="wcAdd">Add your child</button><p class="muted" style="margin-top:10px">Free to start. 10 to 20 minutes a day is enough.</p></div>`;
     $("wcAdd").onclick = () => welcome("form", { mode: "first" });
     return;
   }
