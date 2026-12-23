@@ -81,6 +81,10 @@ body[data-view="welcomeView"] header, body[data-view="welcomeView"] .tabbar { di
 .wcsteps.sell li { margin: 6px 0; }
 .wcsteps { margin: 0; padding-left: 1.4em; display: grid; gap: 10px; font-size: 1.05rem; }
 .wc button.big { padding: 16px 20px; font-size: 1.15rem; width: 100%; }
+.wcbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .wc .wcbtns button.big { padding: 14px 4px; font-size: 1rem; white-space: nowrap; }
+#lookRow .primary { flex: none; white-space: nowrap; }
+.wclink { background: none; border: 0; padding: 2px 0; font: inherit; color: var(--accent); text-decoration: underline; justify-self: start; cursor: pointer; }
+.signrow { margin-bottom: 10px; }
 .wcpreview { display: flex; align-items: center; gap: 14px; min-height: 80px; }
 .wcpreview svg { width: 76px; height: 76px; flex: none; }
 .wcpreview b { font-size: 1.4rem; font-family: var(--display); }
@@ -274,6 +278,7 @@ header.top { display: flex; align-items: center; justify-content: space-between;
 .qhead > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }   /* one line, so the page does not jump (owner, 1 Dec) */
 .qhead #qtime { flex: none; }
 .quizfoot #pause { order: 5; } .quizfoot #quit { order: 6; }   /* Pause, then Finish (owner, 1 Dec) */ .quizfoot .total { order: 7; }
+.quizfoot #quit { border: 0; background: none; min-height: 40px; padding: 6px 10px; font-size: .92rem; font-weight: 600; color: var(--muted); text-decoration: underline; flex: 0 0 auto; }   /* 23 Dec: Finish is a small link, harder to press by mistake */
 .question { font-size: 1.25rem; font-weight: 700; white-space: pre-line; }
 .hint-msg::before { content: "Hint: "; font-weight: 700; }   /* owner, 2 Dec */
 sup.pw { font-size: .7em; vertical-align: .6em; line-height: 0; }
@@ -300,7 +305,7 @@ sup.pw { font-size: .7em; vertical-align: .6em; line-height: 0; }
 .busstop .cmrow span { width: 1.7ch; position: relative; } .busstop .cmrow b { width: 0; padding: 0; } .busstop sup { position: absolute; left: -.1ch; top: -.15em; }
 .cmrow b { width: 1.4ch; text-align: left; } .cmline { border-top: 2px solid currentColor; margin: 2px 0; }
 
-.score { font-family: var(--display); font-size: 3rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+.score { font-family: var(--display); font-size: 2.2rem; line-height: 1.2; color: var(--accent); font-variant-numeric: tabular-nums; margin: 4px 0; } .score .pc { font-size: 1.1rem; color: var(--muted); margin-left: 8px; }
 .missed { display: grid; gap: 10px; }
 .missed article { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 4px; }
 .id { font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -499,6 +504,8 @@ select.year { font: inherit; font-weight: 700; border: 0; border-radius: 999px; 
 .st-rev .rp .ok { color: var(--good); font-weight: 700; } .st-rev .rp .no { color: var(--bad); font-weight: 700; }
 .st-rev .rp div:nth-child(2) { white-space: pre-line; }
 .pmore-h { margin: 14px 0 4px; }
+.st-facts { margin: 0; padding-left: 20px; display: grid; gap: 6px; } .hrest { margin-top: 10px; } .hrest > summary { cursor: pointer; padding: 6px 0; }
+.pinforgot { background: none; border: 0; padding: 6px 0; font: inherit; font-size: .92rem; color: var(--accent); text-decoration: underline; cursor: pointer; justify-self: start; }
 .st-how { margin: 6px 0 4px; padding: 7px 10px; border-left: 3px solid var(--accent); background: var(--soft, #f3f6f7); border-radius: 0 8px 8px 0; display: grid; gap: 3px; white-space: normal; } .st-how b { font-size: .85rem; }
 .st-rev .ans { color: var(--muted); }
 
@@ -630,6 +637,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
   body.kb .picbox svg, body.kb .picbox img { max-height: 30vh; width: auto; max-width: 100%; }
   .today-btn, .starter-btn, .checkup-btn { margin-bottom: 0; }
   .quick { grid-template-columns: 1fr 1fr; gap: 8px; } .quick #progBtn2 { grid-column: span 2; }
+  .quick #raceBtn { grid-column: span 2; display: flex; justify-content: center; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; }   /* 23 Dec: Papers and Progress are in the bottom bar; Times tables is one slim row */
   .qtile { min-height: 72px; grid-template-columns: auto 1fr; justify-items: start; text-align: left; padding: 10px 12px; }
   .topics { grid-template-columns: 1fr 1fr; gap: 8px; }
   .topic { padding: 10px 12px; min-height: 84px; align-content: space-between; }
@@ -696,6 +704,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
   </header>
   <dialog id="meDlg" class="medlg" aria-labelledby="meTitle"><div id="meBox"></div></dialog>
   <div class="assigned" id="assigned" hidden><div><strong>A test has been set for you</strong><br><span id="assignedInfo" class="muted"></span></div><button class="primary" id="assignedGo" type="button">Start test</button></div>
+  <div class="assigned" id="lookRow" hidden><div><strong>Looking around</strong><br><span class="muted">Add your child to keep progress.</span></div><button class="primary" id="lookAdd" type="button">Add your child</button></div>
   <button class="starter-btn" id="starterBtn" type="button"><span class="t1" id="starterT1">Initial assessment</span><span class="t2" id="starterT2">One test that shows what to practise</span></button>
   <button class="checkup-btn" id="checkupBtn" type="button" hidden><span class="t1" id="checkupT1">Starting check-up</span><span class="t2" id="checkupT2">20 harder questions like a real test · finds your strong and weak topics</span></button>
   <p class="planline" id="planLine" hidden style="display:none"></p>
@@ -707,16 +716,16 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <span class="streak" id="streak"></span>
     <span class="weekgoal" id="weekGoal" hidden></span>
     <div class="quick">
-      <button class="qtile" id="ptBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>Practice papers</span></button>
+      <button class="qtile gone" id="ptBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>Practice papers</span></button>
       <button class="qtile gone" id="pastBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v4H4zM5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/></svg><span>Past papers</span></button>
       <button class="qtile" id="raceBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span>Times tables</span></button>
-      <button class="qtile" id="progBtn2" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>My progress</span></button>
+      <button class="qtile gone" id="progBtn2" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>My progress</span></button>
     </div>
   </div>
 
   <section id="home" class="panel-wrap" style="display:grid;gap:18px">
     <button class="ghost" id="topicsToggle" type="button" hidden>Practise a topic</button>
-    <div class="sechead"><h2>Topics</h2><p class="muted small">Tap topics to pick them; tap a picked topic again to remove it. Your scores are on the progress page.</p></div>
+    <div class="sechead"><h2>Topics</h2><p class="muted small">Tap a topic to practise it. Tap two or more to mix them.</p></div>
     <div class="suggest" id="suggest" hidden><h3>Practise next</h3><div class="row" id="suggestBtns"></div></div>
     <div class="topics" id="topics"></div>
     <div class="panel" id="setup">
@@ -775,7 +784,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <div id="stResult" hidden></div>
   </section>
   <section id="profileView" class="panel" hidden>
-    <div class="topbar"><button class="back" id="profBack" type="button">← Home</button><button class="ghost xclose" id="profClose" type="button" aria-label="Close">✕</button></div>
+    <div class="topbar"><button class="back" id="profBack" type="button">← Home</button><button class="ghost xclose" id="profClose" type="button" aria-label="Close" hidden>✕</button></div>
     <div id="profBox"></div>
   </section>
   <section id="parents" class="panel" hidden>
@@ -784,6 +793,8 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
       <h2>Parents</h2>
       <p class="muted" id="pinMsg"></p>
       <div class="row"><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Parent PIN"><button class="primary" id="pinGo" type="button">Open</button></div>
+      <button class="pinforgot" id="pinForgot" type="button" hidden>Forgot the PIN?</button>
+      <div id="pinReset" hidden style="display:grid;gap:10px;margin-top:10px"></div>
     </div>
     <div id="parentArea" hidden>
       <div id="ptabs"></div>
@@ -852,30 +863,15 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
   <section id="welcomeView" class="panel" hidden><div id="wcBox"></div></section>
   <section id="aboutView" class="panel about" hidden>
     <h1 style="margin:0">About Maths 11+</h1>
-    <p>Maths practice for children getting ready for the CSSE 11+ test in Essex. A little practice most days works better than a lot at once: 10 to 20 minutes is enough.</p>
+    <p>Maths practice for the CSSE 11+ test in Essex, made by a former maths teacher. 10 to 20 minutes on most days is enough.</p>
     <h2>How it works</h2>
     <ol>
-      <li><b>Initial assessment.</b> One test shows which topics your child knows and which need work, and explains every question that was missed.</li>
-      <li><b>Today's practice.</b> A short mixed set each day, taken from the topics that need it most.</li>
-      <li><b>Practise by topic.</b> Over 9000 questions in 8 topics and 34 smaller parts, from easy to challenge. Pick one, mix several, or do them all.</li>
-      <li><b>Practice papers.</b> 60 CSSE-style papers with 20 questions in the exam's topic order, each with a retake that has new numbers. Paper 1 is the easiest; each one after it is a little harder, and more answers are typed in, as in the real exam. With exam mode switched on, on the Practice papers page, every answer is written.</li>
-      <li><b>Mistakes come back.</b> Questions your child got wrong come back in the next days' practice until they are right. After a paper, every question shows how to work it out.</li>
+      <li><b>Initial assessment.</b> One test shows which topics need work.</li>
+      <li><b>Today's practice.</b> A short set each day from those topics. Mistakes come back until they are right.</li>
+      <li><b>Topics.</b> Over 9000 questions in 8 topics, from easy to challenge. Each one has a hint and shows how to work it out.</li>
+      <li><b>Practice papers.</b> 60 CSSE-style papers that get harder step by step. The next paper opens at 55% or more, on the first try or on a retake with new numbers.</li>
     </ol>
-    <h2>Why parents choose it</h2>
-    <ul>
-      <li><b>Made by a former maths teacher.</b> Written by an experienced teacher who has taught maths in secondary school and at university.</li>
-      <li><b>Made for the CSSE maths test.</b> Questions follow its topics and order.</li>
-      <li><b>Mistakes are fixed, not just marked.</b> Your child practises the method again with new numbers.</li>
-      <li><b>Help when stuck.</b> Every question shows how to work it out, with the methods taught at school. Every part of a topic has a help card.</li>
-      <li><b>Calm and clear.</b> Big buttons and simple screens. Bigger text, a dark screen and colour-blind friendly colours are one tap away.</li>
-      <li><b>Nothing to distract.</b> No adverts, no prizes, no chat.</li>
-      <li><b>Progress you can read.</b> An estimated CSSE exam score, a score for each topic, what to practise next and a short weekly note.</li>
-      <li><b>Fair price.</b> £6 a month or £39 a year. One plan covers all the children in your family.</li>
-    </ul>
-    <h2>How the papers open</h2>
-    <p>Papers 1 and 2 are open from the start. One more paper opens each time your child scores 55% or more on a paper, either on the first try or on a retake with new numbers. Only the first try counts towards the score. Doing the same paper again is for practice and does not open the next one.</p>
-    <h2>Children</h2>
-    <p>Each child has their own name, picture, colours and progress. Tap the name at the top to switch child or change the picture. Add children in Parents → Children.</p>
+    <p>Each child has their own name, picture and progress. Add children in Parents.</p>
     <div class="row"><button class="ghost" type="button" id="aboutPlans">See the plans</button><a class="ghost linkbtn" href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a><a class="ghost linkbtn" href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></div>
     <p class="muted small">Maths 11+ is independent and not connected with CSSE.</p>
   </section>
@@ -883,8 +879,8 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <div class="topbar"><button class="back" id="backPast" type="button">← Home</button></div>
     <div id="pvPT">
     <h2>Practice papers</h2>
-    <p class="muted">Written for this app in the style of the CSSE maths paper: about 20 questions, 50 to 54 marks, 60 minutes, no calculator. Pencil and paper ready.</p>
-    <label class="examrow"><input type="checkbox" id="examMode"><span><b>Exam mode.</b> Write every answer, as in the real test. No multiple-choice options, except where the question asks you to choose.</span></label>
+    <p class="muted">CSSE-style papers: about 20 questions in 50 parts, 50 to 54 marks, 60 minutes, no calculator. Have pencil and paper ready.</p>
+    <label class="examrow"><input type="checkbox" id="examMode"><span><b>Exam mode:</b> type every answer, as in the real test.</span></label>
     <div class="row" id="ptList"></div>
     </div>
     <div id="pvPast">
@@ -2580,7 +2576,7 @@ function renderTopics() {
     b.onclick = () => {   /* tap to pick a topic, tap a picked topic to remove it */
       if (PICKS.has(t)) PICKS.delete(t); else PICKS.add(t);
       topic = PICKS.has(t) ? t : [...PICKS][0] || topic; type = "All"; PARTS.clear(); renderTopics(); renderSetup();
-      if (isPhone() && PICKS.size === 1) $("setup").scrollIntoView({ behavior: "smooth", block: "start" });
+      if (isPhone() && PICKS.size === 1) { $("setup").scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(() => { const s = $("start").getBoundingClientRect(), lim = innerHeight - 76; if (s.bottom > lim) window.scrollBy({ top: s.bottom - lim, behavior: "smooth" }); }, 600); }   /* 23 Dec: Start is never left under the bottom bar */
     };
     box.appendChild(b);
   });
@@ -2630,6 +2626,7 @@ function show(id, fromHash) {
   ["home", "quiz", "done", "parents", "printView", "pastView", "raceView", "helpView", "starterView", "profileView", "welcomeView", "aboutView"].forEach(s => $(s).hidden = s !== id);
   $("homebar").hidden = id !== "home"; $("todayBtn").hidden = id !== "home"; if ($("weekLink")) $("weekLink").hidden = id !== "home" || !(typeof planActive === "function" && planActive()); homeMistakes(id === "home"); $("starterBtn").hidden = id !== "home"; if (id !== "home") { $("planLine").hidden = true; $("plan2Btn").hidden = true; } if (typeof renderAssigned === "function") renderAssigned(); if (id === "home" && typeof renderSuggest === "function") { renderSuggest(); renderToday(); applySettings(); if (typeof renderStarterHome === "function") renderStarterHome(); }
   $("leave").hidden = true;
+  try { $("lookRow").hidden = id !== "home" || children().some(k => k.name); } catch (e) {}
   window.scrollTo(0, 0);
   if (!fromHash) {
     const h = HASH[id];
@@ -2692,6 +2689,7 @@ function askLeave() { $("leave").hidden = false; $("leaveNo").focus(); }
 function leaveSet() { clearInterval(window.__tick); run = null; show("home"); }
 /* a paper is saved after every question, so it can be paused and carried on later, even if the app is closed */
 const isPaper = () => !!(run && run.mock && /^Practice test \d+$/.test(run.paperName || ""));
+const paperLabel = s => String(s || "").replace(/^Practice test/, "Paper");   /* 23 Dec: the child sees "Paper 1" everywhere; the stored name stays "Practice test 1" */
 function savePaper() {
   if (!isPaper() || run.i >= run.items.length) return;
   try { store.set("paused:" + run.paperName, { name: run.paperName, at: Date.now(), left: run.deadline ? Math.max(0, run.deadline - Date.now()) : 0, elapsed: Date.now() - run.startedAt, run: { ...run, deadline: 0 } });
@@ -2866,7 +2864,7 @@ function tableHTML(rows) {
   return `<div class="ttwrap"><table class="tt${cells(h).length >= 4 ? " wide" : ""}"><thead><tr>${cells(h).map(c => `<th scope="col">${c}</th>`).join("")}</tr></thead><tbody>${b.map(r => `<tr>${cells(r).map((c, i) => i ? `<td>${c}</td>` : `<th scope="row">${c}</th>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 function renderQ() {
-  $("endCheck").hidden = true;
+  $("endCheck").hidden = true; window.__endAsk = false;
   if (run.i >= run.items.length) {
     if (!paperNav()) return finish();
     run.i = run.items.length - 1; renderQ();   /* end of a paper: a chance to go back and check before finishing */
@@ -2902,7 +2900,8 @@ function renderQ0() {
   window.scrollTo(0, 0); { const kp = document.querySelector(".kbpanel"); if (kp) kp.scrollTop = 0; }
   setTimeout(() => dispatchEvent(new Event("kbcheck")), 0);
   const total = run.items.length;
-  $("qcount").textContent = (run.checkup ? "Check-up · " : run.paperName ? run.paperName + " · " : run.mock ? "Mock test · " : "") + `Question ${run.i + 1} of ${total}` + (run.auto ? ` · ${run.auto.lv}` : "");
+  const pq23 = run.paperName && run.items[run.i] && run.items[run.i].q.pq;   /* 23 Dec: "Paper 1 · Question 1a · 1 of 50": a paper has about 20 questions, in 50 parts */
+  $("qcount").textContent = (run.checkup ? "Check-up · " : run.paperName ? paperLabel(run.paperName) + " · " : run.mock ? "Mock test · " : "") + (pq23 ? `Question ${pq23} · ${run.i + 1} of ${total}` : `Question ${run.i + 1} of ${total}`) + (run.auto ? ` · ${run.auto.lv}` : "");
   $("qscore").textContent = `${run.marks} ${run.marks === 1 ? "mark" : "marks"}`;
   $("bar").style.width = (run.i / total * 100) + "%";
   { const segs = !!run.mock && total <= 60 && !window.matchMedia("(max-width: 640px)").matches; $("qprog").hidden = segs; $("qline").hidden = !segs;   /* one piece per question: done, this one, still to do */
@@ -3194,12 +3193,12 @@ function finish() {
   }
   if (run.answered && typeof planMarkDone === "function") planMarkDone(); else window.__planIdx = null;
   if (run.fixFor && run.answered >= Math.ceil(run.items.length * 0.8)) { const f = fixedPapers(); if (!f.includes(run.fixFor)) store.set("fixedPapers", [...f, run.fixFor]); }
-  $("doneTitle").textContent = run.fixFor ? run.fixFor.replace("Practice test", "Paper") + ": fix my mistakes" : run.today ? "Today's practice" : run.paperName ? run.paperName : run.assignedAt ? "Your set test" : run.mock ? "Mock test" : run.fromMistakes ? topic + ": mistakes practice" : topic;
-  $("doneScore").textContent = `${run.marks} / ${run.totalMarks} marks` + (run.totalMarks ? `  (${pctNow}%)` : "");
+  $("doneTitle").textContent = run.fixFor ? run.fixFor.replace("Practice test", "Paper") + ": fix my mistakes" : run.today ? "Today's practice" : run.paperName ? paperLabel(run.paperName) : run.assignedAt ? "Your set test" : run.mock ? "Mock test" : run.fromMistakes ? topic + ": mistakes practice" : topic;
+  $("doneScore").innerHTML = `${run.marks} / ${run.totalMarks} marks` + (run.totalMarks ? ` <span class="pc">${pctNow}%</span>` : "");   /* 23 Dec: the score fits one line; the percentage is smaller beside it */
   const pct = run.totalMarks ? run.marks / run.totalMarks : 0;
   clearInterval(window.__tick);
   const total = run.times.reduce((a, b) => a + b, 0), avg = run.times.length ? total / run.times.length : 0;
-  let timeMsg = run.times.length ? `Time: ${fmtTime(total)}, about ${Math.round(avg)} seconds a question.` : "";
+  let timeMsg = run.times.length ? `Time: ${fmtTime(total)}, about ${Math.round(avg)} second${Math.round(avg) === 1 ? "" : "s"} a question.` : "";
   if (!run.fromMistakes && answered >= MIN_FOR_BEST) {
     const prev = store.get("avgTime:" + topic);
     if (prev) timeMsg += avg < prev - 1 ? ` That's faster than your last set (${Math.round(prev)} s).` : avg > prev + 1 ? ` Your last set was ${Math.round(prev)} s a question.` : " About the same pace as last time.";
@@ -3257,7 +3256,16 @@ $("count").onkeydown = e => { if (e.key === "Enter") $("start").onclick(); };
 $("skip").onclick = () => { if (paperNav()) { run.i++; renderQ(); return; } if (run.i >= run.items.length - 1) return; const it = run.items.splice(run.i, 1)[0]; it.skipped = (it.skipped || 0) + 1; run.items.push(it); renderQ(); };
 $("next").onclick = () => { if (Date.now() - (run.answeredAt || 0) < 400) return; run.i++; renderQ(); };
 $("prev").onclick = () => { if (run.i > 0) { run.i--; renderQ(); } };
-$("quit").onclick = finish;
+/* 23 Dec: Finish used to end a paper at once, even with 49 parts not answered. It now asks first */
+function askFinish() {
+  if (!run) return;
+  const n = run.items.length, done = paperNav() ? run.items.filter(x => run.given && run.given[x.q.id]).length : Math.min(n, run.answered || 0);
+  if (done >= n || (!done && !isPaper())) return finish();
+  window.__endAsk = true;
+  $("endMsg").textContent = `You have answered ${done} of ${n} ${isPaper() ? "parts of this paper" : "questions"}. Finish now?`;
+  $("endBack").textContent = "Keep going"; $("endCheck").hidden = false; $("endCheck").scrollIntoView({ block: "center" }); $("endBack").focus();
+}
+$("quit").onclick = askFinish;
 $("retryMissed").onclick = () => run.paperName && run.mock ? startFix(run.paperName.replace(/ · retake$/, ""), run.missed.slice()) : startMistakes(run.missed.slice());
 const againDefault = () => (run && run.checkup ? show("home") : run && run.mock && !run.assignedAt ? startMock() : run && run.assignedAt ? show("home") : run && run.sks ? $("start").onclick() : start());
 $("again").onclick = againDefault;
@@ -3266,7 +3274,7 @@ $("backDone").onclick = () => show("home");
 $("backQuiz").onclick = () => (isPaper() ? pausePaper() : run && run.answered > 0 ? askLeave() : leaveSet());
 $("pause").onclick = pausePaper;
 $("endFinish").onclick = finish;
-$("endBack").onclick = () => { const k = run.items.findIndex(x => !(run.given && run.given[x.q.id])); run.i = k < 0 ? 0 : k; renderQ(); };
+$("endBack").onclick = () => { if (window.__endAsk) { window.__endAsk = false; $("endCheck").hidden = true; return; } const k = run.items.findIndex(x => !(run.given && run.given[x.q.id])); run.i = k < 0 ? 0 : k; renderQ(); };
 $("qline").onclick = e => { const sp = e.target.closest("span[data-k]"); if (sp && paperNav()) { run.i = +sp.dataset.k; renderQ(); } };
 $("leaveYes").onclick = leaveSet;
 $("leaveNo").onclick = () => { $("leave").hidden = true; };
@@ -3439,7 +3447,22 @@ function openParents() {
   const pin = store.get("parentPin");
   $("pinMsg").textContent = pin ? "Enter the parent PIN." : "Choose a 4-digit parent PIN. It keeps children out of this area on this device.";
   $("pinBox").hidden = false; $("parentArea").hidden = true; $("pin").value = "";
+  $("pinForgot").hidden = !(pin && Cloud.on); $("pinReset").hidden = true; $("pinReset").innerHTML = "";
   showPanel("parents"); $("pin").focus();
+}
+/* 23 Dec: a forgotten parent PIN. Signing in with the account email (link or code) lets the parent choose a new one */
+const PIN_RESET = "mtg:pinReset";
+function pinResetDone() {
+  let t = 0; try { t = +localStorage.getItem(PIN_RESET) || 0; localStorage.removeItem(PIN_RESET); } catch (e) {}
+  if (!t || Date.now() - t > 3600e3) return false;
+  store.set("parentPin", null); return true;
+}
+function pinForgot() {
+  const box = $("pinReset"); box.hidden = false; $("pinForgot").hidden = true;
+  try { localStorage.setItem(PIN_RESET, String(Date.now())); } catch (e) {}
+  box.innerHTML = `<p class="muted" style="margin:0">Type the email of your account. We send a code. After that you choose a new PIN.</p><div id="pinSign" style="display:grid;gap:10px"></div>`;
+  if (Cloud.signedIn && !store.get("pendingEmail")) { store.set("pendingEmail", Cloud.email); Cloud.sendLink(Cloud.email); }
+  signInBox($("pinSign"), () => { pinResetDone(); openParents(); });
 }
 function checkPin() {
   const v = $("pin").value.trim(), pin = store.get("parentPin");
@@ -3474,7 +3497,7 @@ function parentTab(t) {
   ["pKids", "pPlan", "pPast", "pSettings", "pKidSet"].forEach(id => $(id).hidden = false);
   $("ptabs").innerHTML = pStripHTML(kid);
   $("ptabs").querySelectorAll("[data-pk]").forEach(b => b.onclick = () => parentTab("kid:" + b.dataset.pk));
-  $("pkAdd").onclick = () => welcome("form", { mode: "add", from: "parents" });
+  $("pkAdd").onclick = () => welcome("form", { mode: namedKids().length ? "add" : "first", from: "parents" });   /* 23 Dec: after "Look around first" the first child takes over what was done so far */
   if (t === "plan") window.__planOpen = true;
   $("pKidSet").hidden = true; renderKidProgress(kid); renderPlan(); renderSettings();
   if (t === "plan") setTimeout(() => $("pPlan").scrollIntoView({ block: "start" }), 50);
@@ -3710,7 +3733,7 @@ function renderPracticeTests() {
     i++; const locked = i > openTo, prev = "Paper " + (i - 1);
     const b = document.createElement("button"); b.type = "button"; b.className = "ptile" + (locked ? " locked" : "");
     const f = firstTry(name), tot = items.reduce((a, q) => a + (q.m || 1), 0);
-    const lockMsg = !hasFull() && i > FREE.papers ? "Full access" : tot + " marks · 60 min";   /* no "opens after 55%" line (owner, 2 Dec) */
+    const lockMsg = !hasFull() && i > FREE.papers ? "Full access" : "Opens after " + prev;   /* no "opens after 55%" line (owner, 2 Dec). 23 Dec: say which paper comes first, with no percentage */
     b.innerHTML = `<b>${name.replace("Practice test", "Paper")}</b><span class="muted small">${locked ? lockMsg : f ? `First try ${f.marks} / ${tot} · tap to do it again` : tot + " marks · 60 min"}</span>`;
     if (f) b.classList.add("done");
     const pz = !locked && pausedPaper(name);
@@ -4284,8 +4307,8 @@ function stRenderIntro() {
     return `<div class="st-sit"><div><b>${prog ? "Carry on where you stopped" : last ? "Do it again with new questions" : "Ready to start"}</b><br><span class="muted">${state}</span></div><button class="${prog || !last ? "primary" : "ghost"}" type="button" data-sit="${s}">${prog ? "Continue" : last ? "Do it again" : "Start"}</button></div>`;
   };
   box.innerHTML = `<div style="display:grid;gap:14px"><h2>Initial assessment</h2>
-    <p>${stPaper(lv, ST.form, "A").qs.length} questions in real exam order. Use paper and pencil and no calculator. It takes up to ${minutes} minutes. The app notes how long you take but never stops you.</p>
-    <p class="muted">The questions are at exam level, so it is normal to find some of them hard the first time. At the end you see your progress in each topic and how to work out every question you missed. Your answers are saved as you go, so you can stop and carry on later.</p>
+    <ul class="st-facts"><li><b>${stPaper(lv, ST.form, "A").qs.length} questions</b>, in the order of the real exam.</li><li><b>Up to ${minutes} minutes.</b> The app never stops you.</li><li><b>Paper and pencil,</b> no calculator.</li><li><b>You can stop</b> and carry on later. Your answers are saved.</li></ul>
+    <p class="muted">The questions are at exam level, so some will feel hard the first time. That is normal. At the end you see how to work out each one you missed.</p>
     ${sit(stNextSit(lv, ST.form))}
     ${map ? `<h3>Your progress</h3><div id="stMapBox">${stMapHTML(map)}</div>` : ""}</div>`;
   box.querySelectorAll("[data-lv]").forEach(b => b.onclick = () => { ST.level = b.dataset.lv; store.set("starter:level:" + YEAR, ST.level); ST.form = stDefaultForm(ST.level); stRenderIntro(); });
@@ -4536,7 +4559,7 @@ $("topicsToggle").onclick = () => { document.body.classList.toggle("show-topics"
 function profResults() {
   const out = [];
   stAttempts().forEach(a => out.push({ at: a.at, name: "Initial assessment", marks: a.marks, total: a.total, secs: a.secs, att: a }));
-  getHistory().filter(h => h.mock && !h.retake && !/^Initial assessment|^Starter/.test(h.topic)).forEach(h => out.push({ at: h.at, name: h.topic, marks: h.marks, total: h.total, secs: h.secs, exam: !!h.paper || /^Practice test|^Exam-like/.test(h.topic) }));
+  getHistory().filter(h => h.mock && !h.retake && !/^Initial assessment|^Starter/.test(h.topic)).forEach(h => out.push({ at: h.at, name: paperLabel(h.topic), marks: h.marks, total: h.total, secs: h.secs, exam: !!h.paper || /^Practice test|^Exam-like/.test(h.topic) }));
   return out.sort((a, b) => b.at - a.at);
 }
 /* estimate like a school predicted grade: exam-level results give a score out of 60; otherwise use year-level work */
@@ -4711,7 +4734,12 @@ function renderProfile(into, parent) {   /* parent = { id }: shown inside Parent
     ${profPredict(res) || '<div class="pred"><span class="muted">Estimated CSSE score</span><span>Shows after the Initial assessment or a practice paper.</span></div>'}
     <div class="stats"><div class="stat"><b>${n}</b>day${n === 1 ? "" : "s"} in a row</div><div class="stat"><b>${mins}</b>minutes this week</div><div class="stat"><b>${days}</b>days practised</div><div class="stat"><b>${missed}</b>mistakes to review</div></div>
     ${due && !parent ? `<button class="primary" id="profMistakes" type="button">Review my mistakes (${due} due)</button>` : ""}
-    ${(() => { const h = heatHTML(heatData()), all = (h.match(/class="hcell /g) || []).length, none = (h.match(/not tried yet<\/span>/g) || []).length; return fold("Topic scores", `${all - none} of ${all} parts tried`, `<p class="muted small">Every topic and part, from the Initial assessment and practice. Tap a square to practise it.</p>${h}${HEAT_LEGEND}`); })()}
+    ${(() => { const rows = heatData(), h = heatHTML(rows), all = (h.match(/class="hcell /g) || []).length, none = (h.match(/not tried yet<\/span>/g) || []).length;
+      if (parent) return fold("Topic scores", `${all - none} of ${all} parts tried`, `<p class="muted small">Every topic and part, from the Initial assessment and practice. Tap a square to practise it.</p>${h}${HEAT_LEGEND}`);
+      /* 23 Dec: the child's page shows the topics that have a score; the rest wait in one closed line */
+      if (none === all) return fold("Topic scores", "", `<p class="muted">No scores yet. They show here after the Initial assessment or some practice.</p>`);
+      const some = rows.filter(r => r.cells.some(c => c.pct != null)), rest = rows.filter(r => !r.cells.some(c => c.pct != null));
+      return fold("Topic scores", "", `<p class="muted small">Tap a square to practise it.</p>${heatHTML(some)}${HEAT_LEGEND}${rest.length ? `<details class="hrest"><summary class="muted">${rest.length} topic${rest.length > 1 ? "s" : ""} not tried yet</summary>${heatHTML(rest)}</details>` : ""}`); })()}
     ${fold("This week's plan", "", weekPlanHTML(weekPlan()))}
     ${map && !parent ? `<details><summary><strong>Initial assessment results</strong></summary>` : ""}
     ${map && !parent ? stMapHTML(map).replace(/<strong>([^<]+)<\/strong>/g, (m, nm) => { const sk = stSkills(lv).find(s => s.name === nm.replace(/&amp;/g, "&")); return m + (sk ? tr(sk.id) : ""); }) : parent ? "" : `<p class="muted">No results yet. Do the Initial assessment to see your strong and weak skills.</p><button class="primary" id="profStart" type="button">Start the Initial assessment</button>`}
@@ -4762,7 +4790,8 @@ const Cloud = (() => {
     return ses;
   }
   async function sendLink(email) {
-    const r = await fetch(U + "/auth/v1/otp", { method: "POST", headers: H(false), body: JSON.stringify({ email, create_user: true, options: { email_redirect_to: location.origin + location.pathname } }) });
+    /* 23 Dec: the return address goes in the web address of the request (redirect_to), which is where Supabase reads it. In the body it was ignored, so the link opened the Site URL */
+    const r = await fetch(U + "/auth/v1/otp?redirect_to=" + encodeURIComponent(location.origin + location.pathname), { method: "POST", headers: H(false), body: JSON.stringify({ email, create_user: true }) });
     return r.ok;
   }
   /* everything the app keeps (all children) goes up as one family record */
@@ -4806,7 +4835,20 @@ const Cloud = (() => {
   }
   function signOut() { keep(null); try { localStorage.removeItem("y4maths:cloudAccess"); } catch (e) {} }
   async function wipe() { const me = await who(); if (me) await api(`/rest/v1/family?user_id=eq.${me.uid}`, { method: "DELETE" }); signOut(); }
-  return { on, api, wipe, fromLink, who, sendLink, pull, push, bump, signOut, get email() { return ses && ses.email; }, get signedIn() { return !!ses; }, get uid() { return ses && ses.uid; } };
+  async function verifyCode(email, code) {   /* 23 Dec: the 6-digit code from the sign-in email */
+    try {
+      const r = await fetch(U + "/auth/v1/verify", { method: "POST", headers: H(false), body: JSON.stringify({ type: "email", email, token: code }) });
+      if (!r.ok) return false;
+      const d = await r.json(); if (!d.access_token) return false;
+      keep({ access_token: d.access_token, refresh_token: d.refresh_token, exp: Date.now() + (d.expires_in || 3600) * 1000, uid: d.user && d.user.id, email: d.user && d.user.email }); return true;
+    } catch (e) { return false; }
+  }
+  function linkError() {   /* a used or expired link comes back with error_code in the address */
+    const h = new URLSearchParams(location.hash.slice(1)); if (!h.get("error_code")) return "";
+    try { history.replaceState(null, "", location.pathname); } catch (e) {}
+    return h.get("error_code");
+  }
+  return { on, api, wipe, fromLink, who, sendLink, verifyCode, linkError, pull, push, bump, signOut, get email() { return ses && ses.email; }, get signedIn() { return !!ses; }, get uid() { return ses && ses.uid; } };
 })();
 /* ----- 30 Nov: every answer, every finished set and every report go to the database (tables attempts, sessions, feedback).
    They wait on the device until they are sent, so nothing is lost when offline. Children are known only by the app's short id. ----- */
@@ -4861,6 +4903,9 @@ const logPart = q => String((q.skill && SKILL_NAME[q.skill]) || q.t || "").slice
 })();
 /* ----- welcome: set up children (name, picture, colours), and "who's practising?" ----- */
 const namedKids = () => children().filter(k => k.name);
+/* 23 Dec (owner): "Look around first". The parent uses the app before adding a child; what is done then is kept for the first child added */
+const looked = () => { try { return localStorage.getItem("y4maths:looked") === "1"; } catch (e) { return false; } };
+const setLooked = () => { try { localStorage.setItem("y4maths:looked", "1"); } catch (e) {} };
 function welcome(step, o = {}) {
   const box = $("wcBox"), kids = namedKids();
   show("welcomeView", true);
@@ -4872,8 +4917,20 @@ function welcome(step, o = {}) {
         <li><b>On a phone, a tablet or a computer,</b> with multiple-choice answers and pictures. Nothing to install, print or download.</li>
         <li><b>Calm and clear.</b> No adverts, no prizes, no chat.</li>
       </ul>
-      <button class="primary big" type="button" id="wcAdd">Add your child</button><p class="muted" style="margin-top:10px">Free to start. 10 to 20 minutes a day is enough.</p></div>`;
+      <div class="wcbtns"><button class="primary big" type="button" id="wcAdd">Add your child</button><button class="ghost big" type="button" id="wcLook">Look around first</button></div>
+      <p class="muted" style="margin:0">Free to start. 10 to 20 minutes a day is enough.</p>
+      ${Cloud.on ? (Cloud.signedIn ? `<p class="muted small" style="margin:0">Signed in as ${stEsc(Cloud.email || "")}.</p>` : `<button class="wclink" type="button" id="wcSign">I already have an account</button>`) : ""}</div>`;
     $("wcAdd").onclick = () => welcome("form", { mode: "first" });
+    $("wcLook").onclick = () => { setLooked(); applyTheme(); renderMeBtn(); show("home"); };   /* 23 Dec (owner): a parent can look at the app before adding a child */
+    if ($("wcSign")) $("wcSign").onclick = () => welcome("signin");
+    return;
+  }
+  if (step === "signin") {   /* 23 Dec: a parent with an account, on a new device */
+    box.innerHTML = `<div class="wc"><h1>Sign in</h1><p class="lead">Type the email you used before. We will send you a link and a 6-digit code.</p>
+      <div id="wcIn" style="display:grid;gap:10px"></div>
+      <button class="ghost" type="button" id="wcBack0">Back</button></div>`;
+    signInBox($("wcIn"), () => location.reload());
+    $("wcBack0").onclick = () => welcome("intro");
     return;
   }
   if (step === "done") {
@@ -4901,7 +4958,7 @@ function welcome(step, o = {}) {
     <div><b>Colours</b><div id="wcCol">${comboHTML(st)}</div></div>
     <p class="wcmsg" id="wcMsg" role="alert"></p>
     <button class="primary big" type="button" id="wcSave">Save</button>
-    ${o.mode === "first" ? "" : `<button class="ghost" type="button" id="wcCancel">Cancel</button>`}</div>`;
+    <button class="ghost" type="button" id="wcCancel">${o.mode === "first" && !o.from ? "Back" : "Cancel"}</button></div>`;
   const prev = () => { $("wcPrev").innerHTML = `${avatarHTML({ avatar: st.avatar }, "")}<b>${stEsc(st.name || "Your child")}</b>`; applyTheme({ ...(store.get("theme") || {}), accent: st.accent, mode: st.mode }); };
   const wire = () => {
     $("wcAv").querySelectorAll("[data-av]").forEach(b => b.onclick = () => { st.avatar = b.dataset.av; $("wcAv").querySelectorAll("[data-av]").forEach(x => x.setAttribute("aria-pressed", x === b)); prev(); });
@@ -4925,7 +4982,7 @@ function welcome(step, o = {}) {
     if (typeof renderKids === "function" && o.from === "parents") renderKids();
     welcome("done", { id, from: o.from, edited: editing });
   };
-  if ($("wcCancel")) $("wcCancel").onclick = () => { applyTheme(); if (o.from === "parents") { show("parents"); parentTab("kids"); } else show("home"); };
+  if ($("wcCancel")) $("wcCancel").onclick = () => { applyTheme(); if (o.from === "parents") { show("parents"); parentTab("kids"); } else if (!namedKids().length && !looked()) welcome("intro"); else show("home"); };
 }
 /* 2 Dec (owner): "Switch child" on Home when there are two or more children; a child may have a profile PIN that parents set */
 function kidDialog(html) {
@@ -4955,10 +5012,44 @@ function startAsGo(id) {
   location.hash = ""; location.reload();
 }
 $("aboutPlans").onclick = () => { window.__ptab = "plan"; openParents(); };
+$("lookAdd").onclick = () => welcome("form", { mode: "first", from: "look" });
+$("pinForgot").onclick = pinForgot;
 /* links from the website: app/#plans opens Parents → Plan and access (after the parent PIN) */
 if (location.hash === "#plans") addEventListener("load", () => { window.__ptab = "plan"; try { history.replaceState(null, "", location.pathname); } catch (e) {} openParents(); });
 if ("serviceWorker" in navigator && location.protocol === "https:" && !/claude|anthropic/.test(location.hostname)) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
-if (Cloud.on) (async () => { const back = Cloud.fromLink(); if (Cloud.signedIn && await Cloud.pull() && back) location.reload(); })();
+if (Cloud.on) (async () => { const back = Cloud.fromLink(); if (back) pinResetDone(); if (Cloud.signedIn && await Cloud.pull() && back) location.reload(); })();
+/* 23 Dec: a link that was used already (often by an email scanner) or has expired: say so, and offer the code */
+if (Cloud.on && !Cloud.signedIn && Cloud.linkError()) addEventListener("load", () => setTimeout(() => {
+  window.__signMsg = "That link has expired or was already used. Type the code from the email, or ask for a new email.";
+  if (!namedKids().length) welcome("signin"); else { window.__ptab = "plan"; openParents(); }
+}, 50));
+/* one sign-in box, used in Parents and on the first screen */
+function signInBox(acc, after) {
+  const inp = 'style="max-width:260px;font:inherit;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)"';
+  const pend = store.get("pendingEmail"), first = window.__signMsg || ""; window.__signMsg = "";
+  const again = () => signInBox(acc, after);
+  if (pend) {
+    acc.innerHTML = `<p>We sent an email to <b>${stEsc(pend)}</b>. Press the link in it, or type the 6-digit code from the email here.</p>
+      <div class="row"><input id="acCode" type="text" inputmode="numeric" maxlength="8" autocomplete="one-time-code" placeholder="Code" aria-label="Code from the email" ${inp.replace("260px", "140px")}><button class="primary" id="acCodeGo" type="button">Sign in</button></div>
+      <div class="row"><button class="ghost" id="acAgain" type="button">Send it again</button><button class="ghost" id="acOther" type="button">Use a different email</button></div><p class="muted small" id="acMsg" role="status">${stEsc(first)}</p>`;
+    const go = async () => {
+      const code = acc.querySelector("#acCode").value.replace(/\D/g, ""), msg = acc.querySelector("#acMsg");
+      if (code.length < 6) { msg.textContent = "Please type the code from the email."; return; }
+      msg.textContent = "Checking…";
+      if (await Cloud.verifyCode(pend, code)) { store.set("pendingEmail", null); await Cloud.pull(); after(); }
+      else msg.textContent = "That code is not right, or it has expired. Press Send it again for a new one.";
+    };
+    acc.querySelector("#acCodeGo").onclick = go; acc.querySelector("#acCode").onkeydown = e => { if (e.key === "Enter") go(); };
+    acc.querySelector("#acAgain").onclick = async () => { acc.querySelector("#acMsg").textContent = (await Cloud.sendLink(pend)) ? "Sent again. Check your inbox and spam folder. Use the newest email." : "That didn't work. Please wait a minute and try again."; };
+    acc.querySelector("#acOther").onclick = () => { store.set("pendingEmail", null); again(); };
+  } else {
+    acc.innerHTML = `<div class="row"><input id="acMail" type="email" autocomplete="email" placeholder="Your email" aria-label="Your email" ${inp}><button class="primary" id="acGo" type="button">Email me a sign-in link</button></div><p class="muted small" id="acMsg" role="status">${stEsc(first)}</p>`;
+    const go = async () => { const e = acc.querySelector("#acMail").value.trim(), msg = acc.querySelector("#acMsg"); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { msg.textContent = "Please enter an email address."; return; }
+      msg.textContent = "Sending…";
+      if (await Cloud.sendLink(e)) { store.set("pendingEmail", e); again(); } else msg.textContent = "That didn't work. Please wait a minute and try again."; };
+    acc.querySelector("#acGo").onclick = go; acc.querySelector("#acMail").onkeydown = e => { if (e.key === "Enter") go(); };
+  }
+}
 /* ----- learning from real use: how often each question is got wrong ----- */
 function qStat(id, ok) {
   if (!id || String(id).startsWith("gen")) return;
@@ -4989,7 +5080,8 @@ function renderPlan() {
   const status = cloudAccess() ? `Full access until ${d(cloudAccess().until)}.` : a ? `Full access on this device${a.kind === "code" ? " (access code)" : ""}.` : PAYWALL ? "Free plan." : "Everything is free while the app is being tested.";
   const card = (k, title, price, line) => `<div class="kidcard"><h3>${title} · ${price}</h3><p class="muted small">${line}</p><button class="primary" type="button" data-buy="${k}">Choose</button></div>`;
   const open = !!(box.querySelector("#planFold") || {}).open || window.__planOpen === true; window.__planOpen = false;
-  box.innerHTML = `<details class="psec" id="planFold"${open ? " open" : ""}><summary><b>Account and plan</b> <span class="muted small">${!PAYWALL && !a && !cloudAccess() ? "Free during testing" : status.replace(/\.$/, "")}</span></summary><div style="display:grid;gap:14px;margin-top:8px">
+  const signRow = Cloud.on && !Cloud.signedIn && !open ? `<div class="pastrow signrow"><div><b>Not signed in</b><br><span class="muted small">${store.get("pendingEmail") ? "We sent you an email. Type its code to finish." : "Sign in to keep progress safe and see it on another device."}</span></div><button class="ghost" type="button" id="signOpen">${store.get("pendingEmail") ? "Type the code" : "Sign in"}</button></div>` : "";   /* 23 Dec (owner): the sign-in was hard to find */
+  box.innerHTML = signRow + `<details class="psec" id="planFold"${open ? " open" : ""}><summary><b>Account and plan</b> <span class="muted small">${!PAYWALL && !a && !cloudAccess() ? "Free during testing" : status.replace(/\.$/, "")}</span></summary><div style="display:grid;gap:14px;margin-top:8px">
     <h2>Account</h2><div id="acctBox"></div>
     <h3>Plan</h3><p>${status}</p>
     ${PAYWALL && !cloudAccess() && !a ? `<p class="muted small">Free: the initial assessment, Papers 1 and ${FREE.papers}, and ${FREE.sessionsPerDay} topic sessions a day.</p>
@@ -5007,6 +5099,7 @@ function renderPlan() {
     if (Cloud.on && !Cloud.uid) { $("planMsg").textContent = "Please sign in above first, so the payment is linked to your account."; return; }
     location.href = url + (url.includes("?") ? "&" : "?") + "client_reference_id=" + encodeURIComponent(Cloud.uid || "") + (Cloud.email ? "&prefilled_email=" + encodeURIComponent(Cloud.email) : "");
   });
+  if ($("signOpen")) $("signOpen").onclick = () => { window.__planOpen = true; renderPlan(); const f = $("planFold"), i = f && f.querySelector("#acMail, #acCode"); if (f) f.scrollIntoView({ block: "start" }); if (i) i.focus(); };
   const acc = $("acctBox");
   if (acc) {
     if (!Cloud.on) acc.innerHTML = '<p class="muted small">Progress is saved on this device only.</p>';
@@ -5019,18 +5112,8 @@ function renderPlan() {
       $("acSync").onclick = async () => { $("acSync").textContent = "Syncing…"; await Cloud.pull(); $("acSync").textContent = "Synced"; };
       $("acOut").onclick = () => { Cloud.signOut(); renderPlan(); };
     } else {
-      const pend = store.get("pendingEmail");
-      if (pend) {
-        acc.innerHTML = `<p>We sent a sign-in link to <b>${stEsc(pend)}</b>. Open it on this device to finish signing in.</p>
-          <div class="row"><button class="ghost" id="acAgain" type="button">Send it again</button><button class="ghost" id="acOther" type="button">Use a different email</button></div><p class="muted small" id="acMsg"></p>`;
-        $("acAgain").onclick = async () => { $("acMsg").textContent = (await Cloud.sendLink(pend)) ? "Sent again. Check your inbox and spam folder." : "That didn't work. Please try again in a minute."; };
-        $("acOther").onclick = () => { store.set("pendingEmail", null); renderPlan(); };
-      } else {
-        acc.innerHTML = `<p class="muted">You only need an account to pay, or to keep progress safe and see it on another phone, tablet or computer. Without one, progress stays on this device.</p>
-          <div class="row"><input id="acMail" type="email" autocomplete="email" placeholder="Your email" ${inp}><button class="primary" id="acGo" type="button">Email me a sign-in link</button></div><p class="muted small" id="acMsg"></p>`;
-        $("acGo").onclick = async () => { const e = $("acMail").value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { $("acMsg").textContent = "Please enter an email address."; return; }
-          if (await Cloud.sendLink(e)) { store.set("pendingEmail", e); renderPlan(); } else $("acMsg").textContent = "That didn't work. Please try again in a minute."; };
-      }
+      acc.innerHTML = `<p class="muted">You only need an account to pay, or to keep progress safe and see it on another phone, tablet or computer. Without one, progress stays on this device.</p><div id="acIn" style="display:grid;gap:10px"></div>`;
+      signInBox(acc.querySelector("#acIn"), () => { location.hash = "#plans"; location.reload(); });
     }
   }
   { const fs = $("fbSend"); if (fs) fs.onclick = () => { const t = $("fbText").value.trim(); if (!t) { $("fbText").focus(); return; } Log.add("feedback", { kind: "app", message: t.slice(0, 1000), screen: (innerWidth + "x" + innerHeight).slice(0, 40) }); $("fbText").value = ""; $("fbMsg").textContent = "Sent. Thank you."; }; }
@@ -5148,7 +5231,8 @@ renderStreak();
 renderTopics(); renderSetup(); renderSuggest(); renderToday(); applySettings();
 (() => {   /* first visit: welcome and add a child; two or more children: ask who is practising */
   if (location.hash === "#plans") return;
-  if (!namedKids().length) welcome("intro");   /* otherwise the app opens as the child who used it last */
+  if (!namedKids().length && !looked()) welcome("intro");   /* otherwise the app opens as the child who used it last */
+  else if ($("lookRow")) $("lookRow").hidden = namedKids().length > 0;
 })();
 </script>
 <script>/* check mode: open the question named in ?check=ID on its own */

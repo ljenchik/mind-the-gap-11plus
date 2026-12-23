@@ -1,0 +1,120 @@
+# 23 Dec (b), owner: "all of this", after a walk through the app as a parent and as a child of 9 to 11.
+# The eight layout points, plus four things found in the walk-through:
+#   Finish ended a paper at once (now asks when questions are left), no way back after a forgotten parent PIN,
+#   a very large "0 / 50 marks (0%)" on the result screen, and long paragraphs before the assessment.
+import sys
+ROOT = "/home/claude/pkg/"
+R = []
+def rep(a, b, n=1): R.append((a, b, n))
+
+# 1. Papers: one name and one count everywhere
+rep('''const isPaper = () => !!(run && run.mock && /^Practice test \\d+$/.test(run.paperName || ""));''',
+    '''const isPaper = () => !!(run && run.mock && /^Practice test \\d+$/.test(run.paperName || ""));
+const paperLabel = s => String(s || "").replace(/^Practice test/, "Paper");   /* 23 Dec: the child sees "Paper 1" everywhere; the stored name stays "Practice test 1" */''')
+rep('''  $("qcount").textContent = (run.checkup ? "Check-up · " : run.paperName ? run.paperName + " · " : run.mock ? "Mock test · " : "") + `Question ${run.i + 1} of ${total}` + (run.auto ? ` · ${run.auto.lv}` : "");''',
+    '''  const pq23 = run.paperName && run.items[run.i] && run.items[run.i].q.pq;   /* 23 Dec: "Paper 1 · Question 1a · 1 of 50": a paper has about 20 questions, in 50 parts */
+  $("qcount").textContent = (run.checkup ? "Check-up · " : run.paperName ? paperLabel(run.paperName) + " · " : run.mock ? "Mock test · " : "") + (pq23 ? `Question ${pq23} · ${run.i + 1} of ${total}` : `Question ${run.i + 1} of ${total}`) + (run.auto ? ` · ${run.auto.lv}` : "");''')
+rep('''run.today ? "Today's practice" : run.paperName ? run.paperName : run.assignedAt ? "Your set test"''', '''run.today ? "Today's practice" : run.paperName ? paperLabel(run.paperName) : run.assignedAt ? "Your set test"''')
+rep('''.forEach(h => out.push({ at: h.at, name: h.topic, marks: h.marks, total: h.total, secs: h.secs, exam: !!h.pap''', '''.forEach(h => out.push({ at: h.at, name: paperLabel(h.topic), marks: h.marks, total: h.total, secs: h.secs, exam: !!h.pap''')
+rep('''<p class="muted">Written for this app in the style of the CSSE maths paper: about 20 questions, 50 to 54 marks, 60 minutes, no calculator. Pencil and paper ready.</p>''',
+    '''<p class="muted">CSSE-style papers: about 20 questions in 50 parts, 50 to 54 marks, 60 minutes, no calculator. Have pencil and paper ready.</p>''')
+# 2. Locked papers say what opens them (no percentage: owner, 2 Dec)
+rep('''    const lockMsg = !hasFull() && i > FREE.papers ? "Full access" : tot + " marks · 60 min";   /* no "opens after 55%" line (owner, 2 Dec) */''',
+    '''    const lockMsg = !hasFull() && i > FREE.papers ? "Full access" : "Opens after " + prev;   /* no "opens after 55%" line (owner, 2 Dec). 23 Dec: say which paper comes first, with no percentage */''')
+# 3. A topic tap brings Start into view, on a small phone too
+rep('''      if (isPhone() && PICKS.size === 1) $("setup").scrollIntoView({ behavior: "smooth", block: "start" });''',
+    '''      if (isPhone() && PICKS.size === 1) { $("setup").scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(() => { const s = $("start").getBoundingClientRect(), lim = innerHeight - 76; if (s.bottom > lim) window.scrollBy({ top: s.bottom - lim, behavior: "smooth" }); }, 600); }   /* 23 Dec: Start is never left under the bottom bar */''')
+rep('''<div class="sechead"><h2>Topics</h2><p class="muted small">Tap topics to pick them; tap a picked topic again to remove it. Your scores are on the progress page.</p></div>''',
+    '''<div class="sechead"><h2>Topics</h2><p class="muted small">Tap a topic to practise it. Tap two or more to mix them.</p></div>''')
+# 4. Finish: a small button at the end, and it asks first when questions are left
+rep('''$("quit").onclick = finish;''',
+    '''/* 23 Dec: Finish used to end a paper at once, even with 49 parts not answered. It now asks first */
+function askFinish() {
+  if (!run) return;
+  const n = run.items.length, done = paperNav() ? run.items.filter(x => run.given && run.given[x.q.id]).length : Math.min(n, run.answered || 0);
+  if (done >= n || (!done && !isPaper())) return finish();
+  window.__endAsk = true;
+  $("endMsg").textContent = `You have answered ${done} of ${n} ${isPaper() ? "parts of this paper" : "questions"}. Finish now?`;
+  $("endBack").textContent = "Keep going"; $("endCheck").hidden = false; $("endCheck").scrollIntoView({ block: "center" }); $("endBack").focus();
+}
+$("quit").onclick = askFinish;''')
+rep('''$("endBack").onclick = () => { const k = run.items.findIndex(x => !(run.given && run.given[x.q.id])); run.i = k < 0 ? 0 : k; renderQ(); };''',
+    '''$("endBack").onclick = () => { if (window.__endAsk) { window.__endAsk = false; $("endCheck").hidden = true; return; } const k = run.items.findIndex(x => !(run.given && run.given[x.q.id])); run.i = k < 0 ? 0 : k; renderQ(); };''')
+rep('''function renderQ() {
+  $("endCheck").hidden = true;''', '''function renderQ() {
+  $("endCheck").hidden = true; window.__endAsk = false;''')
+rep('''.quizfoot #pause { order: 5; } .quizfoot #quit { order: 6; }   /* Pause, then Finish (owner, 1 Dec) */ .quizfoot .total { order: 7; }''',
+    '''.quizfoot #pause { order: 5; } .quizfoot #quit { order: 6; }   /* Pause, then Finish (owner, 1 Dec) */ .quizfoot .total { order: 7; }
+.quizfoot #quit { border: 0; background: none; min-height: 40px; padding: 6px 10px; font-size: .92rem; font-weight: 600; color: var(--muted); text-decoration: underline; flex: 0 0 auto; }   /* 23 Dec: Finish is a small link, harder to press by mistake */''')
+# 5. Home: no tiles that repeat the bottom bar
+rep('''      <button class="qtile" id="ptBtn" type="button">''', '''      <button class="qtile gone" id="ptBtn" type="button">''')
+rep('''      <button class="qtile" id="progBtn2" type="button">''', '''      <button class="qtile gone" id="progBtn2" type="button">''')
+rep('''  .quick { grid-template-columns: 1fr 1fr; gap: 8px; } .quick #progBtn2 { grid-column: span 2; }''',
+    '''  .quick { grid-template-columns: 1fr 1fr; gap: 8px; } .quick #progBtn2 { grid-column: span 2; }
+  .quick #raceBtn { grid-column: span 2; display: flex; justify-content: center; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; }   /* 23 Dec: Papers and Progress are in the bottom bar; Times tables is one slim row */''')
+# 6. Progress: one way to close; a new child does not see 35 empty squares
+rep('''<button class="back" id="profBack" type="button">← Home</button><button class="ghost xclose" id="profClose" type="button" aria-label="Close">✕</button></div>''',
+    '''<button class="back" id="profBack" type="button">← Home</button><button class="ghost xclose" id="profClose" type="button" aria-label="Close" hidden>✕</button></div>''')
+rep('''    ${(() => { const h = heatHTML(heatData()), all = (h.match(/class="hcell /g) || []).length, none = (h.match(/not tried yet<\\/span>/g) || []).length; return fold("Topic scores", `${all - none} of ${all} parts tried`, `<p class="muted small">Every topic and part, from the Initial assessment and practice. Tap a square to practise it.</p>${h}${HEAT_LEGEND}`); })()}''',
+    '''    ${(() => { const rows = heatData(), h = heatHTML(rows), all = (h.match(/class="hcell /g) || []).length, none = (h.match(/not tried yet<\\/span>/g) || []).length;
+      if (parent) return fold("Topic scores", `${all - none} of ${all} parts tried`, `<p class="muted small">Every topic and part, from the Initial assessment and practice. Tap a square to practise it.</p>${h}${HEAT_LEGEND}`);
+      /* 23 Dec: the child's page shows the topics that have a score; the rest wait in one closed line */
+      if (none === all) return fold("Topic scores", "", `<p class="muted">No scores yet. They show here after the Initial assessment or some practice.</p>`);
+      const some = rows.filter(r => r.cells.some(c => c.pct != null)), rest = rows.filter(r => !r.cells.some(c => c.pct != null));
+      return fold("Topic scores", "", `<p class="muted small">Tap a square to practise it.</p>${heatHTML(some)}${HEAT_LEGEND}${rest.length ? `<details class="hrest"><summary class="muted">${rest.length} topic${rest.length > 1 ? "s" : ""} not tried yet</summary>${heatHTML(rest)}</details>` : ""}`); })()}''')
+# 8. Exam mode in one line
+rep('''<span><b>Exam mode.</b> Write every answer, as in the real test. No multiple-choice options, except where the question asks you to choose.</span>''',
+    '''<span><b>Exam mode:</b> type every answer, as in the real test.</span>''')
+# Result screen: a calmer score line, and "1 second"
+rep('''  $("doneScore").textContent = `${run.marks} / ${run.totalMarks} marks` + (run.totalMarks ? `  (${pctNow}%)` : "");''',
+    '''  $("doneScore").innerHTML = `${run.marks} / ${run.totalMarks} marks` + (run.totalMarks ? ` <span class="pc">${pctNow}%</span>` : "");   /* 23 Dec: the score fits one line; the percentage is smaller beside it */''')
+rep('''.score { font-family: var(--display); font-size: 3rem; color: var(--accent); font-variant-numeric: tabular-nums; }''',
+    '''.score { font-family: var(--display); font-size: 2.2rem; line-height: 1.2; color: var(--accent); font-variant-numeric: tabular-nums; margin: 4px 0; } .score .pc { font-size: 1.1rem; color: var(--muted); margin-left: 8px; }''')
+rep('''`Time: ${fmtTime(total)}, about ${Math.round(avg)} seconds a question.`''', '''`Time: ${fmtTime(total)}, about ${Math.round(avg)} second${Math.round(avg) === 1 ? "" : "s"} a question.`''')
+# Assessment: short lines in place of two paragraphs
+rep('''    <p>${stPaper(lv, ST.form, "A").qs.length} questions in real exam order. Use paper and pencil and no calculator. It takes up to ${minutes} minutes. The app notes how long you take but never stops you.</p>
+    <p class="muted">The questions are at exam level, so it is normal to find some of them hard the first time. At the end you see your progress in each topic and how to work out every question you missed. Your answers are saved as you go, so you can stop and carry on later.</p>''',
+    '''    <ul class="st-facts"><li><b>${stPaper(lv, ST.form, "A").qs.length} questions</b>, in the order of the real exam.</li><li><b>Up to ${minutes} minutes.</b> The app never stops you.</li><li><b>Paper and pencil,</b> no calculator.</li><li><b>You can stop</b> and carry on later. Your answers are saved.</li></ul>
+    <p class="muted">The questions are at exam level, so some will feel hard the first time. That is normal. At the end you see how to work out each one you missed.</p>''')
+rep('''.st-how { margin: 6px 0 4px;''', '''.st-facts { margin: 0; padding-left: 20px; display: grid; gap: 6px; } .hrest { margin-top: 10px; } .hrest > summary { cursor: pointer; padding: 6px 0; }
+.pinforgot { background: none; border: 0; padding: 6px 0; font: inherit; font-size: .92rem; color: var(--accent); text-decoration: underline; cursor: pointer; justify-self: start; }
+.st-how { margin: 6px 0 4px;''')
+# Forgotten parent PIN: the account email proves it is the parent
+rep('''      <div class="row"><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Parent PIN"><button class="primary" id="pinGo" type="button">Open</button></div>
+    </div>''',
+    '''      <div class="row"><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Parent PIN"><button class="primary" id="pinGo" type="button">Open</button></div>
+      <button class="pinforgot" id="pinForgot" type="button" hidden>Forgot the PIN?</button>
+      <div id="pinReset" hidden style="display:grid;gap:10px;margin-top:10px"></div>
+    </div>''')
+rep('''  $("pinBox").hidden = false; $("parentArea").hidden = true; $("pin").value = "";
+  showPanel("parents"); $("pin").focus();
+}''',
+    '''  $("pinBox").hidden = false; $("parentArea").hidden = true; $("pin").value = "";
+  $("pinForgot").hidden = !(pin && Cloud.on); $("pinReset").hidden = true; $("pinReset").innerHTML = "";
+  showPanel("parents"); $("pin").focus();
+}
+/* 23 Dec: a forgotten parent PIN. Signing in with the account email (link or code) lets the parent choose a new one */
+const PIN_RESET = "mtg:pinReset";
+function pinResetDone() {
+  let t = 0; try { t = +localStorage.getItem(PIN_RESET) || 0; localStorage.removeItem(PIN_RESET); } catch (e) {}
+  if (!t || Date.now() - t > 3600e3) return false;
+  store.set("parentPin", null); return true;
+}
+function pinForgot() {
+  const box = $("pinReset"); box.hidden = false; $("pinForgot").hidden = true;
+  try { localStorage.setItem(PIN_RESET, String(Date.now())); } catch (e) {}
+  box.innerHTML = `<p class="muted" style="margin:0">Type the email of your account. We send a code. After that you choose a new PIN.</p><div id="pinSign" style="display:grid;gap:10px"></div>`;
+  if (Cloud.signedIn && !store.get("pendingEmail")) { store.set("pendingEmail", Cloud.email); Cloud.sendLink(Cloud.email); }
+  signInBox($("pinSign"), () => { pinResetDone(); openParents(); });
+}''')
+rep('''if (Cloud.on) (async () => { const back = Cloud.fromLink(); if (Cloud.signedIn && await Cloud.pull() && back) location.reload(); })();''',
+    '''if (Cloud.on) (async () => { const back = Cloud.fromLink(); if (back) pinResetDone(); if (Cloud.signedIn && await Cloud.pull() && back) location.reload(); })();''')
+rep('''$("lookAdd").onclick = () => welcome("form", { mode: "first", from: "look" });''',
+    '''$("lookAdd").onclick = () => welcome("form", { mode: "first", from: "look" });
+$("pinForgot").onclick = pinForgot;''')
+for path in ["app/index.html", "source/app-template.html.txt"]:
+    s = open(ROOT + path).read()
+    for a, b, n in R:
+        if s.count(a) != n: print("COUNT", s.count(a), "want", n, path, a[:100]); sys.exit(1)
+        s = s.replace(a, b)
+    open(ROOT + path, "w").write(s); print("patched", path)

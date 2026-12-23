@@ -38,3 +38,23 @@ Supabase → Table editor → `hardest_questions` (or `qstats`). Reported questi
 
 ## When you upload a new app version
 Change `VERSION` at the top of `app/sw.js` (any new text) so installed phones pick up the update.
+
+## Sign-in emails (set up 23 December 2026)
+- Emails are sent by **Resend** from `no-reply@maths11plus.co.uk`. The domain's four DNS records are in Netlify → Domain management → DNS records (`resend._domainkey`, `rsend`, `send`, `_dmarc`). Resend → Settings → Integrations connects it to Supabase (Authentication → Emails → SMTP Settings); there is no key to copy.
+- Supabase → Authentication → URL Configuration: Site URL and Redirect URL are both `https://maths11plus.co.uk/app/`.
+- Supabase → Authentication → Emails → Templates: "Confirm sign up" and "Magic link" use our own text. The link is built by hand so that it always returns to the app, and the email also shows a 6-digit code:
+
+```html
+<h2>Maths 11+</h2>
+<p>You asked to sign in to Maths 11+, online maths practice for the CSSE 11+ test in Essex.</p>
+<p><a href="https://YOUR-PROJECT.supabase.co/auth/v1/verify?token={{ .TokenHash }}&type=magiclink&redirect_to={{ .SiteURL }}">Sign in to Maths 11+</a></p>
+<p>Or type this code in the app: <b>{{ .Token }}</b></p>
+<p>The link and the code work once. If you did not ask for them, you can ignore this email.</p>
+<p>maths11plus.co.uk</p>
+```
+
+  In "Confirm sign up" the link has `type=signup` in place of `type=magiclink`. The code matters: some email systems open every link to scan it, which uses the link up before the parent presses it.
+- Supabase → Authentication → Rate limits: emails per hour starts low (about 25 to 30). Raise it before telling many parents.
+
+## Netlify credits
+The free plan has 300 credits a month and each upload that goes live costs 15, so about 20 uploads a month. Collect changes into one upload. When the credits run out, uploads wait until the next billing month.

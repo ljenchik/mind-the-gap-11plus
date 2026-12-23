@@ -1,0 +1,146 @@
+# 23 Dec (a), owner:
+# 1. First screen: "Add your child" is a choice, not a gate. New: "Look around first" and "I already have an account".
+# 2. Sign-in: the email also holds a 6-digit code, typed in the app. It works when an email scanner has used up the link,
+#    and when the email is opened on another device. A used or expired link now gets a plain message.
+# 3. Parents: a visible "Not signed in" line with a Sign in button.
+import sys
+ROOT = "/home/claude/pkg/"
+R = []
+def rep(a, b): R.append((a, b))
+
+# ---- Cloud: verify a code, read a link error
+rep('''  return { on, api, wipe, fromLink, who, sendLink, pull, push, bump, signOut, get email()''',
+'''  async function verifyCode(email, code) {   /* 23 Dec: the 6-digit code from the sign-in email */
+    try {
+      const r = await fetch(U + "/auth/v1/verify", { method: "POST", headers: H(false), body: JSON.stringify({ type: "email", email, token: code }) });
+      if (!r.ok) return false;
+      const d = await r.json(); if (!d.access_token) return false;
+      keep({ access_token: d.access_token, refresh_token: d.refresh_token, exp: Date.now() + (d.expires_in || 3600) * 1000, uid: d.user && d.user.id, email: d.user && d.user.email }); return true;
+    } catch (e) { return false; }
+  }
+  function linkError() {   /* a used or expired link comes back with error_code in the address */
+    const h = new URLSearchParams(location.hash.slice(1)); if (!h.get("error_code")) return "";
+    try { history.replaceState(null, "", location.pathname); } catch (e) {}
+    return h.get("error_code");
+  }
+  return { on, api, wipe, fromLink, who, sendLink, verifyCode, linkError, pull, push, bump, signOut, get email()''')
+rep('''if (Cloud.on) (async () => { const back = Cloud.fromLink(); if (Cloud.signedIn && await Cloud.pull() && back) location.reload(); })();''',
+'''if (Cloud.on) (async () => { const back = Cloud.fromLink(); if (Cloud.signedIn && await Cloud.pull() && back) location.reload(); })();
+/* 23 Dec: a link that was used already (often by an email scanner) or has expired: say so, and offer the code */
+if (Cloud.on && !Cloud.signedIn && Cloud.linkError()) addEventListener("load", () => setTimeout(() => {
+  window.__signMsg = "That link has expired or was already used. Type the code from the email, or ask for a new email.";
+  if (!namedKids().length) welcome("signin"); else { window.__ptab = "plan"; openParents(); }
+}, 50));
+/* one sign-in box, used in Parents and on the first screen */
+function signInBox(acc, after) {
+  const inp = 'style="max-width:260px;font:inherit;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)"';
+  const pend = store.get("pendingEmail"), first = window.__signMsg || ""; window.__signMsg = "";
+  const again = () => signInBox(acc, after);
+  if (pend) {
+    acc.innerHTML = `<p>We sent an email to <b>${stEsc(pend)}</b>. Press the link in it, or type the 6-digit code from the email here.</p>
+      <div class="row"><input id="acCode" type="text" inputmode="numeric" maxlength="8" autocomplete="one-time-code" placeholder="Code" aria-label="Code from the email" ${inp.replace("260px", "140px")}><button class="primary" id="acCodeGo" type="button">Sign in</button></div>
+      <div class="row"><button class="ghost" id="acAgain" type="button">Send it again</button><button class="ghost" id="acOther" type="button">Use a different email</button></div><p class="muted small" id="acMsg" role="status">${stEsc(first)}</p>`;
+    const go = async () => {
+      const code = acc.querySelector("#acCode").value.replace(/\\D/g, ""), msg = acc.querySelector("#acMsg");
+      if (code.length < 6) { msg.textContent = "Please type the code from the email."; return; }
+      msg.textContent = "Checking…";
+      if (await Cloud.verifyCode(pend, code)) { store.set("pendingEmail", null); await Cloud.pull(); after(); }
+      else msg.textContent = "That code is not right, or it has expired. Press Send it again for a new one.";
+    };
+    acc.querySelector("#acCodeGo").onclick = go; acc.querySelector("#acCode").onkeydown = e => { if (e.key === "Enter") go(); };
+    acc.querySelector("#acAgain").onclick = async () => { acc.querySelector("#acMsg").textContent = (await Cloud.sendLink(pend)) ? "Sent again. Check your inbox and spam folder. Use the newest email." : "That didn't work. Please wait a minute and try again."; };
+    acc.querySelector("#acOther").onclick = () => { store.set("pendingEmail", null); again(); };
+  } else {
+    acc.innerHTML = `<div class="row"><input id="acMail" type="email" autocomplete="email" placeholder="Your email" aria-label="Your email" ${inp}><button class="primary" id="acGo" type="button">Email me a sign-in link</button></div><p class="muted small" id="acMsg" role="status">${stEsc(first)}</p>`;
+    const go = async () => { const e = acc.querySelector("#acMail").value.trim(), msg = acc.querySelector("#acMsg"); if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(e)) { msg.textContent = "Please enter an email address."; return; }
+      msg.textContent = "Sending…";
+      if (await Cloud.sendLink(e)) { store.set("pendingEmail", e); again(); } else msg.textContent = "That didn't work. Please wait a minute and try again."; };
+    acc.querySelector("#acGo").onclick = go; acc.querySelector("#acMail").onkeydown = e => { if (e.key === "Enter") go(); };
+  }
+}''')
+
+# ---- Parents: Account box uses the shared sign-in; a visible "Not signed in" line
+rep('''    } else {
+      const pend = store.get("pendingEmail");
+      if (pend) {
+        acc.innerHTML = `<p>We sent a sign-in link to <b>${stEsc(pend)}</b>. Open it on this device to finish signing in.</p>
+          <div class="row"><button class="ghost" id="acAgain" type="button">Send it again</button><button class="ghost" id="acOther" type="button">Use a different email</button></div><p class="muted small" id="acMsg"></p>`;
+        $("acAgain").onclick = async () => { $("acMsg").textContent = (await Cloud.sendLink(pend)) ? "Sent again. Check your inbox and spam folder." : "That didn't work. Please try again in a minute."; };
+        $("acOther").onclick = () => { store.set("pendingEmail", null); renderPlan(); };
+      } else {
+        acc.innerHTML = `<p class="muted">You only need an account to pay, or to keep progress safe and see it on another phone, tablet or computer. Without one, progress stays on this device.</p>
+          <div class="row"><input id="acMail" type="email" autocomplete="email" placeholder="Your email" ${inp}><button class="primary" id="acGo" type="button">Email me a sign-in link</button></div><p class="muted small" id="acMsg"></p>`;
+        $("acGo").onclick = async () => { const e = $("acMail").value.trim(); if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(e)) { $("acMsg").textContent = "Please enter an email address."; return; }
+          if (await Cloud.sendLink(e)) { store.set("pendingEmail", e); renderPlan(); } else $("acMsg").textContent = "That didn't work. Please try again in a minute."; };
+      }
+    }''',
+'''    } else {
+      acc.innerHTML = `<p class="muted">You only need an account to pay, or to keep progress safe and see it on another phone, tablet or computer. Without one, progress stays on this device.</p><div id="acIn" style="display:grid;gap:10px"></div>`;
+      signInBox(acc.querySelector("#acIn"), () => { location.hash = "#plans"; location.reload(); });
+    }''')
+rep('''  box.innerHTML = `<details class="psec" id="planFold"${open ? " open" : ""}><summary><b>Account and plan</b> <span class="muted small">${!PAYWALL && !a && !cloudAccess() ? "Free during testing" : status.replace(/\\.$/, "")}</span></summary><div style="display:grid;gap:14px;margin-top:8px">''',
+'''  const signRow = Cloud.on && !Cloud.signedIn && !open ? `<div class="pastrow signrow"><div><b>Not signed in</b><br><span class="muted small">${store.get("pendingEmail") ? "We sent you an email. Type its code to finish." : "Sign in to keep progress safe and see it on another device."}</span></div><button class="ghost" type="button" id="signOpen">${store.get("pendingEmail") ? "Type the code" : "Sign in"}</button></div>` : "";   /* 23 Dec (owner): the sign-in was hard to find */
+  box.innerHTML = signRow + `<details class="psec" id="planFold"${open ? " open" : ""}><summary><b>Account and plan</b> <span class="muted small">${!PAYWALL && !a && !cloudAccess() ? "Free during testing" : status.replace(/\\.$/, "")}</span></summary><div style="display:grid;gap:14px;margin-top:8px">''')
+rep('''  const acc = $("acctBox");
+  if (acc) {''', '''  if ($("signOpen")) $("signOpen").onclick = () => { window.__planOpen = true; renderPlan(); const f = $("planFold"), i = f && f.querySelector("#acMail, #acCode"); if (f) f.scrollIntoView({ block: "start" }); if (i) i.focus(); };
+  const acc = $("acctBox");
+  if (acc) {''')
+
+# ---- first screen
+rep('''      <button class="primary big" type="button" id="wcAdd">Add your child</button><p class="muted" style="margin-top:10px">Free to start. 10 to 20 minutes a day is enough.</p></div>`;
+    $("wcAdd").onclick = () => welcome("form", { mode: "first" });
+    return;
+  }''',
+'''      <div class="wcbtns"><button class="primary big" type="button" id="wcAdd">Add your child</button><button class="ghost big" type="button" id="wcLook">Look around first</button></div>
+      <p class="muted" style="margin:0">Free to start. 10 to 20 minutes a day is enough.</p>
+      ${Cloud.on ? (Cloud.signedIn ? `<p class="muted small" style="margin:0">Signed in as ${stEsc(Cloud.email || "")}.</p>` : `<button class="wclink" type="button" id="wcSign">I already have an account</button>`) : ""}</div>`;
+    $("wcAdd").onclick = () => welcome("form", { mode: "first" });
+    $("wcLook").onclick = () => { setLooked(); applyTheme(); renderMeBtn(); show("home"); };   /* 23 Dec (owner): a parent can look at the app before adding a child */
+    if ($("wcSign")) $("wcSign").onclick = () => welcome("signin");
+    return;
+  }
+  if (step === "signin") {   /* 23 Dec: a parent with an account, on a new device */
+    box.innerHTML = `<div class="wc"><h1>Sign in</h1><p class="lead">Type the email you used before. We will send you a link and a 6-digit code.</p>
+      <div id="wcIn" style="display:grid;gap:10px"></div>
+      <button class="ghost" type="button" id="wcBack0">Back</button></div>`;
+    signInBox($("wcIn"), () => location.reload());
+    $("wcBack0").onclick = () => welcome("intro");
+    return;
+  }''')
+rep('''    ${o.mode === "first" ? "" : `<button class="ghost" type="button" id="wcCancel">Cancel</button>`}</div>`;''',
+    '''    <button class="ghost" type="button" id="wcCancel">${o.mode === "first" && !o.from ? "Back" : "Cancel"}</button></div>`;''')
+rep('''  if ($("wcCancel")) $("wcCancel").onclick = () => { applyTheme(); if (o.from === "parents") { show("parents"); parentTab("kids"); } else show("home"); };''',
+    '''  if ($("wcCancel")) $("wcCancel").onclick = () => { applyTheme(); if (o.from === "parents") { show("parents"); parentTab("kids"); } else if (!namedKids().length && !looked()) welcome("intro"); else show("home"); };''')
+rep('''const namedKids = () => children().filter(k => k.name);''',
+    '''const namedKids = () => children().filter(k => k.name);
+/* 23 Dec (owner): "Look around first". The parent uses the app before adding a child; what is done then is kept for the first child added */
+const looked = () => { try { return localStorage.getItem("y4maths:looked") === "1"; } catch (e) { return false; } };
+const setLooked = () => { try { localStorage.setItem("y4maths:looked", "1"); } catch (e) {} };''')
+rep('''  if (!namedKids().length) welcome("intro");   /* otherwise the app opens as the child who used it last */''',
+    '''  if (!namedKids().length && !looked()) welcome("intro");   /* otherwise the app opens as the child who used it last */
+  else if ($("lookRow")) $("lookRow").hidden = namedKids().length > 0;''')
+rep('''  $("pkAdd").onclick = () => welcome("form", { mode: "add", from: "parents" });''',
+    '''  $("pkAdd").onclick = () => welcome("form", { mode: namedKids().length ? "add" : "first", from: "parents" });   /* 23 Dec: after "Look around first" the first child takes over what was done so far */''')
+rep('''  <button class="starter-btn" id="starterBtn" type="button">''',
+    '''  <div class="assigned" id="lookRow" hidden><div><strong>You are looking around</strong><br><span class="muted">Add your child to keep progress under their name.</span></div><button class="primary" id="lookAdd" type="button">Add your child</button></div>
+  <button class="starter-btn" id="starterBtn" type="button">''')
+rep('''  $("leave").hidden = true;
+  window.scrollTo(0, 0);
+  if (!fromHash) {''', '''  $("leave").hidden = true;
+  try { $("lookRow").hidden = id !== "home" || children().some(k => k.name); } catch (e) {}
+  window.scrollTo(0, 0);
+  if (!fromHash) {''')
+rep('''$("aboutPlans").onclick = () => { window.__ptab = "plan"; openParents(); };''',
+    '''$("aboutPlans").onclick = () => { window.__ptab = "plan"; openParents(); };
+$("lookAdd").onclick = () => welcome("form", { mode: "first", from: "look" });''')
+rep('''.wc button.big { padding: 16px 20px; font-size: 1.15rem; width: 100%; }''',
+    '''.wc button.big { padding: 16px 20px; font-size: 1.15rem; width: 100%; }
+.wcbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .wc .wcbtns button.big { padding: 14px 8px; font-size: 1.05rem; }
+.wclink { background: none; border: 0; padding: 2px 0; font: inherit; color: var(--accent); text-decoration: underline; justify-self: start; cursor: pointer; }
+.signrow { margin-bottom: 10px; }''')
+for path in ["app/index.html", "source/app-template.html.txt"]:
+    s = open(ROOT + path).read()
+    for a, b in R:
+        if s.count(a) != 1: print("COUNT", s.count(a), path, a[:100]); sys.exit(1)
+        s = s.replace(a, b)
+    open(ROOT + path, "w").write(s); print("patched", path)
