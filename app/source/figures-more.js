@@ -90,13 +90,35 @@ function picMore(kind, rest) {
   if (kind === "journeys") {   /* journeys Name,start,end,km;Name,start,end,km : two steady journeys on one distance–time graph */
     const js = arg.split(";").map(j => { const [n, t0, t1, d] = j.split(","); const mm = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; }; return { n, a: mm(t0), b: mm(t1), d: +d }; });
     const a = Math.floor(Math.min(...js.map(j => j.a)) / 60) * 60, b = Math.ceil(Math.max(...js.map(j => j.b)) / 60) * 60, D = Math.max(...js.map(j => j.d));
-    const W = 250, H = 160, ox = 52, oy = 190, ystep = [10, 12, 15, 16, 20, 24, 25, 30].find(k => D / k <= 6 && D % k === 0) || D / 4;
+    const W = 250, H = 160, ox = 52, oy = 190, ystep = [1, 2, 4, 5, 6, 8, 10, 12, 15, 16, 20, 24, 25, 30].find(k => D / k <= 8 && D % k === 0) || D / 4;   /* 22 Dec: more numbers up the side */
     const X = m => ox + (m - a) / (b - a) * W, Y = d => oy - d / D * H, cols = ["#1971c2", "#e8590c"];
     let g = "";
     for (let m = a; m <= b; m += 15) { const x = X(m).toFixed(1); g += `<line x1="${x}" y1="${oy}" x2="${x}" y2="${oy - H}" stroke="currentColor" stroke-opacity="${m % 60 ? .08 : .2}"/>` + (m % 60 ? "" : T(x, oy + 18, String(m / 60).padStart(2, "0") + ":00", { f: 12 })); }
     for (let d = 0; d <= D + 0.001; d += ystep) { const y = Y(d).toFixed(1); g += `<line x1="${ox}" y1="${y}" x2="${ox + W}" y2="${y}" stroke="currentColor" stroke-opacity=".15"/>` + T(ox - 6, +y + 4, String(Math.round(d)), { f: 12, a: "end" }); }
-    const lines = js.map((j, i) => `<line x1="${X(j.a)}" y1="${Y(0)}" x2="${X(j.b)}" y2="${Y(j.d)}" stroke="${cols[i]}" stroke-width="3"/>` + T(Math.min(X(j.b) + 4, ox + W - 10), Y(j.d) - 6 - i * 14, j.n, { f: 12, b: 1, a: "end" })).join("");
+    /* 22 Dec (owner): "make clearer where motorist and where cyclist": a key above the graph, each name beside a line of its colour */
+    const lines = js.map((j, i) => `<line x1="${X(j.a)}" y1="${Y(0)}" x2="${X(j.b)}" y2="${Y(j.d)}" stroke="${cols[i]}" stroke-width="3"/>` + `<line x1="${ox + 4 + i * 128}" y1="12" x2="${ox + 34 + i * 128}" y2="12" stroke="${cols[i]}" stroke-width="4"/>` + T(ox + 40 + i * 128, 17, j.n, { f: 14, b: 1, a: "start", c: cols[i] })).join("");
     return `<svg viewBox="0 0 320 236" width="320" role="img" aria-label="Distance–time graph">${g}<line x1="${ox}" y1="${oy}" x2="${ox + W}" y2="${oy}" ${ink}/><line x1="${ox}" y1="${oy}" x2="${ox}" y2="${oy - H}" ${ink}/>${lines}${T(ox + W / 2, 232, "Time", { f: 12, b: 1 })}${T(12, oy - H / 2, "km", { f: 12, b: 1 })}</svg>`;
+  }
+  if (kind === "target") {   /* target zones 5,7,10 : three scoring areas. zones and rings are circles one inside the other (smallest score outside); hoops are three hoops side by side */
+    const style = rest[0], nums = (rest[1] || "").split(",");
+    if (style === "hoops") {
+      const g = nums.map((v, i) => `<circle cx="${56 + i * 104}" cy="52" r="44" fill="#1971c2" fill-opacity=".1" stroke="#1971c2" stroke-width="5"/>` + T(56 + i * 104, 61, v, { f: 26, b: 1 })).join("");
+      return `<svg viewBox="0 0 320 104" width="320" role="img" aria-label="Three hoops worth ${esc(nums.join(", "))} points">${g}</svg>`;
+    }
+    const s = nums.slice().sort((x, y) => x - y), c = 112, R = [106, 72, 38], fills = [".08", ".2", ".38"];
+    const g = R.map((r, i) => `<circle cx="${c}" cy="${c}" r="${r}" fill="#1971c2" fill-opacity="${fills[i]}" stroke="currentColor" stroke-width="2"/>`).join("") + T(c, c - 82, s[0], { f: 22, b: 1 }) + T(c, c - 48, s[1], { f: 22, b: 1 }) + T(c, c + 8, s[2], { f: 24, b: 1 });
+    return `<svg viewBox="0 0 224 224" width="224" role="img" aria-label="A target with three ${esc(style)} worth ${esc(s.join(", "))} points">${g}</svg>`;
+  }
+  if (kind === "plan") {   /* plan campsite;2;Path=3.5;Lawn=6x3;Fence : a simple plan with a scale. A length on the plan is written beside each thing; the last thing has no length (it is asked for) */
+    const [place, k, feat, lawn, asked] = arg.split(";"), [fn, fl] = (feat || "").split("="), [ln, ld] = (lawn || "").split("="), [L, Wd] = (ld || "").split("x").map(Number);
+    const cap = t => esc(t).replace(/^./, ch => ch.toUpperCase()), green = "#2b8a3e", lw = 130, lh = Math.max(44, Math.min(84, Math.round(lw * (Wd || 1) / (L || 2)))), lx = 26, ly = 56;
+    let g = `<rect x="6" y="6" width="308" height="166" rx="6" fill="#1971c2" fill-opacity=".05" stroke="currentColor" stroke-width="2"/>` + T(16, 26, "Plan of the " + esc(place), { f: 13, b: 1, a: "start" });
+    if (ld) g += `<rect x="${lx}" y="${ly}" width="${lw}" height="${lh}" fill="${green}" fill-opacity=".18" stroke="${green}" stroke-width="2"/>` + T(lx + lw / 2, ly + lh / 2 + 5, cap(ln), { f: 14, b: 1 }) + T(lx + lw / 2, ly + lh + 16, L + " cm", { f: 13 }) + T(lx + lw + 6, ly + lh / 2 + 5, Wd + " cm", { f: 13, a: "start" });
+    const bar = (y, name, len, dash) => `<line x1="208" y1="${y}" x2="298" y2="${y}" stroke="currentColor" stroke-width="4" ${dash ? 'stroke-dasharray="7 5"' : ""}/><line x1="208" y1="${y - 6}" x2="208" y2="${y + 6}" stroke="currentColor" stroke-width="2"/><line x1="298" y1="${y - 6}" x2="298" y2="${y + 6}" stroke="currentColor" stroke-width="2"/>` + T(253, y - 10, cap(name), { f: 14, b: 1 }) + (len ? T(253, y + 20, len + " cm", { f: 13 }) : "");
+    if (fn) g += bar(64, fn, fl);
+    if (asked) g += bar(126, asked, "", 1);
+    g += `<line x1="16" y1="196" x2="54" y2="196" stroke="currentColor" stroke-width="3"/><line x1="16" y1="189" x2="16" y2="203" stroke="currentColor" stroke-width="2"/><line x1="54" y1="189" x2="54" y2="203" stroke="currentColor" stroke-width="2"/>` + T(35, 218, "1 cm", { f: 12 }) + T(66, 201, "1 cm on the plan stands for " + esc(k) + " m", { f: 14, b: 1, a: "start" });
+    return `<svg viewBox="0 0 320 226" width="320" role="img" aria-label="A plan of the ${esc(place)}. 1 cm stands for ${esc(k)} m">${g}</svg>`;
   }
   if (kind === "travel") {   /* travel start end distance: a distance–time graph with a steady speed */
     const [t0, t1, dist] = rest, D = +dist, mins = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; }, a = mins(t0), b = mins(t1);

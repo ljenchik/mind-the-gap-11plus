@@ -95,7 +95,8 @@ function init() {
   ["mode", "topic", "st"].forEach(id => $(id).onchange = () => { shownN = 40; render(); });
   render();
 }
-function picOf(q, list) { const p = q.pic || (list || []).map(x => x.pic).find(Boolean); try { return p ? W.drawPic(p) || "" : ""; } catch (e) { return ""; } }
+/* 22 Dec (owner): parts b and c show the picture of part a of the same question, as the app does. Never a picture from another question of the kind */
+function picOf(q) { let p = q.pic || ""; try { if (!p && W.sharedPic) p = W.sharedPic(q) || ""; } catch (e) {} try { return p ? W.drawPic(p) || "" : ""; } catch (e) { return ""; } }
 function card(q, n, members) {
   const st = members ? (members.every(m => status(m) === "ok") ? "ok" : members.some(m => status(m) === "bad") ? "bad" : members.some(m => status(m) === "changed") ? "changed" : "todo") : status(q);
   let opts = ""; try { const o = W.buildQuestion(q).options || []; opts = o.length ? "Options a child may see: " + o.map(esc).join(" · ") : "Typed answer"; } catch (e) {}

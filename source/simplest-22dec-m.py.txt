@@ -1,0 +1,59 @@
+# 22 Dec (m), owner on Paper 1 Q2a ("... 2/6 + 1/6 = 3/6 = 1/2"): "add write your answer in a simplest form".
+# Every working that ends by simplifying the final fraction now says so:
+#   "... 2/6 + 1/6 = 3/6. Write the answer in its simplest form: 3/6 = 1/2."
+# Only where the simplified fraction is the answer, and the working does not already explain the simplifying.
+import json, re, sys, collections
+from math import gcd
+P = "/home/claude/pkg/app/"; dec = json.JSONDecoder(); log = collections.Counter(); ex = collections.defaultdict(list); skipped = []
+DRY = "--dry" in sys.argv
+FR = r"(?:(\d+) )?(\d+)/(\d+)"
+PAT = re.compile(FR + r" = " + FR)
+SAY = "Write the answer in its simplest form: "
+def fix(q):
+    s = q.get("s")
+    if not isinstance(s, str) or "simplest form" in s.lower(): return None
+    ans = re.sub(r"^£", "", str(q.get("a", ""))).strip()
+    ms = []; pos = 0
+    while True:                                                                         # overlapping matches: "1/6 = 3/6 = 1/2" holds "3/6 = 1/2"
+        m = PAT.search(s, pos)
+        if not m: break
+        ms.append(m); pos = m.start() + 1
+    for m in reversed(ms):
+        w1, n1, d1, w2, n2, d2 = m.groups(); n1, d1, n2, d2 = int(n1), int(d1), int(n2), int(d2)
+        if (w1 or "") != (w2 or "") or n1 * d2 != n2 * d1 or gcd(n1, d1) == 1 or gcd(n2, d2) != 1 or n1 >= d1: continue
+        f1 = (w1 + " " if w1 else "") + f"{n1}/{d1}"; f2 = (w2 + " " if w2 else "") + f"{n2}/{d2}"
+        if not (ans == f2 or ans.startswith(f2 + " ")): continue                       # the simplified fraction must be the answer
+        if m.start() and s[m.start() - 1].isdigit() or s[m.end():m.end() + 1] not in ("", ".", ","): continue
+        a = s.rfind(". ", 0, m.start()); a = 0 if a < 0 else a + 2                       # start of this sentence
+        sent = s[a:m.start()]
+        if re.search(r"simplif|divide the top|divide top|cancel|lowest|÷", sent, re.I): log["already explained"] += 1; return None
+        tail = s[m.end():]
+        if tail not in ("", ".") and not tail.startswith(". "): skipped.append((q["id"], s)); return None
+        pre = sent.rstrip()
+        if re.fullmatch(r"(So|so|So the answer is|The answer is|Answer:)?", pre):            # the sentence is only the simplifying
+            new = s[:a] + SAY + f1 + " = " + f2 + tail; kind = "own sentence"
+        elif pre.endswith("="):                                                             # a chain: ... = 3/6 = 1/2
+            new = s[:m.start()] + f1 + ". " + SAY + f1 + " = " + f2 + tail; kind = "chain"
+        elif pre.endswith(":") or pre.endswith(","):
+            new = s[:m.start()] + f1 + ". " + SAY + f1 + " = " + f2 + tail; kind = "after a colon"
+        elif pre.endswith(", so"):                                                          # "1 × 4 = 4, so 4/6 = 2/3"
+            new = s[:a] + pre[:-4] + ", which gives " + f1 + ". " + SAY + f1 + " = " + f2 + tail; kind = "after so"
+        else: skipped.append((q["id"], s)); return None
+        return new, kind
+    return None
+for path, var in [(P + "index.html", "const QUESTIONS = "), (P + "source/questions-cem.js", "window.CEM_Q = "), (P + "source/papers-retake.js", "window.CEM_TWIN = ")]:
+    s = open(path, encoding="utf-8").read(); i = s.index(var) + len(var); O, e = dec.raw_decode(s, i); n = 0
+    for q in (O if isinstance(O, list) else [x for v in O.values() for x in v]):
+        if not isinstance(q, dict) or "q" not in q: continue
+        r = fix(q)
+        if r:
+            if len(ex[r[1]]) < 6: ex[r[1]].append((q["id"], q["s"], r[0]))
+            q["s"] = r[0]; log[r[1]] += 1; n += 1
+            if q.get("paper"): log["in papers and retakes"] += 1
+    print(path.split("/")[-1], n)
+    if not DRY and n: open(path, "w", encoding="utf-8").write(s[:i] + json.dumps(O, ensure_ascii=False) + s[e:])
+print(dict(log)); print("skipped", len(skipped))
+for k, v in ex.items():
+    print("==", k)
+    for id, a, b in v: print("  ", id, "\n     ", a[-150:], "\n   ->", b[-190:])
+for id, s in skipped[:12]: print("SKIP", id, s[-160:])

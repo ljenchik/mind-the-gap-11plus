@@ -1,0 +1,102 @@
+# 22 Dec (n): fixes from the owner's review file of 22 Dec - data part. Each fix goes to every question of the same kind, in papers and retakes.
+import json, re, sys, collections
+P = "/home/claude/pkg/app/source/"; dec = json.JSONDecoder(); log = collections.Counter(); ex = {}; warn = []
+DRY = "--dry" in sys.argv
+def note(k, q, was, now):
+    log[k] += 1
+    if k not in ex: ex[k] = (q["id"], was, now)
+def money(x): return "£%.2f" % float(x)
+def fix_group(g):
+    """g: the parts of one question (same paper, same stem), a first"""
+    fam = g[0].get("fam"); stem = g[0]["q"].split("\n")[0]
+    part = lambda L: next((q for q in g if q["pq"][-1] == L), None)
+    a, b, c = part("a"), part("b"), part("c")
+    if fam == "testscores":
+        for q in g:
+            m = re.match(r"^((?:[A-Z][a-z]+: \d+%(?:, )?){3})\. (The (?:highest|lowest) is .+)$", q["s"])
+            if not m: continue
+            rows = dict(re.findall(r"^([A-Z][a-z]+) \| (\d+ out of \d+)$", q["q"], re.M)); bits = []
+            for name, pc in re.findall(r"([A-Z][a-z]+): (\d+)%", m.group(1)):
+                x, y = map(int, rows[name].split(" out of "))
+                if x * 100 != int(pc) * y: warn.append(("testscores %", q["id"])); bits = None; break
+                bits.append(f"{name}: {x}/{y} = {pc}/100 = {pc}%")
+            if bits: new = ". ".join(bits) + ". " + m.group(2); note("testscores: working shows each mark as a percentage", q, q["s"], new); q["s"] = new
+    if fam == "sharediff":
+        for q in g:
+            if " 1 parts" in q["s"]: q["s"] = q["s"].replace(" 1 parts", " 1 part"); log["sharediff: '1 parts' is now '1 part'"] += 1
+        if a:
+            m = re.search(r"the difference is (\d+) parts?\. \d+ parts? = (£?\d+)", a["s"])
+            if m: new = f"{m.group(2)} is {m.group(1)} part{'s' if m.group(1) != '1' else ''}. Find one part."; note("sharediff a: hint", a, a["hint"], new); a["hint"] = new
+            else: warn.append(("sharediff", a["id"]))
+    if fam == "growth" and a:
+        m = re.match(r"^(\d+) × (£?)([\d.]+) = £?[\d.]+\. ([\d.]+) ([+−]) [\d.]+ = [\d.]+\.$", a["s"])
+        if m:
+            n, pound, r, s0, op = m.groups(); R = money(r) if pound else r; S = money(s0) if pound else s0
+            new = f"Multiply {R} by {n}, then add {S}." if op == "+" else f"Multiply {R} by {n}, then subtract the answer from {S}."
+            note("growth a: hint", a, a["hint"], new); a["hint"] = new
+        else: warn.append(("growth", a["id"], a["s"]))
+    if fam == "tvguide" and a:
+        m = re.search(r"From (\d\d:\d\d) to (\d\d:\d\d) is", a["s"])
+        if m: new = f"A programme ends when the next one starts. Subtract {m.group(1)} from {m.group(2)}."; note("tvguide a: hint", a, a["hint"], new); a["hint"] = new
+        else: warn.append(("tvguide", a["id"]))
+    if fam == "clockturn":
+        for q in g:
+            if re.search(r"hour hand turn between", q["q"]):
+                new = "From one number on the clock to the next is 30°. Count how many numbers the hour hand passes."; note("clockturn: hint", q, q["hint"], new); q["hint"] = new
+    if fam == "fracunits":
+        for q in g:
+            m = re.search(r"(\d+/\d+ of a litre) = ", q["s"])
+            if m and q.get("hint") == "1 litre = 1000 ml.": new = f"1 litre = 1000 ml. Work out {m.group(1)} first."; note("fracunits: hint", q, q["hint"], new); q["hint"] = new
+    if fam == "recipe" and "Honey" in g[0]["q"] and "Flour" not in g[0]["q"]:
+        for q in g:
+            was = q["q"]
+            for f in ("q", "s", "hint", "a"):
+                if isinstance(q.get(f), str): q[f] = q[f].replace("Honey", "Flour").replace("honey", "flour")
+            for f in ("wrong", "optOrder"):
+                if isinstance(q.get(f), list): q[f] = [str(x).replace("Honey", "Flour").replace("honey", "flour") for x in q[f]]
+            note("recipe: Honey is now Flour", q, was.replace("\n", " / ")[-90:], q["q"].replace("\n", " / ")[-90:])
+    if fam == "sticks":
+        m = re.match(r"^Sticks are used to make a row of (hexagons|houses|triangles)\.$", stem)
+        if m:
+            for q in g: q["q"] = q["q"].replace(stem, stem + " Here are the first three patterns.", 1)
+            if a: a["pic"] = "pattern " + {"hexagons": "hex", "houses": "house", "triangles": "tri"}[m.group(1)]; note("sticks: picture of the first three patterns", a, stem, a["q"].split("\n")[0] + " | " + a["pic"])
+    if fam == "darts" and a and not a.get("pic"):
+        m = re.search(r"three (zones|rings|hoops), worth (\d+), (\d+) and (\d+) points", stem)
+        if m: a["pic"] = f"target {m.group(1)} {m.group(2)},{m.group(3)},{m.group(4)}"; note("darts: picture of the target", a, "", a["pic"])
+        else: warn.append(("darts", a["id"]))
+    if fam == "plan" and a and not a.get("pic"):
+        m = re.match(r"^On a plan of a (\w+), 1 cm stands for (\d+) m\.$", stem); ma = re.search(r"The (\w+) is ([\d.]+) cm long on the plan", a["q"])
+        mb = b and re.search(r"A real (\w+) is", b["q"]); mc = c and re.search(r"a (\w+) is a rectangle (\d+) cm long and (\d+) cm wide", c["q"])
+        if m and ma:
+            a["pic"] = f"plan {m.group(1)};{m.group(2)};{ma.group(1)}={ma.group(2)};" + (f"{mc.group(1)}={mc.group(2)}x{mc.group(3)}" if mc else "") + ";" + (mb.group(1) if mb else "")
+            note("plan: picture of the plan with its scale", a, "", a["pic"])
+        else: warn.append(("plan", a["id"]))
+    if fam == "fib" and c and re.search(r"c\) What is the 2nd number of that sequence\?$", c["q"]):
+        mb = b and re.search(r"the 4th number is (\d+) and the 5th number is (\d+)\. What is the 3rd number\?", b["q"])
+        if mb:
+            n4, n5 = int(mb.group(1)), int(mb.group(2)); n3 = n5 - n4; n2 = n4 - n3
+            if str(n2) != str(c["a"]): warn.append(("fib answer", c["id"]))
+            else:
+                was = c["q"].split("\n")[-1]
+                c["q"] = c["q"].replace("c) What is the 2nd number of that sequence?", f"c) In another sequence made with the same rule, the 4th number is {n4} and the 5th number is {n5}. What is the 2nd number?")
+                c["s"] = f"The 5th is the 3rd plus the 4th, so the 3rd is {n5} − {n4} = {n3}. The 4th is the 2nd plus the 3rd, so the 2nd is {n4} − {n3} = {n2}."
+                c["hint"] = "Find the 3rd number first: the 5th is the 3rd plus the 4th. Then work backwards once more."
+                note("fib c: the sequence is given in the question", c, was, c["q"].split("\n")[-1])
+        else: warn.append(("fib", c["id"]))
+    for q in g:
+        if re.search(r"[a-c]\) Which of these numbers is a cube number\?$", q["q"]):
+            was = q["q"].split("\n")[-1]
+            q["q"] = re.sub(r"([a-c]\)) Which of these numbers is a cube number\?$", r"\1 A cube number is a whole number multiplied by itself and then by itself again. Which of these numbers is a cube number?", q["q"])
+            if q.get("hint", "").startswith("Cube numbers: 1, 8, 27, 64, 125."): q["hint"] = "Cube numbers: 1, 8, 27, 64, 125. For example, 3 × 3 × 3 = 27."
+            note("cube number: the meaning is given in the question", q, was, q["q"].split("\n")[-1])
+out = {}
+for fn, var in [("questions-cem.js", "window.CEM_Q = "), ("papers-retake.js", "window.CEM_TWIN = ")]:
+    s = open(P + fn, encoding="utf-8").read(); i = s.index(var) + len(var); O, e = dec.raw_decode(s, i)
+    qs = [q for q in (O if isinstance(O, list) else [x for v in O.values() for x in v]) if isinstance(q, dict) and "q" in q and q.get("paper")]
+    groups = collections.OrderedDict()
+    for q in qs: groups.setdefault((q["paper"], q["id"].endswith("-R"), q["pq"][:-1] if q["pq"][-1].isalpha() else q["pq"], q["q"].split("\n")[0] if "\n" in q["q"] else q["id"]), []).append(q)
+    for g in groups.values(): fix_group(sorted(g, key=lambda q: q["pq"]))
+    if not DRY: open(P + fn, "w", encoding="utf-8").write(s[:i] + json.dumps(O, ensure_ascii=False) + s[e:])
+for k, v in sorted(log.items()): print(f"{v:4d}  {k}")
+print("warnings", warn[:20])
+for k, (id, was, now) in ex.items(): print("\n==", k, "|", id, "\n   was:", was, "\n   now:", now)

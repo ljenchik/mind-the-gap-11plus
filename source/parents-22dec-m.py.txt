@@ -1,0 +1,38 @@
+# 22 Dec (m), owner:
+# 1. Parents: no separate line "<child>: test date, plan and minutes a day". The same settings now sit at the top of App settings.
+# 2. Exam mode label says there are no multiple-choice options.
+# 3. Assessment explanations: the last step says "Write the answer in its simplest form".
+import sys, json
+ROOT = "/home/claude/pkg/"
+R = []
+def rep(a, b): R.append((a, b))
+rep('''  const one = typeof only === "string", box = one ? $("pKidSet") : $("sKids"); if (!box) return;
+  const kn = one && (children().find(k => k.id === only) || {}).name;
+  box.innerHTML = (one ? `<details class="kidset"><summary>${stEsc(kn || "Child")}: test date, plan and minutes a day</summary>` : "") + children()''',
+'''  if (typeof only !== "string") only = typeof window.__pkid === "string" ? window.__pkid : meKid().id;   /* 22 Dec (owner): no line of its own; the chosen child's settings are the first part of App settings */
+  const one = true, box = $("sKids"); if (!box) return;
+  box.innerHTML = children()''')
+rep('''.join("") + (one ? "</details>" : `<button class="ghost" id="kidAdd" type="button">Add another child</button>`);''', '''.join("");''')
+rep('''  renderKids(kid); renderKidProgress(kid); renderPlan(); renderSettings();''', '''  $("pKidSet").hidden = true; renderKidProgress(kid); renderPlan(); renderSettings();''')
+rep('''  box.innerHTML = `<details class="psec"><summary><b>App settings</b></summary>
+    <h3>Practice each week</h3>''', '''  box.innerHTML = `<details class="psec"><summary><b>App settings</b></summary>
+    <div id="sKids" style="margin-top:10px"></div>
+    <h3>Practice each week</h3>''')
+rep('''<span><b>Exam mode.</b> Write every answer, as in the real test.</span>''',
+    '''<span><b>Exam mode.</b> Write every answer, as in the real test. No multiple-choice options, except where the question asks you to choose.</span>''')
+for path in ["app/index.html", "source/app-template.html.txt"]:
+    s = open(ROOT + path).read()
+    for a, b in R:
+        if s.count(a) != 1: print("COUNT", s.count(a), path, a[:100]); sys.exit(1)
+        s = s.replace(a, b)
+    if path == "app/index.html":
+        lines = s.split("\n"); i = next(k for k, l in enumerate(lines) if l.startswith("const STARTER = "))
+        d = json.loads(lines[i][len("const STARTER = "):].rstrip().rstrip(";")); n = 0
+        for P in d["papers"]:
+            for q in P["qs"]:
+                for p in q["parts"]:
+                    w = p.get("w")
+                    if w and w[-1] in ("3/6 = 1/2", "2/20 = 1/10"): w[-1] = "Write the answer in its simplest form: " + w[-1]; n += 1
+        lines[i] = "const STARTER = " + json.dumps(d, ensure_ascii=False) + ";"; s = "\n".join(lines); print("assessment lines", n)
+        json.dump(d, open(ROOT + "source/starter-data.json", "w"), ensure_ascii=False)
+    open(ROOT + path, "w").write(s); print("patched", path)
