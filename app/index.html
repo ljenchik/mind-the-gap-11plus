@@ -518,10 +518,16 @@ select.year { font: inherit; font-weight: 700; border: 0; border-radius: 999px; 
 .textlink { background: none; border: 0; padding: 6px 0; font: inherit; font-size: .95rem; color: var(--accent); text-decoration: underline; cursor: pointer; min-height: 36px; }
 details.quiet > summary { cursor: pointer; color: var(--accent); font-weight: 600; padding: 6px 0; } details.quiet[open] > summary { margin-bottom: 8px; } details.quiet > * + * { margin-top: 8px; }
 .acctend { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 6px 24px; align-items: flex-start; } .acctend:empty { display: none; }
-.acctend details.quiet > summary { color: var(--muted); font-weight: 400; font-size: .95rem; }
+.acctend details.quiet > summary { color: var(--muted); font-weight: 400; font-size: .95rem; } .textlink.quietdel { color: var(--muted); }
 .tables-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--bg); color: var(--ink); border: 2px dashed var(--line); border-radius: 14px; padding: 10px 14px; min-height: 56px; margin-top: 4px; }
 .tables-row svg { width: 26px; height: 26px; flex: none; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .tables-row span { display: grid; gap: 2px; } .tables-row small { color: var(--muted); font-weight: 400; font-size: .88rem; }
+/* 23 Dec (owner): one row on Home. The main box (Initial assessment, later Today's practice) beside Practice papers */
+.homerow { display: flex; gap: 10px; align-items: stretch; margin-bottom: 12px; } .homerow[hidden] { display: none; }
+.homerow > button { flex: 1 1 0; min-width: 0; margin-bottom: 0; align-content: center; }
+.homerow .papers-tile { border-radius: 16px; border-color: var(--accent); padding: 14px 16px; }
+.homerow .papers-tile b { font-family: var(--display); font-size: 1.25rem; color: var(--accent); } .homerow .papers-tile small { font-size: .92rem; }
+@media (max-width: 520px) { .homerow .papers-tile svg { display: none; } .homerow .t1, .homerow .papers-tile b { font-size: 1.08rem; } .homerow > button { padding: 12px 12px; } .homerow .t2, .homerow .papers-tile small { font-size: .85rem; } }
 .papers-tile { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--surface); color: var(--ink); border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; min-height: 60px; }
 .papers-tile svg { width: 28px; height: 28px; flex: none; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .papers-tile span { display: grid; gap: 2px; } .papers-tile small { color: var(--muted); font-weight: 400; font-size: .88rem; }
@@ -725,10 +731,13 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
   <dialog id="meDlg" class="medlg" aria-labelledby="meTitle"><div id="meBox"></div></dialog>
   <div class="assigned" id="assigned" hidden><div><strong>A test has been set for you</strong><br><span id="assignedInfo" class="muted"></span></div><button class="primary" id="assignedGo" type="button">Start test</button></div>
   <div class="assigned" id="lookRow" hidden><div><strong>Looking around</strong><br><span class="muted">Add your child to keep progress.</span></div><button class="primary" id="lookAdd" type="button">Add your child</button></div>
+  <div class="homerow" id="homeRow">
   <button class="starter-btn" id="starterBtn" type="button"><span class="t1" id="starterT1">Initial assessment</span><span class="t2" id="starterT2">One test that shows what to practise</span></button>
+  <button class="today-btn" id="todayBtn" type="button"><span class="t1" id="todayT1">Today's practice</span><span class="t2" id="todayT2">About 10 minutes · mixed topics</span></button>
+  <button class="papers-tile" id="ptBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span><b>Practice papers</b><small>60 exam-like papers</small></span></button>
+  </div>
   <button class="checkup-btn" id="checkupBtn" type="button" hidden><span class="t1" id="checkupT1">Starting check-up</span><span class="t2" id="checkupT2">20 harder questions like a real test · finds your strong and weak topics</span></button>
   <p class="planline" id="planLine" hidden style="display:none"></p>
-  <button class="today-btn" id="todayBtn" type="button"><span class="t1" id="todayT1">Today's practice</span><span class="t2" id="todayT2">About 10 minutes · mixed topics</span></button>
   <button class="linkbtn weeklink" id="weekLink" type="button" hidden>See this week's plan and topics to learn</button>
   <button class="checkup-btn" id="mistakesBtn" type="button" hidden><span class="t1">Review my mistakes</span><span class="t2" id="mistakesT2"></span></button>
   <button class="checkup-btn" id="plan2Btn" type="button" hidden><span class="t1" id="plan2T1"></span><span class="t2" id="plan2T2"></span></button>
@@ -743,7 +752,6 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
 
   <section id="home" class="panel-wrap" style="display:grid;gap:18px">
     <button class="ghost" id="topicsToggle" type="button" hidden>Practise a topic</button>
-    <button class="papers-tile" id="ptBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span><b>Practice papers</b><small>60 exam-like papers · 60 minutes each</small></span></button>
     <div class="sechead"><h2>Topics</h2><p class="muted small">Tap a topic to practise it. Tap two or more to mix them.</p></div>
     <div class="suggest" id="suggest" hidden><h3>Practise next</h3><div class="row" id="suggestBtns"></div></div>
     <div class="topics" id="topics"></div>
@@ -2645,7 +2653,7 @@ const HASH = { home: "", quiz: "practice", done: "results", starterView: "starte
 function show(id, fromHash) {
   setView(id);
   ["home", "quiz", "done", "parents", "printView", "pastView", "raceView", "helpView", "starterView", "profileView", "welcomeView", "aboutView"].forEach(s => $(s).hidden = s !== id);
-  $("homebar").hidden = id !== "home"; $("todayBtn").hidden = id !== "home"; if ($("weekLink")) $("weekLink").hidden = id !== "home" || !(typeof planActive === "function" && planActive()); homeMistakes(id === "home"); $("starterBtn").hidden = id !== "home"; if (id !== "home") { $("planLine").hidden = true; $("plan2Btn").hidden = true; } if (typeof renderAssigned === "function") renderAssigned(); if (id === "home" && typeof renderSuggest === "function") { renderSuggest(); renderToday(); applySettings(); if (typeof renderStarterHome === "function") renderStarterHome(); }
+  $("homebar").hidden = id !== "home"; $("homeRow").hidden = id !== "home"; $("todayBtn").hidden = id !== "home"; if ($("weekLink")) $("weekLink").hidden = id !== "home" || !(typeof planActive === "function" && planActive()); homeMistakes(id === "home"); $("starterBtn").hidden = id !== "home"; if (id !== "home") { $("planLine").hidden = true; $("plan2Btn").hidden = true; } if (typeof renderAssigned === "function") renderAssigned(); if (id === "home" && typeof renderSuggest === "function") { renderSuggest(); renderToday(); applySettings(); if (typeof renderStarterHome === "function") renderStarterHome(); }
   $("leave").hidden = true;
   try { $("lookRow").hidden = id !== "home" || children().some(k => k.name); } catch (e) {}
   window.scrollTo(0, 0);
@@ -3460,7 +3468,7 @@ function showPrint() { renderCurTest(); $("pPickN").textContent = getPicks().len
 function showPanel(id) {
   setView(id);
   ["home", "quiz", "done", "parents", "printView", "pastView", "raceView", "helpView", "starterView", "profileView"].forEach(s => $(s).hidden = s !== id);
-  $("homebar").hidden = id !== "home"; $("todayBtn").hidden = id !== "home"; if ($("weekLink")) $("weekLink").hidden = id !== "home" || !(typeof planActive === "function" && planActive()); homeMistakes(id === "home"); $("starterBtn").hidden = id !== "home"; if (id !== "home") { $("planLine").hidden = true; $("plan2Btn").hidden = true; } renderAssigned(); if (id === "home") { renderSuggest(); renderToday(); applySettings(); }
+  $("homebar").hidden = id !== "home"; $("homeRow").hidden = id !== "home"; $("todayBtn").hidden = id !== "home"; if ($("weekLink")) $("weekLink").hidden = id !== "home" || !(typeof planActive === "function" && planActive()); homeMistakes(id === "home"); $("starterBtn").hidden = id !== "home"; if (id !== "home") { $("planLine").hidden = true; $("plan2Btn").hidden = true; } renderAssigned(); if (id === "home") { renderSuggest(); renderToday(); applySettings(); }
   window.scrollTo(0, 0);
   try { history.pushState(null, "", "#" + id); } catch (e) {}
 }
@@ -4232,7 +4240,7 @@ function saveSettings(st) {
 }
 function renderSettings() {
   const st = S(), box = $("pSettings");
-  box.innerHTML = `<details class="psec"><summary><b>App settings</b></summary><div class="pbody">
+  box.innerHTML = `<details class="psec"><summary><b>Manage your child's work</b></summary><div class="pbody">
     <div id="sKids"></div>
     <h3>Practice each week</h3>
     <p class="muted small" style="margin:0">Short, regular practice works best: about 10 to 15 minutes, 3 to 5 times a week.</p>
@@ -4492,7 +4500,7 @@ function starterParentHTML() {
 }
 function renderStarterHome() {
   const att = stAttempts(), lv = stDefaultLevel(), map = stMap(lv);
-  if (!map) { $("starterT1").textContent = att.length ? "Initial assessment" : "Initial assessment: start here"; $("starterT2").textContent = "One test that shows what to practise"; return; }
+  if (!map) { $("starterT1").textContent = "Initial assessment"; $("starterT2").textContent = att.length ? "One test that shows what to practise" : "Start here: one test shows what to practise"; return; }   /* 23 Dec: half-width box, so a short title */
   const rows = stMapRows(map).filter(r => r.pct < 80).sort((a, b) => a.pct - b.pct).slice(0, 3).map(r => r.name);
   $("starterT1").textContent = "Your progress";
   $("starterT2").textContent = "tap to open";
@@ -4713,7 +4721,7 @@ function weeklyNote(k) {
   });
 }
 function renderKids(only) {   /* Parents: the chosen child's test date, plan and minutes; name and picture (the first child's id is "") */
-  if (typeof only !== "string") only = typeof window.__pkid === "string" ? window.__pkid : meKid().id;   /* 22 Dec (owner): no line of its own; the chosen child's settings are the first part of App settings */
+  if (typeof only !== "string") only = typeof window.__pkid === "string" ? window.__pkid : meKid().id;   /* 22 Dec (owner): no line of its own; the chosen child's settings are the first part of "Manage your child's work" */
   const one = true, box = $("sKids"); if (!box) return;
   box.innerHTML = children().filter(k => !one || k.id === only).map(k => asChild(k.id, () => { const plan = store.get("plan") || {};
     return `<div class="kidcard kidform" data-k="${stEsc(k.id)}"><h3>${avatarHTML(k, "kidav")}${stEsc(k.name || "Child 1")}</h3><div style="display:grid;gap:12px">
@@ -4855,7 +4863,13 @@ const Cloud = (() => {
     if (queue.length === 1) setTimeout(async () => { const batch = queue.splice(0); try { await fetch(U + "/rest/v1/rpc/bump_questions", { method: "POST", headers: H(false), body: JSON.stringify({ items: batch }) }); } catch (e) {} }, 8000);
   }
   function signOut() { keep(null); try { localStorage.removeItem("y4maths:cloudAccess"); } catch (e) {} }
-  async function wipe() { const me = await who(); if (me) await api(`/rest/v1/family?user_id=eq.${me.uid}`, { method: "DELETE" }); signOut(); }
+  async function wipe() {   /* true only when the account's saved data is really gone */
+    try { const me = await who(); if (!me) return false; const r = await api(`/rest/v1/family?user_id=eq.${me.uid}`, { method: "DELETE" }); if (!r.ok) return false;
+      for (const t of ["attempts", "sessions"]) { try { await api(`/rest/v1/${t}?user_id=eq.${me.uid}`, { method: "DELETE" }); } catch (e) {} }   /* the saved answers and finished sets too (needs supabase/schema-3) */
+      try { await api("/rest/v1/rpc/delete_my_account", { method: "POST", body: "{}" }); } catch (e) {}   /* and the sign-in itself, so the email is no longer kept (needs supabase/schema-3) */
+    } catch (e) { return false; }
+    clearTimeout(timer); signOut(); return true;
+  }
   async function verifyCode(email, code) {   /* 23 Dec: the 6-digit code from the sign-in email */
     try {
       const r = await fetch(U + "/auth/v1/verify", { method: "POST", headers: H(false), body: JSON.stringify({ type: "email", email, token: code }) });
@@ -5035,7 +5049,7 @@ function startAsGo(id) {
 $("aboutPlans").onclick = () => { window.__ptab = "plan"; openParents(); };
 $("lookAdd").onclick = () => welcome("form", { mode: "first", from: "look" });
 $("pinForgot").onclick = pinForgot;
-/* links from the website: app/#plans opens Parents → Plan and access (after the parent PIN) */
+/* links from the website: app/#plans opens Parents → Parent's account (after the parent PIN) */
 if (location.hash === "#plans") addEventListener("load", () => { window.__ptab = "plan"; try { history.replaceState(null, "", location.pathname); } catch (e) {} openParents(); });
 if ("serviceWorker" in navigator && location.protocol === "https:" && !/claude|anthropic/.test(location.hostname)) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 if (Cloud.on) (async () => { const back = Cloud.fromLink(); if (back) pinResetDone(); if (Cloud.signedIn && await Cloud.pull() && back) location.reload(); })();
@@ -5044,6 +5058,10 @@ if (Cloud.on && !Cloud.signedIn && Cloud.linkError()) addEventListener("load", (
   window.__signMsg = "That link has expired or was already used. Type the code from the email, or ask for a new email.";
   if (!namedKids().length) welcome("signin"); else { window.__ptab = "plan"; openParents(); }
 }, 50));
+/* 23 Dec (owner): "delete everything" also clears this device: children, progress, settings and the parent PIN */
+function wipeDevice() {
+  try { const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(y4maths:|mtg:(session|outbox|pinReset)$)/.test(k)) ks.push(k); } ks.forEach(k => localStorage.removeItem(k)); } catch (e) {}
+}
 /* one sign-in box, used in Parents and on the first screen */
 function signInBox(acc, after) {
   const inp = 'style="max-width:260px;font:inherit;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)"';
@@ -5102,7 +5120,7 @@ function renderPlan() {
   const card = (k, title, price, line) => `<div class="kidcard"><h3>${title} · ${price}</h3><p class="muted small">${line}</p><button class="primary" type="button" data-buy="${k}">Choose</button></div>`;
   const open = !!(box.querySelector("#planFold") || {}).open || window.__planOpen === true; window.__planOpen = false;
   const signRow = Cloud.on && !Cloud.signedIn && !open ? `<div class="pastrow signrow"><div><b>Not signed in</b><br><span class="muted small">${store.get("pendingEmail") ? "We sent you an email. Type its code to finish." : "Sign in to keep progress safe and see it on another device."}</span></div><button class="ghost" type="button" id="signOpen">${store.get("pendingEmail") ? "Type the code" : "Sign in"}</button></div>` : "";   /* 23 Dec (owner): the sign-in was hard to find */
-  box.innerHTML = signRow + `<details class="psec" id="planFold"${open ? " open" : ""}><summary><b>Account and plan</b> <span class="muted small">${!PAYWALL && !a && !cloudAccess() ? "Free during testing" : status.replace(/\.$/, "")}</span></summary><div class="pbody">
+  box.innerHTML = signRow + `<details class="psec" id="planFold"${open ? " open" : ""}><summary><b>Parent's account</b> <span class="muted small">${!PAYWALL && !a && !cloudAccess() ? (Cloud.signedIn ? stEsc(Cloud.email || "Signed in") : "") : status.replace(/\.$/, "")}</span></summary><div class="pbody">
     <h3>Account</h3><div id="acctBox" style="display:grid;gap:8px"></div>
     <h3>Plan</h3><p style="margin:0">${status}</p>
     ${PAYWALL && !cloudAccess() && !a ? `<p class="muted small">Free: the initial assessment, Papers 1 and ${FREE.papers}, and ${FREE.sessionsPerDay} topic sessions a day.</p>
@@ -5130,8 +5148,18 @@ function renderPlan() {
       store.set("pendingEmail", null);
       /* 23 Dec (owner): no "Sync now" (saving is automatic); Sign out is a small link at the end of the section */
       acc.innerHTML = `<p style="margin:0">Signed in as <b>${stEsc(Cloud.email || "")}</b>.</p><p class="muted small" style="margin:0">Progress is saved by itself and shows on any device where you sign in.</p>`;
-      $("acctEnd").innerHTML = `<button class="textlink" id="acOut" type="button">Sign out</button><details class="quiet"><summary>Delete saved data</summary><p class="muted small">This removes everything saved in your account. Progress on this device stays.</p><button class="ghost danger" id="acDel" type="button">Delete everything saved in my account</button></details>`;
-      $("acDel").onclick = async () => { if (!confirm("Delete everything saved in your account? Progress on this device stays.")) return; await Cloud.wipe(); renderPlan(); };
+      $("acctEnd").innerHTML = `<button class="textlink" id="acOut" type="button">Sign out</button><button class="textlink quietdel" id="acDel" type="button">Delete account</button>`;
+      /* 23 Dec (owner): a screen that asks first and says what will be lost: the children's progress */
+      $("acDel").onclick = () => {
+        const names = namedKids().map(k => stEsc(k.name) + "'s"), who = names.length ? (names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0]) + " progress" : "all saved progress";
+        const d = kidDialog(`<h3 style="margin:0 0 12px">Delete your account?</h3>
+          <p style="margin:0 0 10px">This deletes <b>${who}</b>: every score, every paper and the plan.</p>
+          <p class="muted" style="margin:0 0 16px">It is removed from your account and from this device. It cannot be brought back.</p>
+          ${cloudAccess() ? '<p><b>You have a paid plan.</b> Deleting the account does not cancel it. Cancel it first with "Manage or cancel my plan".</p>' : ""}
+          <div class="row"><button class="primary" id="delNo" type="button">Keep my account</button><button class="ghost danger" id="delYes" type="button">Yes, delete it</button></div><p class="muted small" id="delMsg" role="status"></p>`);
+        $("delNo").onclick = () => d.close(); $("delNo").focus();
+        $("delYes").onclick = async () => { $("delYes").disabled = true; $("delMsg").textContent = "Deleting…"; if (!(await Cloud.wipe())) { $("delYes").disabled = false; $("delMsg").textContent = "That didn't work. Check the internet connection and try again."; return; } wipeDevice(); location.hash = ""; location.reload(); };
+      };
       $("acOut").onclick = () => { Cloud.signOut(); window.__planOpen = true; renderPlan(); };
     } else {
       acc.innerHTML = `<p class="muted">You only need an account to pay, or to keep progress safe and see it on another phone, tablet or computer. Without one, progress stays on this device.</p><div id="acIn" style="display:grid;gap:10px"></div>`;

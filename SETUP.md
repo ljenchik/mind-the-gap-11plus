@@ -14,7 +14,7 @@ The site works without any of this: progress is kept on each device. Do these st
 2. Make a Payment Link for each. In each link's settings, after payment redirect to `https://maths11plus.co.uk/app/`.
 3. Developers → Webhooks → Add endpoint `https://maths11plus.co.uk/.netlify/functions/stripe-webhook`, events: `checkout.session.completed`, `invoice.paid`, `customer.subscription.deleted`. Copy the signing secret (`whsec_…`).
 
-4. **Manage or cancel my plan.** Stripe → Settings → Billing → Customer portal: switch on "Cancel subscriptions" and "Update payment methods", then copy the portal link (it starts `https://billing.stripe.com/p/login/`). Put it in `app/config.js` as `portal: "…"`. Paying parents then see "Manage or cancel my plan" in Parents → Plan and access.
+4. **Manage or cancel my plan.** Stripe → Settings → Billing → Customer portal: switch on "Cancel subscriptions" and "Update payment methods", then copy the portal link (it starts `https://billing.stripe.com/p/login/`). Put it in `app/config.js` as `portal: "…"`. Paying parents then see "Manage or cancel my plan" in Parents → Parent's account.
 5. Stripe → Settings → Customer emails: switch on emails for successful payments, refunds and cancelled subscriptions, so parents get a confirmation each time.
 6. In each Payment Link, switch on "Require customers to accept your terms of service" and give `https://maths11plus.co.uk/terms.html` as the terms address (Stripe → Settings → Public details).
 
@@ -58,3 +58,6 @@ Change `VERSION` at the top of `app/sw.js` (any new text) so installed phones pi
 
 ## Netlify credits
 The free plan has 300 credits a month and each upload that goes live costs 15, so about 20 uploads a month. Collect changes into one upload. When the credits run out, uploads wait until the next billing month.
+
+## Delete account (23 December 2026)
+Parents → Parent's account → "Delete account" asks first, then removes the account (the email), the children, all progress, the saved answers and finished sets, and everything on that device. For the email, the answers and the finished sets to be removed too, run `supabase/schema-3-delete-own-rows.sql` once in Supabase → SQL Editor.
