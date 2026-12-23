@@ -1,0 +1,103 @@
+# 23 Dec (c), owner:
+# 1. Times tables is not the main focus: it leaves Home and sits in the bottom bar ("Tables").
+# 2. The Practice papers tile is back on Home, just above Topics.
+# 3. Parents: Account and plan and App settings tidied. No "Sync now" (saving is automatic), Sign out at the bottom of the
+#    section as a small link, more space, one style for every box, a proper feedback box.
+import sys, re
+ROOT = "/home/claude/pkg/"
+R = []
+def rep(a, b): R.append((a, b))
+
+# ---- 1 and 2: Home and the bottom bar
+rep('''      <button class="qtile gone" id="ptBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>Practice papers</span></button>
+''', '')
+rep('''      <button class="qtile" id="raceBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span>Times tables</span></button>
+''', '')
+rep('''    <div class="quick">
+      <button class="qtile gone" id="pastBtn"''', '''    <div class="quick gone">
+      <button class="qtile gone" id="pastBtn"''')
+rep('''    <div class="sechead"><h2>Topics</h2><p class="muted small">Tap a topic to practise it. Tap two or more to mix them.</p></div>''',
+    '''    <button class="papers-tile" id="ptBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span><b>Practice papers</b><small>60 exam-like papers · 60 minutes each</small></span></button>
+    <div class="sechead"><h2>Topics</h2><p class="muted small">Tap a topic to practise it. Tap two or more to mix them.</p></div>''')
+rep('''<button type="button" data-tab="parents"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/>''',
+    '''<button type="button" id="raceBtn" data-tab="raceView"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Tables</button><button type="button" data-tab="parents"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/>''')
+rep('''.tabbar { display: grid; grid-template-columns: repeat(5, minmax(0, 130px)); justify-content: center;''', '''.tabbar { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 120px); justify-content: center;''')
+rep('''  .tabbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed;''', '''  .tabbar { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); position: fixed;''')
+rep('''  .tabbar button { background: none; border: 0; border-radius: 10px; min-height: 52px; color: var(--muted); font-weight: 700; font-size: .8rem; display: grid;''',
+    '''  .tabbar button { background: none; border: 0; border-radius: 10px; min-height: 52px; padding: 0 2px; color: var(--muted); font-weight: 700; font-size: .76rem; display: grid;''')
+rep('''
+  .quick #raceBtn { grid-column: span 2; display: flex; justify-content: center; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; }   /* 23 Dec: Papers and Progress are in the bottom bar; Times tables is one slim row */''', '')
+rep('''const FEATURES = [["todayBtn", "Today's practice"], ["ptBtn", "Practice papers"], ["pastBtn", "Past papers"], ["raceBtn", "Times table practice"], ["helpBtn", "Help cards"]];''',
+    '''const FEATURES = [["todayBtn", "Today's practice"], ["ptBtn", "Practice papers"], ["raceBtn", "Times tables"], ["helpBtn", "Help cards"]];   /* 23 Dec: Past papers is in Parents only; Times tables is in the bottom bar */''')
+
+# ---- 3: Account and plan
+rep('''      acc.innerHTML = `<p>Signed in as <b>${stEsc(Cloud.email || "")}</b>. Progress is saved and shows on any device where you sign in.</p>
+      <div class="row"><button class="ghost" id="acSync" type="button">Sync now</button><button class="ghost" id="acOut" type="button">Sign out</button></div>
+      <details><summary class="muted small">Delete saved data</summary><button class="ghost danger" id="acDel" type="button" style="margin-top:8px">Delete everything saved in my account</button></details>`;
+      $("acDel").onclick = async () => { if (!confirm("Delete everything saved in your account? Progress on this device stays.")) return; await Cloud.wipe(); renderPlan(); };
+      $("acSync").onclick = async () => { $("acSync").textContent = "Syncing…"; await Cloud.pull(); $("acSync").textContent = "Synced"; };
+      $("acOut").onclick = () => { Cloud.signOut(); renderPlan(); };''',
+'''      /* 23 Dec (owner): no "Sync now" (saving is automatic); Sign out is a small link at the end of the section */
+      acc.innerHTML = `<p style="margin:0">Signed in as <b>${stEsc(Cloud.email || "")}</b>.</p><p class="muted small" style="margin:0">Progress is saved by itself and shows on any device where you sign in.</p>`;
+      $("acctEnd").innerHTML = `<button class="textlink" id="acOut" type="button">Sign out</button><details class="quiet"><summary>Delete saved data</summary><p class="muted small">This removes everything saved in your account. Progress on this device stays.</p><button class="ghost danger" id="acDel" type="button">Delete everything saved in my account</button></details>`;
+      $("acDel").onclick = async () => { if (!confirm("Delete everything saved in your account? Progress on this device stays.")) return; await Cloud.wipe(); renderPlan(); };
+      $("acOut").onclick = () => { Cloud.signOut(); window.__planOpen = true; renderPlan(); };''')
+rep('''<div style="display:grid;gap:14px;margin-top:8px">
+    <h2>Account</h2><div id="acctBox"></div>
+    <h3>Plan</h3><p>${status}</p>''', '''<div class="pbody">
+    <h3>Account</h3><div id="acctBox" style="display:grid;gap:8px"></div>
+    <h3>Plan</h3><p style="margin:0">${status}</p>''')
+rep('''    <details><summary>Have an access code?</summary><div class="row" style="margin-top:8px"><input id="codeIn" type="text" autocomplete="off" autocapitalize="characters" placeholder="Access code" ${inp}><button class="ghost" id="codeGo" type="button">Use code</button></div></details>
+    ${Cloud.on ? `<details><summary>Send us feedback</summary><div style="display:grid;gap:8px;margin-top:8px"><textarea id="fbText" rows="3" maxlength="1000" placeholder="What works well, what is confusing, what you would like added"></textarea><div class="row"><button class="ghost" id="fbSend" type="button">Send</button><span class="muted small" id="fbMsg"></span></div></div></details>` : ""}
+    </div></details>`;''',
+'''    <details class="quiet"><summary>Have an access code?</summary><div class="row"><input id="codeIn" type="text" autocomplete="off" autocapitalize="characters" placeholder="Access code" aria-label="Access code"><button class="ghost" id="codeGo" type="button">Use code</button></div></details>
+    ${Cloud.on ? `<h3>Tell us what you think</h3><p class="muted small" style="margin:0">What works well, what is confusing, what you would like added. We read every message.</p>
+      <textarea id="fbText" rows="4" maxlength="1000" placeholder="Type your message" aria-label="Your message"></textarea><div class="row"><button class="primary" id="fbSend" type="button">Send</button><span class="muted small" id="fbMsg" role="status"></span></div>` : ""}
+    <div class="acctend" id="acctEnd"></div>
+    </div></details>`;''')
+
+# ---- 3: App settings
+rep('''  box.innerHTML = `<details class="psec"><summary><b>App settings</b></summary>
+    <div id="sKids" style="margin-top:10px"></div>
+    <h3>Practice each week</h3>
+    <p class="muted small">Short, regular practice works best: about 10–15 minutes, 3 to 5 times a week.</p>
+    <div class="row print-opts"><label>Sessions a week <select id="sWeek">''',
+'''  box.innerHTML = `<details class="psec"><summary><b>App settings</b></summary><div class="pbody">
+    <div id="sKids"></div>
+    <h3>Practice each week</h3>
+    <p class="muted small" style="margin:0">Short, regular practice works best: about 10 to 15 minutes, 3 to 5 times a week.</p>
+    <div class="row print-opts"><label>Sessions a week <select id="sWeek">''')
+rep('''    <h3>Show on the home screen</h3>''', '''    <h3>Show to your child</h3>''')
+rep('''    Contains material developed by the Department for Education (reference DfE-00100-2020) and by the Standards and Testing Agency for 2024 national curriculum assessments, licensed under the Open Government Licence v3.0.</p></details>`;''',
+    '''    Contains material developed by the Department for Education (reference DfE-00100-2020) and by the Standards and Testing Agency for 2024 national curriculum assessments, licensed under the Open Government Licence v3.0.</p></div></details>`;''')
+rep('''    return `<div class="kidcard" data-k="${stEsc(k.id)}"><h3>${avatarHTML(k, "kidav")}${stEsc(k.name || "Child 1")}</h3><div style="display:grid;gap:10px">''',
+    '''    return `<div class="kidcard kidform" data-k="${stEsc(k.id)}"><h3>${avatarHTML(k, "kidav")}${stEsc(k.name || "Child 1")}</h3><div style="display:grid;gap:12px">''')
+rep('''      <label>Profile PIN (optional) <input data-pin type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 digits" value="${stEsc(k.pin || "")}" style="max-width:120px"></label>
+      <p class="muted small" style="margin:-4px 0 0">Asked when someone switches''', '''      <label>Profile PIN <input data-pin type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 digits (optional)" value="${stEsc(k.pin || "")}"></label>
+      <p class="muted small" style="margin:-6px 0 0">Asked when someone switches''')
+rep('''.eform select, .edit-filters select, .print-opts select { -webkit-appearance: none;''', '''.eform select, .edit-filters select, .print-opts select, .psec select { -webkit-appearance: none;''')
+rep('''.pmore-h { margin: 14px 0 4px; }''', '''.pmore-h { margin: 14px 0 4px; }
+/* 23 Dec (owner): Parents, Account and App settings. One style for every box, more air, quiet links for rare actions */
+.pbody { display: grid; gap: 12px; margin-top: 12px; grid-template-columns: minmax(0, 1fr); }
+.pbody > h3 { margin: 14px 0 0; font-size: 1.12rem; } .pbody > h3:first-child { margin-top: 0; }
+.psec input[type=text], .psec input[type=email], .psec input[type=password], .psec input[type=date], .psec select, .psec textarea { font: inherit; font-size: 1rem; padding: 10px 12px; border: 2px solid var(--line); border-radius: 12px; background-color: var(--bg); color: var(--ink); min-height: 46px; box-sizing: border-box; max-width: 100%; }
+.psec input:focus, .psec select:focus, .psec textarea:focus { outline: 3px solid var(--sun); outline-offset: 1px; border-color: var(--accent); }
+.psec textarea { width: 100%; min-height: 110px; resize: vertical; line-height: 1.45; display: block; }
+.psec select { padding-right: 36px; }
+.psec .row { gap: 10px; align-items: center; }
+.kidform label { display: grid; grid-template-columns: 130px minmax(0, 280px); align-items: center; gap: 12px; font-weight: 600; }
+.kidform input, .kidform select { width: 100%; }
+@media (max-width: 520px) { .kidform label { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+.textlink { background: none; border: 0; padding: 6px 0; font: inherit; font-size: .95rem; color: var(--accent); text-decoration: underline; cursor: pointer; min-height: 36px; }
+details.quiet > summary { cursor: pointer; color: var(--accent); font-weight: 600; padding: 6px 0; } details.quiet[open] > summary { margin-bottom: 8px; } details.quiet > * + * { margin-top: 8px; }
+.acctend { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 6px 24px; align-items: flex-start; } .acctend:empty { display: none; }
+.acctend details.quiet > summary { color: var(--muted); font-weight: 400; font-size: .95rem; }
+.papers-tile { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--surface); color: var(--ink); border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; min-height: 60px; }
+.papers-tile svg { width: 28px; height: 28px; flex: none; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.papers-tile span { display: grid; gap: 2px; } .papers-tile small { color: var(--muted); font-weight: 400; font-size: .88rem; }''')
+for path in ["app/index.html", "source/app-template.html.txt"]:
+    s = open(ROOT + path).read()
+    for a, b in R:
+        if s.count(a) != 1: print("COUNT", s.count(a), path, a[:100]); sys.exit(1)
+        s = s.replace(a, b)
+    open(ROOT + path, "w").write(s); print("patched", path)

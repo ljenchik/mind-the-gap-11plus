@@ -415,7 +415,7 @@ select.year { font: inherit; font-weight: 700; border: 0; border-radius: 999px; 
 .assigned { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--surface); border: 2px solid var(--sun); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; }
 .setbox { border-top: 1px solid var(--line); padding-top: 10px; }
 .erow { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: stretch; }
-.eform select, .edit-filters select, .print-opts select { -webkit-appearance: none; appearance: none; padding-right: 36px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23567' stroke-width='2'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; }
+.eform select, .edit-filters select, .print-opts select, .psec select { -webkit-appearance: none; appearance: none; padding-right: 36px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23567' stroke-width='2'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; }
 .danger-fill { background: #b3261e; border-color: #b3261e; color: #fff; }
 .pickrow { gap: 8px; margin: 4px 0 10px; }
 .pick input { width: 22px; height: 22px; }
@@ -504,6 +504,27 @@ select.year { font: inherit; font-weight: 700; border: 0; border-radius: 999px; 
 .st-rev .rp .ok { color: var(--good); font-weight: 700; } .st-rev .rp .no { color: var(--bad); font-weight: 700; }
 .st-rev .rp div:nth-child(2) { white-space: pre-line; }
 .pmore-h { margin: 14px 0 4px; }
+/* 23 Dec (owner): Parents, Account and App settings. One style for every box, more air, quiet links for rare actions */
+.pbody { display: grid; gap: 12px; margin-top: 12px; grid-template-columns: minmax(0, 1fr); }
+.pbody > h3 { margin: 14px 0 0; font-size: 1.12rem; } .pbody > h3:first-child { margin-top: 0; }
+.psec input[type=text], .psec input[type=email], .psec input[type=password], .psec input[type=date], .psec select, .psec textarea { font: inherit; font-size: 1rem; padding: 10px 12px; border: 2px solid var(--line); border-radius: 12px; background-color: var(--bg); color: var(--ink); min-height: 46px; box-sizing: border-box; max-width: 100%; }
+.psec input:focus, .psec select:focus, .psec textarea:focus { outline: 3px solid var(--sun); outline-offset: 1px; border-color: var(--accent); }
+.psec textarea { width: 100%; min-height: 110px; resize: vertical; line-height: 1.45; display: block; }
+.psec select { padding-right: 36px; }
+.psec .row { gap: 10px; align-items: center; }
+.kidform label { display: grid; grid-template-columns: 130px minmax(0, 280px); align-items: center; gap: 12px; font-weight: 600; }
+.kidform input, .kidform select { width: 100%; }
+@media (max-width: 520px) { .kidform label { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+.textlink { background: none; border: 0; padding: 6px 0; font: inherit; font-size: .95rem; color: var(--accent); text-decoration: underline; cursor: pointer; min-height: 36px; }
+details.quiet > summary { cursor: pointer; color: var(--accent); font-weight: 600; padding: 6px 0; } details.quiet[open] > summary { margin-bottom: 8px; } details.quiet > * + * { margin-top: 8px; }
+.acctend { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 6px 24px; align-items: flex-start; } .acctend:empty { display: none; }
+.acctend details.quiet > summary { color: var(--muted); font-weight: 400; font-size: .95rem; }
+.tables-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--bg); color: var(--ink); border: 2px dashed var(--line); border-radius: 14px; padding: 10px 14px; min-height: 56px; margin-top: 4px; }
+.tables-row svg { width: 26px; height: 26px; flex: none; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tables-row span { display: grid; gap: 2px; } .tables-row small { color: var(--muted); font-weight: 400; font-size: .88rem; }
+.papers-tile { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--surface); color: var(--ink); border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; min-height: 60px; }
+.papers-tile svg { width: 28px; height: 28px; flex: none; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.papers-tile span { display: grid; gap: 2px; } .papers-tile small { color: var(--muted); font-weight: 400; font-size: .88rem; }
 .st-facts { margin: 0; padding-left: 20px; display: grid; gap: 6px; } .hrest { margin-top: 10px; } .hrest > summary { cursor: pointer; padding: 6px 0; }
 .pinforgot { background: none; border: 0; padding: 6px 0; font: inherit; font-size: .92rem; color: var(--accent); text-decoration: underline; cursor: pointer; justify-self: start; }
 .st-how { margin: 6px 0 4px; padding: 7px 10px; border-left: 3px solid var(--accent); background: var(--soft, #f3f6f7); border-radius: 0 8px 8px 0; display: grid; gap: 3px; white-space: normal; } .st-how b { font-size: .85rem; }
@@ -603,7 +624,7 @@ button, .chip, .opt, .tile, select { touch-action: manipulation; -webkit-tap-hig
 /* bottom bar on every screen: Home, Papers, Progress, Parents */
 header.top #profileBtn, header.top #parentsBtn { display: none; }
 main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
-.tabbar { display: grid; grid-template-columns: repeat(5, minmax(0, 130px)); justify-content: center; position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--surface); border-top: 1px solid var(--line); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); }
+.tabbar { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 120px); justify-content: center; position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--surface); border-top: 1px solid var(--line); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); }
 .tabbar button { background: none; border: 0; border-radius: 10px; min-height: 52px; color: var(--muted); font-weight: 700; font-size: .85rem; display: grid; justify-items: center; align-content: center; gap: 2px; }
 .tabbar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .tabbar button[aria-current="page"] { color: var(--accent); background: var(--bg); }
@@ -615,7 +636,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
   h1 { font-size: 1.35rem; }
   header.top { flex-wrap: nowrap; position: sticky; top: 0; z-index: 5; background: var(--bg); margin: -12px -12px 0; padding: calc(10px + env(safe-area-inset-top)) 12px 10px; border-bottom: 1px solid var(--line); }
   header.top #profileBtn, header.top #parentsBtn { display: none; }
-  .tabbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--surface); border-top: 1px solid var(--line); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); }
+  .tabbar { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--surface); border-top: 1px solid var(--line); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); }
   .tabbar button { background: none; border: 0; border-radius: 10px; min-height: 52px; color: var(--muted); font-weight: 700; font-size: .8rem; display: grid; justify-items: center; align-content: center; gap: 2px; }
   .tabbar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .tabbar button[aria-current="page"] { color: var(--accent); background: var(--bg); }
@@ -637,7 +658,6 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
   body.kb .picbox svg, body.kb .picbox img { max-height: 30vh; width: auto; max-width: 100%; }
   .today-btn, .starter-btn, .checkup-btn { margin-bottom: 0; }
   .quick { grid-template-columns: 1fr 1fr; gap: 8px; } .quick #progBtn2 { grid-column: span 2; }
-  .quick #raceBtn { grid-column: span 2; display: flex; justify-content: center; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; }   /* 23 Dec: Papers and Progress are in the bottom bar; Times tables is one slim row */
   .qtile { min-height: 72px; grid-template-columns: auto 1fr; justify-items: start; text-align: left; padding: 10px 12px; }
   .topics { grid-template-columns: 1fr 1fr; gap: 8px; }
   .topic { padding: 10px 12px; min-height: 84px; align-content: space-between; }
@@ -715,16 +735,15 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
   <div class="homebar" id="homebar">
     <span class="streak" id="streak"></span>
     <span class="weekgoal" id="weekGoal" hidden></span>
-    <div class="quick">
-      <button class="qtile gone" id="ptBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>Practice papers</span></button>
+    <div class="quick gone">
       <button class="qtile gone" id="pastBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v4H4zM5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/></svg><span>Past papers</span></button>
-      <button class="qtile" id="raceBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span>Times tables</span></button>
       <button class="qtile gone" id="progBtn2" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>My progress</span></button>
     </div>
   </div>
 
   <section id="home" class="panel-wrap" style="display:grid;gap:18px">
     <button class="ghost" id="topicsToggle" type="button" hidden>Practise a topic</button>
+    <button class="papers-tile" id="ptBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span><b>Practice papers</b><small>60 exam-like papers · 60 minutes each</small></span></button>
     <div class="sechead"><h2>Topics</h2><p class="muted small">Tap a topic to practise it. Tap two or more to mix them.</p></div>
     <div class="suggest" id="suggest" hidden><h3>Practise next</h3><div class="row" id="suggestBtns"></div></div>
     <div class="topics" id="topics"></div>
@@ -735,6 +754,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
       <div class="chips levels" id="levels"></div>
       <div class="row count-row"><label for="count">How many questions?</label><input id="count" type="number" min="1" max="50" value="10" inputmode="numeric"><span class="muted">up to 50</span></div>
       <div class="row"><button class="primary" id="start" type="button">Start</button><button class="ghost" id="helpBtn" type="button">Help cards</button></div>
+      <button class="tables-row" id="raceBtn" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span><b>Times tables</b><small>How many can you get right in 60 seconds?</small></span></button>
     </div>
   </section>
 
@@ -2585,6 +2605,7 @@ function renderTopics() {
 function renderSetup() {
   const none = YEAR === 5 && !PICKS.size;
   $("setup").classList.toggle("empty", none); $("start").disabled = none;
+  $("raceBtn").hidden = !(YEAR === 5 && PICKS.size === 1 && PICKS.has("Number"));   /* 23 Dec (owner): times tables is part of Number */
   if (none) { $("setupTitle").textContent = "Pick a topic"; $("setupNote").textContent = "Tap one or more topics above to practise them."; $("types").innerHTML = ""; $("levels").hidden = true; return; }
   const many = YEAR === 5 && PICKS.size > 1;
   $("setupTitle").textContent = many ? picksLabel(PICKS, Object.keys(MAIN).length) : topic;
@@ -4196,7 +4217,7 @@ $("backRace").onclick = () => { clearInterval(window.__race); RACE = null; showP
 
 /* parent settings: weekly sessions and hidden features */
 const S = () => ({ week: 0, hints: true, hide: {}, ...(store.get("settings") || {}) });
-const FEATURES = [["todayBtn", "Today's practice"], ["ptBtn", "Practice papers"], ["pastBtn", "Past papers"], ["raceBtn", "Times table practice"], ["helpBtn", "Help cards"]];
+const FEATURES = [["todayBtn", "Today's practice"], ["ptBtn", "Practice papers"], ["raceBtn", "Times tables"], ["helpBtn", "Help cards"]];   /* 23 Dec: Past papers is in Parents only; Times tables is inside the Number topic */
 function weekStart() { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); }
 function applySettings() {
   const st = S();
@@ -4211,12 +4232,12 @@ function saveSettings(st) {
 }
 function renderSettings() {
   const st = S(), box = $("pSettings");
-  box.innerHTML = `<details class="psec"><summary><b>App settings</b></summary>
-    <div id="sKids" style="margin-top:10px"></div>
+  box.innerHTML = `<details class="psec"><summary><b>App settings</b></summary><div class="pbody">
+    <div id="sKids"></div>
     <h3>Practice each week</h3>
-    <p class="muted small">Short, regular practice works best: about 10–15 minutes, 3 to 5 times a week.</p>
+    <p class="muted small" style="margin:0">Short, regular practice works best: about 10 to 15 minutes, 3 to 5 times a week.</p>
     <div class="row print-opts"><label>Sessions a week <select id="sWeek">${[0, 2, 3, 4, 5, 6, 7].map(v => `<option value="${v}"${v === st.week ? " selected" : ""}>${v ? v : "No target"}</option>`).join("")}</select></label></div>
-    <h3>Show on the home screen</h3>
+    <h3>Show to your child</h3>
     <div class="settings-list">${FEATURES.map(([id, name]) => `<label><input type="checkbox" data-id="${id}"${st.hide[id] ? "" : " checked"}> ${name}</label>`).join("")}</div>
     <h3>Help</h3>
     <div class="settings-list"><label><input type="checkbox" id="sHints"${st.hints === false ? "" : " checked"}> Show a picture hint before the second try</label></div>
@@ -4225,7 +4246,7 @@ function renderSettings() {
     <p class="muted" id="sMsg"></p>
     <h3>Credits</h3>
     <p class="muted small">Some word problems are adapted from Oak National Academy resources, © Oak National Academy Limited, licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener">Open Government Licence v3.0</a>.
-    Contains material developed by the Department for Education (reference DfE-00100-2020) and by the Standards and Testing Agency for 2024 national curriculum assessments, licensed under the Open Government Licence v3.0.</p></details>`;
+    Contains material developed by the Department for Education (reference DfE-00100-2020) and by the Standards and Testing Agency for 2024 national curriculum assessments, licensed under the Open Government Licence v3.0.</p></div></details>`;
   const save = () => { const n = S(); n.week = +$("sWeek").value; n.hints = $("sHints").checked; n.check = $("sCheck").checked; n.hide = {}; box.querySelectorAll("[data-id]").forEach(c => { if (!c.checked) n.hide[c.dataset.id] = true; }); saveSettings(n); $("sMsg").textContent = "Saved."; };
   box.querySelectorAll("select, input").forEach(el => el.onchange = save);
   renderKids();
@@ -4695,11 +4716,11 @@ function renderKids(only) {   /* Parents: the chosen child's test date, plan and
   if (typeof only !== "string") only = typeof window.__pkid === "string" ? window.__pkid : meKid().id;   /* 22 Dec (owner): no line of its own; the chosen child's settings are the first part of App settings */
   const one = true, box = $("sKids"); if (!box) return;
   box.innerHTML = children().filter(k => !one || k.id === only).map(k => asChild(k.id, () => { const plan = store.get("plan") || {};
-    return `<div class="kidcard" data-k="${stEsc(k.id)}"><h3>${avatarHTML(k, "kidav")}${stEsc(k.name || "Child 1")}</h3><div style="display:grid;gap:10px">
+    return `<div class="kidcard kidform" data-k="${stEsc(k.id)}"><h3>${avatarHTML(k, "kidav")}${stEsc(k.name || "Child 1")}</h3><div style="display:grid;gap:12px">
       <label>Test date <input type="date" data-f="date" value="${plan.testDate || ""}"></label>
       <label>Plan <select data-f="plan"><option value="">Automatic, from results${planAuto() ? " (" + PLANS[planAuto()][0] + ")" : ""}</option>${Object.entries(PLANS).map(([key, v]) => `<option value="${key}" ${plan.group === key ? "selected" : ""}>${v[0]}</option>`).join("")}</select></label>
-      <label>Profile PIN (optional) <input data-pin type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 digits" value="${stEsc(k.pin || "")}" style="max-width:120px"></label>
-      <p class="muted small" style="margin:-4px 0 0">Asked when someone switches to ${stEsc(k.name || "this child")} on this device. Your parent PIN also opens it.</p>
+      <label>Profile PIN <input data-pin type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 digits (optional)" value="${stEsc(k.pin || "")}"></label>
+      <p class="muted small" style="margin:-6px 0 0">Asked when someone switches to ${stEsc(k.name || "this child")} on this device. Your parent PIN also opens it.</p>
       <label>Minutes a day <select data-f="mins">${[10, 15, 20, 30].map(m => `<option ${(plan.mins || 20) === m ? "selected" : ""}>${m}</option>`).join("")}</select></label>
       <div class="row"><button class="ghost" type="button" data-kedit="${stEsc(k.id)}">Change name or picture</button><span class="muted small" data-kmsg></span></div></div></div>`; })).join("");
   box.querySelectorAll("[data-k]").forEach(card => card.querySelectorAll("[data-f]").forEach(el => el.onchange = () => asChild(card.dataset.k, () => {
@@ -5081,17 +5102,19 @@ function renderPlan() {
   const card = (k, title, price, line) => `<div class="kidcard"><h3>${title} · ${price}</h3><p class="muted small">${line}</p><button class="primary" type="button" data-buy="${k}">Choose</button></div>`;
   const open = !!(box.querySelector("#planFold") || {}).open || window.__planOpen === true; window.__planOpen = false;
   const signRow = Cloud.on && !Cloud.signedIn && !open ? `<div class="pastrow signrow"><div><b>Not signed in</b><br><span class="muted small">${store.get("pendingEmail") ? "We sent you an email. Type its code to finish." : "Sign in to keep progress safe and see it on another device."}</span></div><button class="ghost" type="button" id="signOpen">${store.get("pendingEmail") ? "Type the code" : "Sign in"}</button></div>` : "";   /* 23 Dec (owner): the sign-in was hard to find */
-  box.innerHTML = signRow + `<details class="psec" id="planFold"${open ? " open" : ""}><summary><b>Account and plan</b> <span class="muted small">${!PAYWALL && !a && !cloudAccess() ? "Free during testing" : status.replace(/\.$/, "")}</span></summary><div style="display:grid;gap:14px;margin-top:8px">
-    <h2>Account</h2><div id="acctBox"></div>
-    <h3>Plan</h3><p>${status}</p>
+  box.innerHTML = signRow + `<details class="psec" id="planFold"${open ? " open" : ""}><summary><b>Account and plan</b> <span class="muted small">${!PAYWALL && !a && !cloudAccess() ? "Free during testing" : status.replace(/\.$/, "")}</span></summary><div class="pbody">
+    <h3>Account</h3><div id="acctBox" style="display:grid;gap:8px"></div>
+    <h3>Plan</h3><p style="margin:0">${status}</p>
     ${PAYWALL && !cloudAccess() && !a ? `<p class="muted small">Free: the initial assessment, Papers 1 and ${FREE.papers}, and ${FREE.sessionsPerDay} topic sessions a day.</p>
       ${card("monthly", "Monthly", "£6 a month", "Everything, for all your children. Cancel any time.")}
       ${card("oneoff", "One year", "£39", "Everything for 12 months, for all your children. One payment.")}
       <p class="muted small"><b>Before you pay.</b> Monthly: £6 is taken each month until you cancel, and we remind you by email every six months. One year: £39 is taken once and does not renew. You can cancel on this page at any time. Ask within 14 days of your first payment and you get a full refund. Payment is taken by Stripe. Maths 11+ is independent and not connected with CSSE. <a href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></p>` : ""}
     ${cloudAccess() && PORTAL ? `<p><a class="ghost" style="display:inline-block;text-decoration:none;padding:10px 16px;border-radius:12px" href="${PORTAL + (Cloud.email ? (PORTAL.includes("?") ? "&" : "?") + "prefilled_email=" + encodeURIComponent(Cloud.email) : "")}" target="_blank" rel="noopener">Manage or cancel my plan</a></p>` : ""}
     <p class="muted" id="planMsg"></p>
-    <details><summary>Have an access code?</summary><div class="row" style="margin-top:8px"><input id="codeIn" type="text" autocomplete="off" autocapitalize="characters" placeholder="Access code" ${inp}><button class="ghost" id="codeGo" type="button">Use code</button></div></details>
-    ${Cloud.on ? `<details><summary>Send us feedback</summary><div style="display:grid;gap:8px;margin-top:8px"><textarea id="fbText" rows="3" maxlength="1000" placeholder="What works well, what is confusing, what you would like added"></textarea><div class="row"><button class="ghost" id="fbSend" type="button">Send</button><span class="muted small" id="fbMsg"></span></div></div></details>` : ""}
+    <details class="quiet"><summary>Have an access code?</summary><div class="row"><input id="codeIn" type="text" autocomplete="off" autocapitalize="characters" placeholder="Access code" aria-label="Access code"><button class="ghost" id="codeGo" type="button">Use code</button></div></details>
+    ${Cloud.on ? `<h3>Tell us what you think</h3><p class="muted small" style="margin:0">What works well, what is confusing, what you would like added. We read every message.</p>
+      <textarea id="fbText" rows="4" maxlength="1000" placeholder="Type your message" aria-label="Your message"></textarea><div class="row"><button class="primary" id="fbSend" type="button">Send</button><span class="muted small" id="fbMsg" role="status"></span></div>` : ""}
+    <div class="acctend" id="acctEnd"></div>
     </div></details>`;
   box.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => {
     const url = PAY_LINKS[b.dataset.buy];
@@ -5105,12 +5128,11 @@ function renderPlan() {
     if (!Cloud.on) acc.innerHTML = '<p class="muted small">Progress is saved on this device only.</p>';
     else if (Cloud.signedIn) {
       store.set("pendingEmail", null);
-      acc.innerHTML = `<p>Signed in as <b>${stEsc(Cloud.email || "")}</b>. Progress is saved and shows on any device where you sign in.</p>
-      <div class="row"><button class="ghost" id="acSync" type="button">Sync now</button><button class="ghost" id="acOut" type="button">Sign out</button></div>
-      <details><summary class="muted small">Delete saved data</summary><button class="ghost danger" id="acDel" type="button" style="margin-top:8px">Delete everything saved in my account</button></details>`;
+      /* 23 Dec (owner): no "Sync now" (saving is automatic); Sign out is a small link at the end of the section */
+      acc.innerHTML = `<p style="margin:0">Signed in as <b>${stEsc(Cloud.email || "")}</b>.</p><p class="muted small" style="margin:0">Progress is saved by itself and shows on any device where you sign in.</p>`;
+      $("acctEnd").innerHTML = `<button class="textlink" id="acOut" type="button">Sign out</button><details class="quiet"><summary>Delete saved data</summary><p class="muted small">This removes everything saved in your account. Progress on this device stays.</p><button class="ghost danger" id="acDel" type="button">Delete everything saved in my account</button></details>`;
       $("acDel").onclick = async () => { if (!confirm("Delete everything saved in your account? Progress on this device stays.")) return; await Cloud.wipe(); renderPlan(); };
-      $("acSync").onclick = async () => { $("acSync").textContent = "Syncing…"; await Cloud.pull(); $("acSync").textContent = "Synced"; };
-      $("acOut").onclick = () => { Cloud.signOut(); renderPlan(); };
+      $("acOut").onclick = () => { Cloud.signOut(); window.__planOpen = true; renderPlan(); };
     } else {
       acc.innerHTML = `<p class="muted">You only need an account to pay, or to keep progress safe and see it on another phone, tablet or computer. Without one, progress stays on this device.</p><div id="acIn" style="display:grid;gap:10px"></div>`;
       signInBox(acc.querySelector("#acIn"), () => { location.hash = "#plans"; location.reload(); });

@@ -1,0 +1,27 @@
+# 23 Dec (d), owner: Times tables moves into the Number topic, as one more thing to practise there.
+# It leaves the bottom bar, which is back to five: Home, Papers, Progress, Parents, About.
+import sys
+ROOT = "/home/claude/pkg/"
+R = []
+def rep(a, b): R.append((a, b))
+rep('''<button type="button" id="raceBtn" data-tab="raceView"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Tables</button>''', '')
+rep('''      <div class="row"><button class="primary" id="start" type="button">Start</button><button class="ghost" id="helpBtn" type="button">Help cards</button></div>
+    </div>''',
+    '''      <div class="row"><button class="primary" id="start" type="button">Start</button><button class="ghost" id="helpBtn" type="button">Help cards</button></div>
+      <button class="tables-row" id="raceBtn" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span><b>Times tables</b><small>How many can you get right in 60 seconds?</small></span></button>
+    </div>''')
+rep('''  $("setup").classList.toggle("empty", none); $("start").disabled = none;''',
+    '''  $("setup").classList.toggle("empty", none); $("start").disabled = none;
+  $("raceBtn").hidden = !(YEAR === 5 && PICKS.size === 1 && PICKS.has("Number"));   /* 23 Dec (owner): times tables is part of Number */''')
+rep('''.papers-tile { display: flex;''', '''.tables-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--bg); color: var(--ink); border: 2px dashed var(--line); border-radius: 14px; padding: 10px 14px; min-height: 56px; margin-top: 4px; }
+.tables-row svg { width: 26px; height: 26px; flex: none; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tables-row span { display: grid; gap: 2px; } .tables-row small { color: var(--muted); font-weight: 400; font-size: .88rem; }
+.papers-tile { display: flex;''')
+rep('''["raceBtn", "Times tables"], ["helpBtn", "Help cards"]];   /* 23 Dec: Past papers is in Parents only; Times tables is in the bottom bar */''',
+    '''["raceBtn", "Times tables"], ["helpBtn", "Help cards"]];   /* 23 Dec: Past papers is in Parents only; Times tables is inside the Number topic */''')
+for path in ["app/index.html", "source/app-template.html.txt"]:
+    s = open(ROOT + path).read()
+    for a, b in R:
+        if s.count(a) != 1: print("COUNT", s.count(a), path, a[:100]); sys.exit(1)
+        s = s.replace(a, b)
+    open(ROOT + path, "w").write(s); print("patched", path)
