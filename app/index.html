@@ -913,6 +913,8 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <div id="aboutPlanBox"></div>
     <div class="row"><button class="ghost" type="button" id="aboutPlans" hidden>Choose a plan</button><a class="ghost linkbtn" href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a><a class="ghost linkbtn" href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></div>
     <p class="muted small">Maths 11+ is independent and not connected with CSSE.</p>
+    <details class="quiet"><summary>Credits</summary><p class="muted small">Some word problems are adapted from Oak National Academy resources, © Oak National Academy Limited, licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener">Open Government Licence v3.0</a>.
+    Contains material developed by the Department for Education (reference DfE-00100-2020) and by the Standards and Testing Agency for 2024 national curriculum assessments, licensed under the Open Government Licence v3.0.</p></details>
   </section>
   <section id="pastView" class="panel" hidden>
     <div class="topbar"><button class="back" id="backPast" type="button">← Home</button></div>
@@ -4286,12 +4288,8 @@ function renderSettings() {
     <div class="settings-list">${FEATURES.map(([id, name]) => `<label><input type="checkbox" data-id="${id}"${st.hide[id] ? "" : " checked"}> ${name}</label>`).join("")}</div>
     <h3>Help</h3>
     <div class="settings-list"><label><input type="checkbox" id="sHints"${st.hints === false ? "" : " checked"}> Show a picture hint before the second try</label></div>
-    <p class="muted" id="sMsg" style="margin:0"></p>
-    <details class="quiet"><summary>For testers, and credits</summary>
-    <div class="settings-list"><label><input type="checkbox" id="sCheck"${st.check ? " checked" : ""}> Checking mode: show each question's number, so problems can be reported precisely</label></div>
-    <p class="muted small">Some word problems are adapted from Oak National Academy resources, © Oak National Academy Limited, licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener">Open Government Licence v3.0</a>.
-    Contains material developed by the Department for Education (reference DfE-00100-2020) and by the Standards and Testing Agency for 2024 national curriculum assessments, licensed under the Open Government Licence v3.0.</p></details></div></details>`;
-  const save = () => { const n = S(); n.week = +$("sWeek").value; n.hints = $("sHints").checked; n.check = $("sCheck").checked; n.hide = {}; box.querySelectorAll("[data-id]").forEach(c => { if (!c.checked) n.hide[c.dataset.id] = true; }); saveSettings(n); $("sMsg").textContent = "Saved."; };
+    <p class="muted" id="sMsg" style="margin:0"></p></div></details>`;
+  const save = () => { const n = S(); n.week = +$("sWeek").value; n.hints = $("sHints").checked; n.hide = {}; box.querySelectorAll("[data-id]").forEach(c => { if (!c.checked) n.hide[c.dataset.id] = true; }); saveSettings(n); $("sMsg").textContent = "Saved."; };
   box.querySelectorAll("select, input").forEach(el => el.onchange = save);
   renderKids();
 }
@@ -5145,6 +5143,9 @@ $("lookAdd").onclick = () => welcome("form", { mode: "first", from: "look" });
 $("pinForgot").onclick = pinForgot;
 /* links from the website: app/#plans opens Parents → Parent's account (after the parent PIN) */
 /* 24 Dec: "Start free" on the website links to app/#start, which skips the app's own first screen (the visitor has just read the same points) */
+/* 24 Dec: checking mode (each question shows its number) is for the owner and testers: open the app with #check to switch it on, and again to switch it off */
+function checkToggle() { if (location.hash !== "#check") return; try { const n = S(); n.check = !n.check; saveSettings(n); history.replaceState(null, "", location.pathname); } catch (e) {} }
+addEventListener("load", checkToggle); addEventListener("hashchange", checkToggle);
 if (location.hash === "#start") { setLooked(); try { history.replaceState(null, "", location.pathname); } catch (e) {} }
 if (location.hash === "#plans") setLooked();   /* a visitor who pressed "Choose" on the website has read the same points too */
 if (location.hash === "#plans") addEventListener("load", () => { window.__ptab = "plan"; try { history.replaceState(null, "", location.pathname); } catch (e) {} openParents(); });
