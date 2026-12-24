@@ -465,6 +465,8 @@ select.year { font: inherit; font-weight: 700; border: 0; border-radius: 999px; 
 .st-fig img { max-width: 100%; height: auto; background: #fff; border-radius: 10px; border: 2px solid var(--line); }
 .st-part { display: grid; grid-template-columns: 2em 1fr; gap: 6px 8px; align-items: start; padding: 12px 0; border-top: 1px solid var(--line); }
 .st-lab { font-weight: 700; color: var(--accent); }
+.st-part.one { grid-template-columns: 1fr; } .st-part.one .st-lab { display: none; } .st-part.one .st-in { grid-column: 1; }
+.pnote { background: var(--bg); border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; }
 .st-ptext { white-space: pre-line; font-size: 1.08rem; }
 .prof h2 { margin: 0; } .prof h3 { margin: 18px 0 6px; }
 .prof .kids { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -525,6 +527,10 @@ details.quiet > summary { cursor: pointer; color: var(--accent); font-weight: 60
 .tables-row span { display: grid; gap: 2px; } .tables-row small { color: var(--muted); font-weight: 400; font-size: .88rem; }
 /* 23 Dec (owner): one row on Home. The main box (Initial assessment, later Today's practice) beside Practice papers */
 .homerow { display: flex; gap: 10px; align-items: stretch; margin-bottom: 12px; } .homerow[hidden] { display: none; }
+.planlist { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+.pcard { background: var(--surface); border: 2px solid var(--line); border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; display: grid; gap: 10px; } .pcard[hidden] { display: none; }
+.pcard h2 { margin: 0; font-size: 1.1rem; } .pcard ol { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; } .pcard li.done { color: var(--muted); }
+.pcard .row { align-items: center; gap: 6px 16px; } .pcard .row .textlink:last-child { margin-left: auto; }
 .homerow > button { flex: 1 1 0; min-width: 0; margin-bottom: 0; align-content: center; }
 .homerow .papers-tile { border-radius: 16px; border-color: var(--accent); padding: 14px 16px; }
 .homerow .papers-tile b { font-family: var(--display); font-size: 1.25rem; color: var(--accent); } .homerow .papers-tile small { font-size: .92rem; }
@@ -732,14 +738,16 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
   <dialog id="meDlg" class="medlg" aria-labelledby="meTitle"><div id="meBox"></div></dialog>
   <div class="assigned" id="assigned" hidden><div><strong>A test has been set for you</strong><br><span id="assignedInfo" class="muted"></span></div><button class="primary" id="assignedGo" type="button">Start test</button></div>
   <div class="assigned gone" id="lookRow" hidden><div><strong>Looking around</strong><br><span class="muted">Add your child to keep progress.</span></div><button class="primary" id="lookAdd" type="button">Add your child</button></div>
+  <div class="pcard" id="parentCard" hidden></div>
   <div class="homerow" id="homeRow">
-  <button class="starter-btn" id="starterBtn" type="button"><span class="t1" id="starterT1">Initial assessment</span><span class="t2" id="starterT2">One test that shows what to practise</span></button>
+  <button class="starter-btn" id="starterBtn" type="button"><span class="t1" id="starterT1">Quick check</span><span class="t2" id="starterT2">Start here: 12 questions, about 10 minutes</span></button>
   <button class="today-btn" id="todayBtn" type="button"><span class="t1" id="todayT1">Today's practice</span><span class="t2" id="todayT2">About 10 minutes · mixed topics</span></button>
   <button class="papers-tile" id="ptBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span><b>Practice papers</b><small>60 exam-like papers</small></span></button>
   </div>
   <button class="checkup-btn" id="checkupBtn" type="button" hidden><span class="t1" id="checkupT1">Starting check-up</span><span class="t2" id="checkupT2">20 harder questions like a real test · finds your strong and weak topics</span></button>
   <p class="planline" id="planLine" hidden style="display:none"></p>
   <button class="linkbtn weeklink" id="weekLink" type="button" hidden>See this week's plan and topics to learn</button>
+  <button class="linkbtn weeklink" id="fullLink" type="button" hidden>Next step: the full Initial assessment, about an hour</button>
   <button class="checkup-btn" id="mistakesBtn" type="button" hidden><span class="t1">Review my mistakes</span><span class="t2" id="mistakesT2"></span></button>
   <button class="checkup-btn" id="plan2Btn" type="button" hidden><span class="t1" id="plan2T1"></span><span class="t2" id="plan2T2"></span></button>
   <div class="homebar" id="homebar">
@@ -817,7 +825,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <div id="profBox"></div>
   </section>
   <section id="parents" class="panel" hidden>
-    <div class="topbar"><button class="back" id="backParents" type="button">← Home</button></div>
+    <div class="topbar"><button class="back" id="backParents" type="button">← Home</button><button class="textlink" id="pinLock" type="button" style="margin-left:auto" hidden title="Ask for the PIN again next time">Lock</button></div>
     <div id="pinBox">
       <h2>Parents</h2>
       <p class="muted" id="pinMsg"></p>
@@ -895,13 +903,15 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <p>Maths practice for the CSSE 11+ test in Essex, made by a former maths teacher. 10 to 20 minutes on most days is enough.</p>
     <h2>How it works</h2>
     <ol>
-      <li><b>Initial assessment.</b> One test shows which topics need work.</li>
+      <li><b>Quick check.</b> 12 questions in about 10 minutes show what to practise first. The full Initial assessment, about an hour, comes next and gives a fuller plan.</li>
       <li><b>Today's practice.</b> A short set each day from those topics. Mistakes come back until they are right.</li>
       <li><b>Topics.</b> Over 9000 questions in 8 topics, from easy to challenge. Each one has a hint and shows how to work it out.</li>
       <li><b>Practice papers.</b> 60 CSSE-style papers that get harder step by step. The next paper opens at 55% or more, on the first try or on a retake with new numbers.</li>
     </ol>
     <p>Each child has their own name, picture and progress. Add children in Parents.</p>
-    <div class="row"><button class="ghost" type="button" id="aboutPlans">See the plans</button><a class="ghost linkbtn" href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a><a class="ghost linkbtn" href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></div>
+    <h3>Plans</h3>
+    <div id="aboutPlanBox"></div>
+    <div class="row"><button class="ghost" type="button" id="aboutPlans" hidden>Choose a plan</button><a class="ghost linkbtn" href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a><a class="ghost linkbtn" href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></div>
     <p class="muted small">Maths 11+ is independent and not connected with CSSE.</p>
   </section>
   <section id="pastView" class="panel" hidden>
@@ -1193,7 +1203,7 @@ function inSub(topicName, sub, q) {
 
 const $ = id => document.getElementById(id);
 /* each child has their own progress; a few things are shared by the family */
-const SHARED_KEYS = new Set(["children", "activeChild", "settings", "parentPin", "localEdits", "printPicks", "reports"]);
+const SHARED_KEYS = new Set(["children", "activeChild", "settings", "parentPin", "localEdits", "printPicks", "reports", "emailWeekly"]);
 const CFG = window.MTG_CONFIG || {};   /* site settings from config.js: database keys, payment links, paywall */
 const CHILD = (() => { try { return JSON.parse(localStorage.getItem("y4maths:activeChild")) || ""; } catch (e) { return ""; } })();
 let STORE_CHILD = CHILD;
@@ -2654,9 +2664,11 @@ const HASH = { home: "", quiz: "practice", done: "results", starterView: "starte
 function show(id, fromHash) {
   setView(id);
   ["home", "quiz", "done", "parents", "printView", "pastView", "raceView", "helpView", "starterView", "profileView", "welcomeView", "aboutView"].forEach(s => $(s).hidden = s !== id);
-  $("homebar").hidden = id !== "home"; $("homeRow").hidden = id !== "home"; $("todayBtn").hidden = id !== "home"; if ($("weekLink")) $("weekLink").hidden = id !== "home" || !(typeof planActive === "function" && planActive()); homeMistakes(id === "home"); $("starterBtn").hidden = id !== "home"; if (id !== "home") { $("planLine").hidden = true; $("plan2Btn").hidden = true; } if (typeof renderAssigned === "function") renderAssigned(); if (id === "home" && typeof renderSuggest === "function") { renderSuggest(); renderToday(); applySettings(); if (typeof renderStarterHome === "function") renderStarterHome(); }
+  $("homebar").hidden = id !== "home"; $("homeRow").hidden = id !== "home"; $("todayBtn").hidden = id !== "home"; if ($("weekLink")) $("weekLink").hidden = id !== "home" || !(typeof planActive === "function" && planActive()); if ($("fullLink")) $("fullLink").hidden = id !== "home" || !(typeof stFullDue === "function" && stFullDue()); homeMistakes(id === "home"); $("starterBtn").hidden = id !== "home"; if (id !== "home") { $("planLine").hidden = true; $("plan2Btn").hidden = true; } if (typeof renderAssigned === "function") renderAssigned(); if (id === "home" && typeof renderSuggest === "function") { renderSuggest(); renderToday(); applySettings(); if (typeof renderStarterHome === "function") renderStarterHome(); }
   $("leave").hidden = true;
+  if (id === "aboutView" && typeof renderAboutPlans === "function") renderAboutPlans();
   try { $("lookRow").hidden = id !== "home" || children().some(k => k.name); } catch (e) {}
+  if (typeof renderParentCard === "function") renderParentCard(id === "home");
   window.scrollTo(0, 0);
   if (!fromHash) {
     const h = HASH[id];
@@ -3271,6 +3283,7 @@ function finish() {
     box.appendChild(a);
   });
   $("cumap").hidden = true; $("again").hidden = !!run.checkup || !!run.paperName; $("again").textContent = "New questions"; $("again").onclick = againDefault; $("again").className = "ghost";
+  if (run.today) { $("again").textContent = "Do another set"; $("again").onclick = () => { startToday(); planTimer((store.get("plan") || {}).mins || 10); }; }   /* 24 Dec: a short set, then the offer of one more */
   if (run.paperName && !run.checkup) {   /* 23 Dec: a clear next step after a paper */
     const nm = run.paperName.replace(/ · retake$/, ""), code = (PRACTICE_TESTS.find(x => x[1] === nm) || [])[0], ag = $("again");
     ag.hidden = false; ag.className = "primary";
@@ -3405,7 +3418,7 @@ function streakDays() {
 }
 function renderStreak() {
   const { n, today } = streakDays();
-  $("streak").textContent = n ? `${n} day${n > 1 ? "s" : ""} in a row` + (today ? "" : " – practise today to keep it going!") : "";
+  $("streak").textContent = n ? `${n} day${n > 1 ? "s" : ""} in a row` + (today ? "" : ". Practise today to keep it going.") : "";
 }
 const starsFor = pct => pct == null ? 0 : pct >= 90 ? 3 : pct >= 70 ? 2 : pct >= 50 ? 1 : 0;
 
@@ -3478,12 +3491,21 @@ function showPrint() { renderCurTest(); $("pPickN").textContent = getPicks().len
 function showPanel(id) {
   setView(id);
   ["home", "quiz", "done", "parents", "printView", "pastView", "raceView", "helpView", "starterView", "profileView"].forEach(s => $(s).hidden = s !== id);
-  $("homebar").hidden = id !== "home"; $("homeRow").hidden = id !== "home"; $("todayBtn").hidden = id !== "home"; if ($("weekLink")) $("weekLink").hidden = id !== "home" || !(typeof planActive === "function" && planActive()); homeMistakes(id === "home"); $("starterBtn").hidden = id !== "home"; if (id !== "home") { $("planLine").hidden = true; $("plan2Btn").hidden = true; } renderAssigned(); if (id === "home") { renderSuggest(); renderToday(); applySettings(); }
+  $("homebar").hidden = id !== "home"; $("homeRow").hidden = id !== "home"; $("todayBtn").hidden = id !== "home"; if ($("weekLink")) $("weekLink").hidden = id !== "home" || !(typeof planActive === "function" && planActive()); if ($("fullLink")) $("fullLink").hidden = id !== "home" || !(typeof stFullDue === "function" && stFullDue()); homeMistakes(id === "home"); $("starterBtn").hidden = id !== "home"; if (id !== "home") { $("planLine").hidden = true; $("plan2Btn").hidden = true; } renderAssigned(); if (id === "home") { renderSuggest(); renderToday(); applySettings(); }
+  if (typeof renderParentCard === "function") renderParentCard(id === "home");
   window.scrollTo(0, 0);
   try { history.pushState(null, "", "#" + id); } catch (e) {}
 }
+const PIN_OPEN_MIN = 15;   /* minutes the parents' area stays open after the PIN, in this tab */
+const pinFresh = () => { try { return Date.now() - (+sessionStorage.getItem("mtg:pinAt") || 0) < PIN_OPEN_MIN * 60000; } catch (e) { return false; } };
+const pinMark = on => { try { on ? sessionStorage.setItem("mtg:pinAt", String(Date.now())) : sessionStorage.removeItem("mtg:pinAt"); } catch (e) {} };
 function openParents() {
   const pin = store.get("parentPin");
+  if (pin && pinFresh()) {   /* typed a few minutes ago: straight in */
+    pinMark(true); $("pinBox").hidden = true; $("parentArea").hidden = false; $("pinLock").hidden = false;
+    showPanel("parents"); parentTab(window.__ptab || pDefaultTab()); window.__ptab = null; return;
+  }
+  $("pinLock").hidden = true;
   $("pinMsg").textContent = pin ? "Enter the parent PIN." : "Choose a new parent PIN: any 4 digits. It keeps children out of this area on this device.";
   $("pinGo").textContent = pin ? "Open" : "Save this PIN";   /* 24 Dec: clear that a new PIN is being set, not an old one checked */
   $("pinBox").hidden = false; $("parentArea").hidden = true; $("pin").value = "";
@@ -3508,6 +3530,7 @@ function checkPin() {
   const v = $("pin").value.trim(), pin = store.get("parentPin");
   if (!/^\d{4}$/.test(v)) { $("pinMsg").textContent = "The PIN is 4 digits."; return; }
   if (!pin) store.set("parentPin", v); else if (v !== pin) { $("pinMsg").textContent = "That PIN isn't right."; $("pin").value = ""; return; }
+  pinMark(true); $("pinLock").hidden = false;
   $("pinBox").hidden = true; $("parentArea").hidden = false; parentTab(window.__ptab || pDefaultTab()); window.__ptab = null;
 }
 /* 2 Dec (owner): one simple page. All children at the top; the chosen child's progress; then Account (only needed to pay or to use
@@ -3518,7 +3541,7 @@ function pStripHTML(sel) {
   /* 2 Dec (owner): this week in one line, and the estimated score with its change since the paper before */
   const week = k => asChild(k.id, () => { const h = getHistory().filter(x => x.answered > 0 && x.at > Date.now() - 7 * 864e5);
     const m = Math.round(h.reduce((a, x) => a + (x.secs || 0), 0) / 60); return h.length ? `This week: ${m} min · ${h.length} set${h.length === 1 ? "" : "s"}` : "Nothing practised this week"; });
-  const est = k => asChild(k.id, () => { const ex = profResults().filter(r => r.total && (r.exam || (r.att && r.att.level === "y56")));
+  const est = k => asChild(k.id, () => { const ex = profResults().filter(r => r.total && (r.exam || (r.att && r.att.level === "y56" && r.att.sit !== "Q")));
     if (!ex.length) return ""; const sc = xs => Math.round(xs.reduce((a, r) => a + r.marks / r.total, 0) / xs.length * 60);
     const now = sc(ex.slice(0, 3)), before = ex.length > 1 ? sc(ex.slice(1, 4)) : null, d = before === null ? 0 : now - before;
     return `Estimated score ${now}/60` + (before === null || !d ? "" : d > 0 ? ` · up ${d}` : ` · down ${-d}`); });
@@ -3644,6 +3667,7 @@ $("backPrint").onclick = () => { showPanel("parents"); parentTab("setTest"); };
 $("parentsBtn").onclick = openParents;
 $("backParents").onclick = () => { showPanel("home"); renderTopics(); };
 $("pinGo").onclick = checkPin;
+$("pinLock").onclick = () => { pinMark(false); showPanel("home"); renderTopics(); };
 $("pin").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); checkPin(); } };
 $("ptabs").onclick = e => { const b = e.target.closest("[data-tab]"); if (b) parentTab(b.dataset.tab); };
 ["eTab", "eLevel"].forEach(id => $(id).onchange = () => { $("eForm").hidden = true; renderEditList(); });
@@ -4059,6 +4083,7 @@ function renderToday() {
     $("todayT2").textContent = day.kind === "rest" ? "Or practise anyway: about 10 minutes, mixed topics" : (day.carried ? "Missed on " + day.d.toLocaleDateString("en-GB", { weekday: "long" }) + ", so it comes first · " : "From this week's plan · ") + (day.txt.match(/(\d+ min)$/) || ["", "about 10 minutes"])[1];
   }
   if ($("weekLink")) $("weekLink").hidden = $("todayBtn").hidden || !(typeof planActive === "function" && planActive());
+  if ($("fullLink")) $("fullLink").hidden = $("todayBtn").hidden || !(typeof stFullDue === "function" && stFullDue());
 }
 /* starting check-up: harder, test-style questions across every topic; one try, no hints */
 const CU_PLAN = { "Number": 4, "Add and subtract": 3, "Multiply and divide": 4, "Fractions": 4, "Decimals": 2, "Money & Time": 3 };
@@ -4287,12 +4312,24 @@ const stProgKey = id => "starter:prog:" + id;
 const stBand = pct => pct >= 80 ? ["Strong", "strong"] : pct >= 50 ? ["Getting there", "mid"] : ["Needs work", "weak"];
 const stDefaultLevel = () => "y56";   /* Year 5 only for now */
 const stParts = P => P.qs.reduce((a, q) => a + q.parts.length, 0);
+/* 24 Dec (owner): a 10-minute quick check comes first. 12 parts from paper B, one for each of 12 main skills, easy and harder mixed.
+   [question number in paper B, part]. The full assessment (paper A) comes after, so nothing is seen twice. */
+const ST_QUICK = [[1, 0], [14, 1], [2, 3], [6, 1], [7, 2], [8, 0], [16, 0], [10, 1], [11, 1], [12, 1], [15, 1], [17, 1]];
+(function () {
+  const B = STARTER.papers.find(p => p.id === "y56-F1-B"); if (!B || STARTER.papers.some(p => p.sit === "Q")) return;
+  const qs = ST_QUICK.map(([n, pi], i) => { const q = B.qs.find(x => x.n === n), part = q && q.parts[pi]; return part ? { ...q, n: i + 1, sk: part.sk || q.sk, parts: [part], intro: (q.intro || []).filter(l => !/^Work (these|them) out\.?$/.test(l)) } : null; }).filter(Boolean);
+  if (qs.length) STARTER.papers.push({ id: "y56-F1-Q", level: "y56", form: 1, sit: "Q", quick: true, marks: qs.length, qs });
+})();
+const stQuick = () => STARTER.papers.find(p => p.sit === "Q" && p.level === "y56");
+const stFullAtt = lv => stAttempts().filter(a => a.level === lv && a.sit !== "Q");   /* full assessments only */
+const stName = a => (a && a.sit === "Q" ? "Quick check" : "Initial assessment");
+function stFullDue() { try { return stAttempts().some(a => a.level === "y56") && !stFullAtt("y56").length; } catch (e) { return false; } }   /* quick check done, full assessment not yet (a function, so it can be asked before this line has run) */
 function stDefaultForm(lv) { return 1; }
 /* which paper comes next: the one in progress; otherwise the one not used last time */
 function stNextSit(lv, form) {
   const has = s => stPaper(lv, form, s), busy = ["A", "B"].find(s => has(s) && store.get(stProgKey(has(s).id)));
   if (busy) return busy;
-  const att = stAttempts().filter(a => a.level === lv && a.form === form), last = att[att.length - 1];
+  const att = stAttempts().filter(a => a.level === lv && a.form === form && a.sit !== "Q"), last = att[att.length - 1];
   return last && last.sit === "A" && has("B") ? "B" : "A";
 }
 const stValue = (qi, pi) => ST.ans[qi + "." + pi];
@@ -4326,7 +4363,7 @@ function stMapRows(map) {
 }
 function stMapHTML(map) {
   const rows = stMapRows(map).sort((a, b) => a.pct - b.pct || a.name.localeCompare(b.name));
-  return `<p class="muted small">From the initial assessment on ${new Date(map.parts[0].at).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}.</p>
+  return `<p class="muted small">From the ${map.parts[0].sit === "Q" ? "quick check" : "initial assessment"} on ${new Date(map.parts[0].at).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}.</p>
     <div class="st-map">${rows.map(r => `<div class="st-row"><span><strong>${stEsc(r.name)}</strong></span><span class="st-bar" aria-hidden="true"><i class="${r.band[1]}" style="width:${r.pct}%"></i></span><span class="band ${r.band[1]}">${r.band[0]}</span><span class="sc">${r.e}/${r.t}</span>${r.pct < 80 ? `<button class="ghost" type="button" data-topic="${stEsc(r.topic)}" data-type="${stEsc(r.name)}">Practise</button>` : ""}</div>`).join("")}</div>`;
 }
 function stWireMap(box) {
@@ -4340,9 +4377,21 @@ function stOpen() {
   stRenderIntro(); show("starterView");
 }
 function stRenderIntro() {
-  const lv = ST.level, box = $("stIntro"), minutes = lv === "y4" ? 45 : 60, map = stMap(lv);
+  const lv = ST.level, box = $("stIntro"), minutes = lv === "y4" ? 45 : 60, map = stMap(lv), Q = lv === "y56" ? stQuick() : null;
+  const fullBusy = ["A", "B"].some(s => { const P = stPaper(lv, ST.form, s); return P && store.get(stProgKey(P.id)); });
+  if (Q && !ST.wantFull && !fullBusy && !stAttempts().some(a => a.level === lv)) {   /* 24 Dec: the quick check comes first */
+    const qProg = store.get(stProgKey(Q.id));
+    box.innerHTML = `<div style="display:grid;gap:14px"><h2>Quick check</h2>
+      <ul class="st-facts"><li><b>${Q.qs.length} questions</b> from the main topics.</li><li><b>About 10 minutes.</b> The app never stops you.</li><li><b>Paper and pencil,</b> no calculator.</li><li><b>At the end</b> you see what to practise first.</li></ul>
+      <div class="st-sit"><div><b>${qProg ? "Carry on where you stopped" : "Ready to start"}</b><br><span class="muted">${qProg ? "In progress" : Q.qs.length + " questions · about 10 minutes"}</span></div><button class="primary" type="button" data-sit="Q">${qProg ? "Continue" : "Start"}</button></div>
+      <p class="muted" style="margin:0">The full Initial assessment has 20 questions and takes about an hour. It comes next and gives a fuller plan.</p>
+      <div><button class="textlink" type="button" id="stWantFull">Do the full Initial assessment now</button></div></div>`;
+    box.querySelector("[data-sit]").onclick = () => stStart("Q");
+    $("stWantFull").onclick = () => { ST.wantFull = true; stRenderIntro(); };
+    return;
+  }
   const sit = s => {
-    const P = stPaper(lv, ST.form, s), prog = store.get(stProgKey(P.id)), done = stAttempts().filter(a => a.level === lv), last = done[done.length - 1];
+    const P = stPaper(lv, ST.form, s), prog = store.get(stProgKey(P.id)), done = stFullAtt(lv), last = done[done.length - 1];
     const state = prog ? `In progress · ${Object.keys(prog.ans || {}).filter(k => { const [qi, pi] = k.split(".").map(Number); return stPartDone(P.qs[qi].parts[pi], prog.ans[k]); }).length} of ${stParts(P)} parts answered` : last ? `Done on ${new Date(last.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · ${last.marks} / ${last.total} marks` : `${P.qs.length} questions · ${P.marks} marks`;
     return `<div class="st-sit"><div><b>${prog ? "Carry on where you stopped" : last ? "Do it again with new questions" : "Ready to start"}</b><br><span class="muted">${state}</span></div><button class="${prog || !last ? "primary" : "ghost"}" type="button" data-sit="${s}">${prog ? "Continue" : last ? "Do it again" : "Start"}</button></div>`;
   };
@@ -4363,7 +4412,7 @@ function stStart(sit) {
   const P = stPaper(ST.level, ST.form, sit), prog = store.get(stProgKey(P.id));
   ST.paper = P; ST.ans = prog && prog.ans ? prog.ans : {}; ST.secs = prog ? prog.secs || 0 : 0; ST.qi = prog ? Math.min(prog.qi || 0, P.qs.length - 1) : 0; ST.active = true;
   $("stIntro").hidden = true; $("stResult").hidden = true; $("stExam").hidden = false; $("stConfirm").hidden = true;
-  $("stTitle").textContent = "Initial assessment"; clearInterval(ST.tick);
+  $("stTitle").textContent = P.quick ? "Quick check" : "Initial assessment"; clearInterval(ST.tick);
   ST.tick = setInterval(() => { if (!document.hidden && !$("starterView").hidden && ST.active) { ST.secs++; stTimer(); } }, 1000);
   stNav(); stShowQ(); window.scrollTo(0, 0);
 }
@@ -4381,7 +4430,7 @@ function stNavState() {
     const q = P.qs[i], n = q.parts.filter((p, pi) => stPartDone(p, stValue(i, pi))).length; answered += n; all += q.parts.length;
     b.className = (n === q.parts.length ? "done" : n ? "part" : "") + (i === ST.qi ? " cur" : "");
   });
-  $("stCount").textContent = `${answered} of ${all} parts answered`; $("stBar").style.width = Math.round(answered / all * 100) + "%"; stTimer();
+  $("stCount").textContent = `${answered} of ${all} ${P.quick ? "questions" : "parts"} answered`; $("stBar").style.width = Math.round(answered / all * 100) + "%"; stTimer();
 }
 function nudge(el) { el.classList.add("nudge"); setTimeout(() => el.classList.remove("nudge"), 400); }
 function stField(qi, pi, spec, idx, label, part) {
@@ -4425,14 +4474,14 @@ function stField(qi, pi, spec, idx, label, part) {
 function stShowQ() {
   { const ae = document.activeElement; if (ae && ae.tagName === "INPUT" && ae.blur) ae.blur(); } setTimeout(() => dispatchEvent(new Event("kbcheck")), 0);
   const P = ST.paper, q = P.qs[ST.qi], box = $("stQ"); $("stConfirm").hidden = true;
-  let h = `<h3 class="st-qh">Question ${q.n} <span class="muted">· ${q.parts.length} mark${q.parts.length > 1 ? "s" : ""}</span></h3>`;
+  let h = `<h3 class="st-qh">Question ${q.n}${P.quick ? "" : ` <span class="muted">· ${q.parts.length} mark${q.parts.length > 1 ? "s" : ""}</span>`}</h3>`;
   q.intro.forEach(l => { h += `<p class="st-intro">${fracHTML(l)}</p>`; });
   if (q.table) h += `<table class="st-table">${q.table.map(r => "<tr>" + r.map(c => `<td>${fracHTML(String(c))}</td>`).join("") + "</tr>").join("")}</table>`;
   if (q.fig) h += `<div class="st-fig"><img src="${q.fig}" alt="Diagram for question ${q.n}"></div>`;
   if (q.pic) h += `<div class="picbox">${drawPic(q.pic)}</div>`;
   box.innerHTML = h + `<div id="stParts"></div>` + reportUI(q.id); wireReport(box);
   q.parts.forEach((part, pi) => {
-    const d = document.createElement("div"); d.className = "st-part";
+    const d = document.createElement("div"); d.className = "st-part" + (q.parts.length === 1 ? " one" : "");   /* one part: no (a) label */
     d.innerHTML = `<span class="st-lab">(${"abcdefg"[pi]})</span><div class="st-ptext">${fracHTML(part.t)}</div><div class="st-in"></div>`;
     const inn = d.querySelector(".st-in"), s = part.s;
     if (s.k === "multi") s.parts.forEach((sp, i) => inn.appendChild(stField(ST.qi, pi, sp, i, (part.labels || [])[i], part)));
@@ -4449,12 +4498,13 @@ function stShowQ() {
 function stUnanswered() { const P = ST.paper; let n = 0; P.qs.forEach((q, qi) => q.parts.forEach((p, pi) => { if (!stPartDone(p, stValue(qi, pi))) n++; })); return n; }
 function stAskFinish() {
   const n = stUnanswered();
-  $("stConfirmMsg").textContent = n ? `${n} part${n > 1 ? "s are" : " is"} not answered yet. Finish anyway? Unanswered parts score no marks.` : "All parts are answered. Finish this assessment?";
+  const qk = ST.paper.quick, w = qk ? "question" : "part";
+  $("stConfirmMsg").textContent = n ? `${n} ${w}${n > 1 ? "s are" : " is"} not answered yet. Finish anyway? Unanswered ${w}s score no marks.` : `All ${w}s are answered. Finish ${qk ? "the quick check" : "this assessment"}?`;
   $("stConfirmYes").textContent = "Finish and mark"; $("stConfirmYes").onclick = stFinish; $("stConfirmNo").textContent = "Keep going"; $("stConfirmNo").onclick = () => { $("stConfirm").hidden = true; };
   $("stConfirm").hidden = false; $("stConfirm").scrollIntoView({ block: "nearest" });
 }
 function stAskLeave() {
-  $("stConfirmMsg").textContent = "Leave this assessment? Your answers are saved, so you can carry on later.";
+  $("stConfirmMsg").textContent = `Leave ${ST.paper && ST.paper.quick ? "the quick check" : "this assessment"}? Your answers are saved, so you can carry on later.`;
   $("stConfirmYes").textContent = "Leave"; $("stConfirmYes").onclick = () => { stSave(); ST.active = false; clearInterval(ST.tick); stOpen(); };
   $("stConfirmNo").textContent = "Keep going"; $("stConfirmNo").onclick = () => { $("stConfirm").hidden = true; };
   $("stConfirm").hidden = false; $("stConfirm").scrollIntoView({ block: "nearest" });
@@ -4464,9 +4514,10 @@ function stFinish() {
   const att = { at: Date.now(), id: P.id, level: P.level, form: P.form, sit: P.sit, secs: ST.secs, marks: sc.marks, total: sc.total, answered: sc.answered, skills: sc.skills, ans: ST.ans, ok: sc.ok };
   const all = stAttempts(); all.push(att); store.set("starter:attempts", all.slice(-24)); store.set(stProgKey(P.id), null);
   store.set("starter:pair:" + P.level, null);   /* 22 Dec: no pairs of sittings any more */
-  const hist = getHistory(), types = {}; Object.entries(sc.skills).forEach(([k, v]) => { const s = stSkills(P.level).find(x => x.id === k); types["Initial assessment · " + (s ? s.name : k)] = v; });
-  hist.push({ at: att.at, topic: "Initial assessment", level: "All", mock: true, marks: sc.marks, total: sc.total, right: sc.marks, answered: sc.answered, secs: ST.secs, types }); store.set("history", hist.slice(-300));
-  Log.add("sessions", { kind: "assessment", name: "Initial assessment", marks: sc.marks, total: sc.total, answered: sc.answered, secs: Math.min(20000, ST.secs | 0), details: sc.skills });
+  const hist = getHistory(), types = {}; Object.entries(sc.skills).forEach(([k, v]) => { const s = stSkills(P.level).find(x => x.id === k); types[stName(att) + " · " + (s ? s.name : k)] = v; });
+  hist.push({ at: att.at, topic: stName(att), level: "All", mock: true, marks: sc.marks, total: sc.total, right: sc.marks, answered: sc.answered, secs: ST.secs, types }); store.set("history", hist.slice(-300));
+  if (!P.quick && typeof planMarkDone === "function") { if (window.__planIdx == null && (new Date().getDay() + 6) % 7 === 5) window.__planIdx = 5; planMarkDone(); }
+  Log.add("sessions", { kind: "assessment", name: stName(att), marks: sc.marks, total: sc.total, answered: sc.answered, secs: Math.min(20000, ST.secs | 0), details: sc.skills });
   stSaveCheckup(P.level); saveProgress(); renderStreak(); stResult(att);
 }
 /* feed the map into Today's practice, which already weights topics by a check-up result */
@@ -4479,15 +4530,24 @@ function stResult(att) {
   const P = STARTER.papers.find(p => p.id === att.id), map = stMap(att.level), box = $("stResult"), pct = att.total ? Math.round(att.marks / att.total * 100) : 0;
   const weak = stMapRows(map).filter(r => r.pct < 80).sort((a, b) => a.pct - b.pct).slice(0, 3).map(r => r.name);
   $("stIntro").hidden = true; $("stExam").hidden = true; box.hidden = false;
-  const lost = att.marks < att.total;
-  box.innerHTML = `<div style="display:grid;gap:14px"><h2>Initial assessment finished</h2>
-    <p class="score">${att.marks} / ${att.total}</p><p class="muted">${pct}% · time ${fmtTime(att.secs)}${att.secs > (att.level === "y4" ? 45 : 60) * 60 ? " (over the " + (att.level === "y4" ? 45 : 60) + "-minute exam time)" : ""}</p>
-    <p>${weak.length ? "Start with " + weak.join(", ") + ". Today's practice now leans towards these topics." : "No weak skills. Keep practising a mix."}</p>
-    <h3>Your progress</h3><div id="stMapBox2">${stMapHTML(map)}</div>
-    <div class="row"><button class="primary" id="stHome" type="button">Home</button><button class="ghost" id="stAgain" type="button">Back to Initial assessment</button></div>
-    <h3>Your answers</h3>${lost ? '<p class="muted small">Open a question to see how to work out the parts you missed.</p>' : ""}<div class="st-rev" id="stRev">${stReviewHTML(P, att)}</div></div>`;
+  /* 24 Dec (owner): a short screen. The score, what to start with, one next step, a line for the parent; the rest folds away */
+  const quick = att.sit === "Q", nm = stName(att), lost = att.marks < att.total, missed = att.ok.filter(r => r.some(x => !x)).length;
+  const list = a => (a.length > 1 ? a.slice(0, -1).join(", ") + " and " + a[a.length - 1] : a[0]) || "";
+  const kid = typeof meKid === "function" ? meKid() : null, who = kid && kid.name ? stEsc(kid.name) : "Your child", needSign = Cloud.on && !Cloud.signedIn;
+  const over = !quick && att.secs > (att.level === "y4" ? 45 : 60) * 60 ? " (over the " + (att.level === "y4" ? 45 : 60) + "-minute exam time)" : "";
+  box.innerHTML = `<div style="display:grid;gap:14px"><h2>${nm} finished</h2>
+    <div><p class="score">${att.marks} / ${att.total}</p><p class="muted" style="margin:0">${pct}% · time ${fmtTime(att.secs)}${over}</p></div>
+    <p style="margin:0">${weak.length ? "<b>Start with</b> " + stEsc(list(weak)) + ". Today's practice now leans towards " + (weak.length > 1 ? "these topics" : "this topic") + "." : "No weak topics here. Keep practising a mix."}</p>
+    <div class="row"><button class="primary" id="stGo" type="button">Start today's practice</button><button class="ghost" id="stHome" type="button">Home</button></div>
+    ${quick ? '<p class="muted" style="margin:0">This was a first look. The full Initial assessment has 20 questions and takes about an hour. It gives a fuller plan, so keep it for a day with more time.</p>' : ""}
+    <div class="pnote"><b>Show this to a parent.</b> ${who} scored ${att.marks} out of ${att.total} in the ${quick ? "quick check" : "Initial assessment"}${weak.length ? ". The topics to start with are " + stEsc(list(weak)) : ""}. The app now sets a short practice for each day. The week's plan is in Parents.${needSign ? '<br><button class="textlink" type="button" id="stSign">Sign in to keep this result on every device</button>' : ""}</div>
+    <details class="rvfold" style="margin-top:0"><summary>Your answers${lost ? ": " + missed + " question" + (missed > 1 ? "s" : "") + " to look at" : ""}</summary>${lost ? '<p class="muted small" style="margin:0 0 6px">Open a question to see how to work out what you missed.</p>' : ""}<div class="st-rev" id="stRev">${stReviewHTML(P, att)}</div></details>
+    <details class="rvfold" style="margin-top:0"><summary>Every topic in this ${quick ? "check" : "assessment"}</summary><div id="stMapBox2">${stMapHTML(map)}</div></details>
+    <div><button class="textlink" id="stAgain" type="button">${quick ? "See the full Initial assessment" : "Back to the Initial assessment page"}</button></div></div>`;
   stWireMap($("stMapBox2"));
-  $("stAgain").onclick = () => stOpen();
+  $("stAgain").onclick = () => { if (quick) ST.wantFull = true; stOpen(); };
+  $("stGo").onclick = () => { show("home"); $("todayBtn").onclick(); };
+  if ($("stSign")) $("stSign").onclick = () => welcome("signin", { from: "home" });
   $("stHome").onclick = () => show("home"); window.scrollTo(0, 0);
 }
 function stReviewHTML(P, att) {
@@ -4507,18 +4567,18 @@ function starterParentHTML() {
   const d = t => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
   const lvName = l => l === "y4" ? "Year 4" : "Year 5–6";
   const shown = [...new Set(att.map(a => a.level))].map(lv => { const m = stMap(lv); return m ? `<h4>Your progress</h4>${stMapHTML(m)}` : ""; }).join("");
-  return `<h3>Initial assessment</h3>${shown}<table class="ptable"><tr><th>Date</th><th>Assessment</th><th class="n">Marks</th><th class="n">Time</th></tr>${att.slice(0, 8).map(a => `<tr><td>${d(a.at)}</td><td>Initial assessment</td><td class="n">${a.marks}/${a.total}</td><td class="n">${fmtTime(a.secs)}</td></tr>`).join("")}</table>`;
+  return `<h3>Initial assessment</h3>${shown}<table class="ptable"><tr><th>Date</th><th>Assessment</th><th class="n">Marks</th><th class="n">Time</th></tr>${att.slice(0, 8).map(a => `<tr><td>${d(a.at)}</td><td>${stName(a)}</td><td class="n">${a.marks}/${a.total}</td><td class="n">${fmtTime(a.secs)}</td></tr>`).join("")}</table>`;
 }
 function renderStarterHome() {
   const att = stAttempts(), lv = stDefaultLevel(), map = stMap(lv);
-  if (!map) { $("starterT1").textContent = "Initial assessment"; $("starterT2").textContent = att.length ? "One test that shows what to practise" : "Start here: one test shows what to practise"; return; }   /* 23 Dec: half-width box, so a short title */
+  if (!map) { const Q = stQuick(); $("starterT1").textContent = Q ? "Quick check" : "Initial assessment"; $("starterT2").textContent = Q ? "Start here: " + Q.qs.length + " questions, about 10 minutes" : "Start here: one test shows what to practise"; return; }   /* 23 Dec: half-width box, so a short title */
   const rows = stMapRows(map).filter(r => r.pct < 80).sort((a, b) => a.pct - b.pct).slice(0, 3).map(r => r.name);
   $("starterT1").textContent = "Your progress";
   $("starterT2").textContent = "tap to open";
 }
 /* ----- three plans: papers / papers and topics / topics first ----- */
 const PLANS = { papers: ["Papers", "a paper every week, then go over what went wrong", 7], mixed: ["Papers and topics", "daily topic practice on your weaker skills, a paper every 2 weeks", 14], topics: ["Topics first", "daily practice on the skills that need work, a topic test each week, a paper each month", 28] };
-function examResults() { return profResults().filter(r => r.total && (r.exam || (r.att && r.att.level === "y56"))); }
+function examResults() { return profResults().filter(r => r.total && (r.exam || (r.att && r.att.level === "y56" && r.att.sit !== "Q"))); }
 function planAuto() { const r = examResults().slice(0, 2); if (!r.length) return null; const p = r.reduce((a, x) => a + x.marks / x.total, 0) / r.length * 100; return p >= 75 ? "papers" : p >= 50 ? "mixed" : "topics"; }
 function planGroup() { const o = (store.get("plan") || {}).group; return PLANS[o] ? o : planAuto(); }
 function planTopicWeights() {
@@ -4560,6 +4620,7 @@ function startPlanDay(day) {
   if (day && day.kind === "rest" && !day.carried) { window.__planIdx = null; return startToday(); }
   if (!day || day.kind === "mix") { startToday(); planTimer(day && day.mins); return; }
   if (day.kind === "paper") return startPaper();
+  if (day.kind === "assess") { ST.wantFull = true; return stOpen(); }
   if (day.kind === "test" && typeof startTopicTest === "function" && day.tp && TOPICS.includes(day.tp)) return startTopicTest(day.tp);
   if (day.kind === "mistakes") { const due = dueReviews(); return due.length ? startMistakes(due.map(r => ({ ...r.q }))) : startToday(); }
   if (day.kind === "practise" && day.sk && day.sk.length) {
@@ -4583,7 +4644,7 @@ function renderPlanHome() {
   line.hidden = false; line.innerHTML = `Your plan: <b>${PLANS[g][0]}</b> · ${PLANS[g][1]}`;
   const due = paperDue(g), np = nextPaper(), last = examResults()[0];
   const nextOn = last ? new Date(last.at + PLANS[g][2] * 864e5).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" }) : "";
-  const paperT1 = np ? np[1] : "A past paper", paperT2 = np ? "60 minutes · about 55 to 60 marks · no calculator" : "All exam-like papers done · print a real CSSE paper";
+  const paperT1 = np ? paperLabel(np[1]) : "A past paper", paperT2 = np ? "60 minutes · about 55 to 60 marks · no calculator" : "All exam-like papers done · the real past papers are linked in Parents";
   if (g === "papers") {
     if (due) { t1.textContent = "This week's paper: " + paperT1; t2.textContent = paperT2; return; }
   }
@@ -4598,14 +4659,14 @@ $("topicsToggle").onclick = () => { document.body.classList.toggle("show-topics"
 /* ----- child profile ----- */
 function profResults() {
   const out = [];
-  stAttempts().forEach(a => out.push({ at: a.at, name: "Initial assessment", marks: a.marks, total: a.total, secs: a.secs, att: a }));
-  getHistory().filter(h => h.mock && !h.retake && !/^Initial assessment|^Starter/.test(h.topic)).forEach(h => out.push({ at: h.at, name: paperLabel(h.topic), marks: h.marks, total: h.total, secs: h.secs, exam: !!h.paper || /^Practice test|^Exam-like/.test(h.topic) }));
+  stAttempts().forEach(a => out.push({ at: a.at, name: stName(a), marks: a.marks, total: a.total, secs: a.secs, att: a }));
+  getHistory().filter(h => h.mock && !h.retake && !/^Initial assessment|^Quick check|^Starter/.test(h.topic)).forEach(h => out.push({ at: h.at, name: paperLabel(h.topic), marks: h.marks, total: h.total, secs: h.secs, exam: !!h.paper || /^Practice test|^Exam-like/.test(h.topic) }));
   return out.sort((a, b) => b.at - a.at);
 }
 /* estimate like a school predicted grade: exam-level results give a score out of 60; otherwise use year-level work */
 function profPredict(res) {
   const pc = r => r.marks / r.total * 100, avg = a => Math.round(a.reduce((x, r) => x + pc(r), 0) / a.length);
-  const exam = res.filter(r => r.total && (r.exam || (r.att && r.att.level === "y56"))).slice(0, 3);
+  const exam = res.filter(r => r.total && (r.exam || (r.att && r.att.level === "y56" && r.att.sit !== "Q"))).slice(0, 3);
   const year = res.filter(r => r.total && r.att && r.att.level === "y4").slice(0, 2);
   const src = exam.length ? exam : year; if (!src.length) return "";
   const p = avg(src), band = p >= 85 ? "Ahead" : p >= 70 ? "On track" : "Working towards";
@@ -4655,19 +4716,22 @@ function weakSkills(n) {
 }
 /* this week's plan for the child: depends on the plan (papers / mixed / topics), weak skills and the test date */
 function weekPlan() {
-  const g = planGroup() || "topics", plan = store.get("plan") || {}, mins = plan.mins || 20, weak = weakSkills(6).map(c => c.name);
+  const g = planGroup() || "topics", plan = store.get("plan") || {}, mins = plan.mins || 10, weak = weakSkills(6).map(c => c.name);
   const weeks = plan.testDate ? Math.ceil((new Date(plan.testDate) - Date.now()) / (7 * 864e5)) : null, close = weeks != null && weeks <= 4 && weeks >= 0;
-  const w = i => weak.length ? weak[i % weak.length] : "a mix of topics", due = paperDue(g), wt = weakestTopic() || (weak[0] ? MAIN_OF[SKILL_BY_NAME[weak[0]]] : "your weakest topic");
+  const w = i => weak.length ? weak[((i % weak.length) + weak.length) % weak.length] : "a mix of topics", due = paperDue(g), wt = weakestTopic() || (weak[0] ? MAIN_OF[SKILL_BY_NAME[weak[0]]] : "your weakest topic");
   const T = { practise: (a, b) => ({ txt: `Practise ${a}${b && b !== a ? " and " + b : ""} · ${mins} min`, kind: "practise", sk: [a, b].filter(x => x && SKILL_BY_NAME[x]) }), mix: { txt: `Mixed practice · ${mins} min`, kind: "mix" },
-    paper: { txt: "Practice paper · 60 min, then mark it", kind: "paper" }, review: { txt: "Go over mistakes from the paper · 15 min", kind: "mistakes" }, rest: { txt: "Rest day", kind: "rest" }, test: { txt: `Topic test: ${wt} · 20 min`, kind: "test", tp: wt }, mistakes: { txt: "Review my mistakes · 10 min", kind: "mistakes" } };
+    paper: { txt: "Practice paper · 60 min, then mark it", kind: "paper" }, review: { txt: "Go over mistakes from the paper · 15 min", kind: "mistakes" }, rest: { txt: "Rest day", kind: "rest" }, assess: { txt: "Initial assessment · 60 min", kind: "assess" }, test: { txt: `Topic test: ${wt} · 20 min`, kind: "test", tp: wt }, mistakes: { txt: "Review my mistakes · 10 min", kind: "mistakes" } };
   /* one task a day (owner, 2 Dec) */
   /* no mistakes day (owner, 2 Dec): mistakes due come first in each day's practice */
-  const P = g === "papers" || close ? [T.mix, T.practise(w(0)), T.practise(w(1)), T.practise(w(2)), T.rest, T.paper, T.practise(w(3))]
-    : g === "mixed" ? [T.practise(w(0)), T.practise(w(1)), T.practise(w(2)), T.practise(w(3)), T.rest, due ? T.paper : T.test, T.practise(w(4))]
-    : [T.practise(w(0)), T.practise(w(1)), T.practise(w(2)), T.practise(w(3)), T.practise(w(4)), T.test, T.rest];
   const start = new Date(); start.setHours(0, 0, 0, 0); const dow = (start.getDay() + 6) % 7;   /* Monday = 0 */
   const done = store.get("planDone:" + dayKey(start.getTime() - dow * 864e5)) || [];
   const firstAt = Math.min(...stAttempts().map(a => a.at).filter(Boolean)), began = isFinite(firstAt) ? new Date(firstAt).setHours(0, 0, 0, 0) : 0;   /* 23 Dec: days before the child began are not "missed" */
+  /* the week as slots: a number is "practise the n-th weakest topic" */
+  const S = g === "papers" || close ? ["mix", 0, 1, 2, "rest", "paper", 3] : g === "mixed" ? [0, 1, 2, 3, "rest", due ? "paper" : "test", 4] : [0, 1, 2, 3, 4, "test", "rest"];
+  if (typeof stFullDue === "function" && stFullDue()) S[5] = "assess";   /* 24 Dec: after the quick check, Saturday's task is the full assessment */
+  /* 24 Dec: in the week the child begins, the day they began gets the weakest topic, the one the result screen names */
+  const bd = began ? Math.round((began - (start.getTime() - dow * 864e5)) / 864e5) : -1, shift = bd >= 0 && bd < 7 && typeof S[bd] === "number" ? S[bd] : 0;
+  const P = S.map(x => typeof x === "number" ? T.practise(w(x - shift)) : T[x]);
   return { g, close, weeks, mins, dow, days: P.map((o, i) => { const d = new Date(start.getTime() + (i - dow) * 864e5); return { ...o, i, d, today: i === dow, done: done.includes(i), missed: i < dow && d.getTime() >= began && !done.includes(i) && o.kind !== "rest" }; }) };
 }
 function weekPlanHTML(wp) {
@@ -4742,7 +4806,7 @@ function renderKids(only) {   /* Parents: the chosen child's test date, plan and
       <label>Plan <select data-f="plan"><option value="">Automatic, from results${planAuto() ? " (" + PLANS[planAuto()][0] + ")" : ""}</option>${Object.entries(PLANS).map(([key, v]) => `<option value="${key}" ${plan.group === key ? "selected" : ""}>${v[0]}</option>`).join("")}</select></label>
       <label>Profile PIN <input data-pin type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 digits (optional)" value="${stEsc(k.pin || "")}"></label>
       <p class="muted small" style="margin:-6px 0 0">Asked when someone switches to ${stEsc(k.name || "this child")} on this device. Your parent PIN also opens it.</p>
-      <label>Minutes a day <select data-f="mins">${[10, 15, 20, 30].map(m => `<option ${(plan.mins || 20) === m ? "selected" : ""}>${m}</option>`).join("")}</select></label>
+      <label>Minutes a day <select data-f="mins">${[10, 15, 20, 30].map(m => `<option ${(plan.mins || 10) === m ? "selected" : ""}>${m}</option>`).join("")}</select></label>
       <div class="row"><button class="ghost" type="button" data-kedit="${stEsc(k.id)}">Change name or picture</button><span class="muted small" data-kmsg></span></div></div></div>`; })).join("");
   box.querySelectorAll("[data-k]").forEach(card => card.querySelectorAll("[data-f]").forEach(el => el.onchange = () => asChild(card.dataset.k, () => {
     const plan = store.get("plan") || {}, f = n => card.querySelector(`[data-f="${n}"]`).value;
@@ -4779,16 +4843,16 @@ function renderProfile(into, parent) {   /* parent = { id }: shown inside Parent
     ${(() => { const rows = heatData(), h = heatHTML(rows), all = (h.match(/class="hcell /g) || []).length, none = (h.match(/not tried yet<\/span>/g) || []).length;
       if (parent) return fold("Topic scores", `${all - none} of ${all} parts tried`, `<p class="muted small">Every topic and part, from the Initial assessment and practice. Tap a square to practise it.</p>${h}${HEAT_LEGEND}`);
       /* 23 Dec: the child's page shows the topics that have a score; the rest wait in one closed line */
-      if (none === all) return fold("Topic scores", "", `<p class="muted">No scores yet. They show here after the Initial assessment or some practice.</p>`);
+      if (none === all) return fold("Topic scores", "", `<p class="muted">No scores yet. They show here after the quick check or some practice.</p>`);
       const some = rows.filter(r => r.cells.some(c => c.pct != null)), rest = rows.filter(r => !r.cells.some(c => c.pct != null));
       return fold("Topic scores", "", `<p class="muted small">Tap a square to practise it.</p>${heatHTML(some)}${HEAT_LEGEND}${rest.length ? `<details class="hrest"><summary class="muted">${rest.length} topic${rest.length > 1 ? "s" : ""} not tried yet</summary>${heatHTML(rest)}</details>` : ""}`); })()}
-    ${fold("This week's plan", "", planActive() ? weekPlanHTML(weekPlan()) : '<p class="muted">No plan yet. The plan starts after the Initial assessment.</p>')}   
-    ${map && !parent ? `<details><summary><strong>Initial assessment results</strong></summary>` : ""}
-    ${map && !parent ? stMapHTML(map).replace(/<strong>([^<]+)<\/strong>/g, (m, nm) => { const sk = stSkills(lv).find(s => s.name === nm.replace(/&amp;/g, "&")); return m + (sk ? tr(sk.id) : ""); }) : parent ? "" : `<p class="muted">No results yet. Do the Initial assessment to see your strong and weak skills.</p><button class="primary" id="profStart" type="button">Start the Initial assessment</button>`}
+    ${fold("This week's plan", "", planActive() ? weekPlanHTML(weekPlan()) : '<p class="muted">No plan yet. The plan starts after the quick check.</p>')}   
+    ${map && !parent ? `<details><summary><strong>${map.parts[0].sit === "Q" ? "Quick check" : "Initial assessment"} results</strong></summary>` : ""}
+    ${map && !parent ? stMapHTML(map).replace(/<strong>([^<]+)<\/strong>/g, (m, nm) => { const sk = stSkills(lv).find(s => s.name === nm.replace(/&amp;/g, "&")); return m + (sk ? tr(sk.id) : ""); }) : parent ? "" : `<p class="muted">No results yet. Do the quick check to see what to practise first.</p><button class="primary" id="profStart" type="button">Start the quick check</button>`}
     ${map && !parent ? "</details>" : ""}
     ${parent ? `<details class="psec"><summary><b>Results</b> <span class="muted small">${[res.length ? res.length + " test" + (res.length > 1 ? "s" : "") : "", sets ? sets + " practice set" + (sets > 1 ? "s" : "") : ""].filter(Boolean).join(" · ") || "none yet"}</span></summary>` : "<h3>Results</h3>"}
     ${profTrendSVG(res)}
-    ${res.length ? `<table><thead><tr><th>Date</th><th>Test</th><th>Score</th><th>Time</th><th></th></tr></thead><tbody>${res.slice(0, 30).map((r, i) => `<tr><td>${d(r.at)}</td><td>${stEsc(r.name)}</td><td>${r.marks} / ${r.total}${r.total ? " (" + Math.round(r.marks / r.total * 100) + "%)" : ""}</td><td>${r.secs ? fmtTime(r.secs) : ""}</td><td>${r.att ? `<button class="ghost" type="button" data-rev="${i}">Answers</button>` : ""}</td></tr>`).join("")}</tbody></table>` : `<p class="muted">No tests yet. Results from the Initial assessment, practice tests and mock tests appear here.</p>`}
+    ${res.length ? `<table><thead><tr><th>Date</th><th>Test</th><th>Score</th><th>Time</th><th></th></tr></thead><tbody>${res.slice(0, 30).map((r, i) => `<tr><td>${d(r.at)}</td><td>${stEsc(r.name)}</td><td>${r.marks} / ${r.total}${r.total ? " (" + Math.round(r.marks / r.total * 100) + "%)" : ""}</td><td>${r.secs ? fmtTime(r.secs) : ""}</td><td>${r.att ? `<button class="ghost" type="button" data-rev="${i}">Answers</button>` : ""}</td></tr>`).join("")}</tbody></table>` : `<p class="muted">No tests yet. Results from the quick check, the Initial assessment and the papers appear here.</p>`}
     ${parent ? '<div id="pMore"></div></details>' : ""}
     </div>`;
   box.querySelectorAll("[data-kid]").forEach(b => b.onclick = () => switchChild(b.dataset.kid));
@@ -4879,6 +4943,15 @@ const Cloud = (() => {
     } catch (e) { return false; }
     push(); return true;
   }
+  /* asks only for the plan; true when it is different from what the device had */
+  async function plan() {
+    const me = await who(); if (!me) return false;
+    try {
+      const a = await api(`/rest/v1/access?user_id=eq.${me.uid}&select=plan,until`); if (!a.ok) return false;
+      const now = JSON.stringify((await a.json())[0] || null), was = localStorage.getItem("y4maths:cloudAccess");
+      localStorage.setItem("y4maths:cloudAccess", now); return now !== (was || "null");
+    } catch (e) { return false; }
+  }
   const queue = [];
   function bump(qid, wrong, report) {   /* shared, anonymous: only the question id and whether it was missed */
     if (!on || !qid) return; queue.push({ qid: String(qid), wrong: !!wrong, report: !!report });
@@ -4905,7 +4978,7 @@ const Cloud = (() => {
     try { history.replaceState(null, "", location.pathname); } catch (e) {}
     return h.get("error_code");
   }
-  return { on, api, wipe, fromLink, who, sendLink, verifyCode, linkError, pull, push, bump, signOut, get email() { return ses && ses.email; }, get signedIn() { return !!ses; }, get uid() { return ses && ses.uid; } };
+  return { on, api, wipe, fromLink, who, sendLink, verifyCode, linkError, pull, plan, push, bump, signOut, get email() { return ses && ses.email; }, get signedIn() { return !!ses; }, get uid() { return ses && ses.uid; } };
 })();
 /* ----- 30 Nov: every answer, every finished set and every report go to the database (tables attempts, sessions, feedback).
    They wait on the device until they are sent, so nothing is lost when offline. Children are known only by the app's short id. ----- */
@@ -4982,11 +5055,11 @@ function welcome(step, o = {}) {
     return;
   }
   if (step === "signin") {   /* 23 Dec: a parent with an account, on a new device */
-    box.innerHTML = `<div class="wc"><h1>Sign in</h1><p class="lead">Type the email you used before. We will send you a link and a 6-digit code.</p>
+    box.innerHTML = `<div class="wc"><h1>Sign in</h1><p class="lead">${o.from === "home" ? "Type your email. We will send you a link and a 6-digit code. There is no password." : "Type the email you used before. We will send you a link and a 6-digit code."}</p>
       <div id="wcIn" style="display:grid;gap:10px"></div>
       <button class="ghost" type="button" id="wcBack0">Back</button></div>`;
     signInBox($("wcIn"), () => location.reload());
-    $("wcBack0").onclick = () => welcome("intro");
+    $("wcBack0").onclick = () => (o.from === "home" ? show("home") : welcome("intro"));
     return;
   }
   if (step === "done") {
@@ -5067,7 +5140,7 @@ function startAsGo(id) {
   try { localStorage.setItem("y4maths:activeChild", JSON.stringify(id)); } catch (e) {}
   location.hash = ""; location.reload();
 }
-$("aboutPlans").onclick = () => { window.__ptab = "plan"; openParents(); };
+$("aboutPlans").onclick = () => { window.__ptab = "plan"; window.__planOpen = true; openParents(); };
 $("lookAdd").onclick = () => welcome("form", { mode: "first", from: "look" });
 $("pinForgot").onclick = pinForgot;
 /* links from the website: app/#plans opens Parents → Parent's account (after the parent PIN) */
@@ -5138,6 +5211,34 @@ const accessRaw = () => { try { return JSON.parse(localStorage.getItem("y4maths:
 const access = () => { const a = accessRaw(); return a && (a.kind !== "code" || codeEnd(a) > Date.now()) ? a : null; };
 const cloudAccess = () => { try { const a = JSON.parse(localStorage.getItem("y4maths:cloudAccess")); return a && a.until && new Date(a.until) > new Date() ? a : null; } catch (e) { return null; } };
 const hasFull = () => !PAYWALL || !!access() || !!cloudAccess();
+/* 24 Dec (owner): the plans can always be read, on the About page and in Parent's account, also while everything is free */
+const plansInfoHTML = () => `${PAYWALL ? "" : '<p style="margin:0 0 6px">Everything is free while the app is being tested. After that:</p>'}<ul class="planlist">
+  <li><b>Free.</b> The quick check, the Initial assessment, Papers 1 and ${FREE.papers}, and ${FREE.sessionsPerDay} topic sessions a day.</li>
+  <li><b>Monthly, £6 a month.</b> Everything, for all your children. Cancel at any time.</li>
+  <li><b>One year, £39.</b> Everything for 12 months, for all your children. One payment. It does not renew.</li></ul>`;
+function renderAboutPlans() {
+  const box = $("aboutPlanBox"); if (!box) return;
+  box.innerHTML = plansInfoHTML() + (cloudAccess() || access() ? '<p class="muted small" style="margin:6px 0 0">You have full access.</p>' : "");
+  $("aboutPlans").hidden = !(PAYWALL && !cloudAccess() && !access());
+}
+/* 24 Dec: the plan is asked for again after a payment, and when Parent's account is opened without one */
+let planAsked = 0;
+async function planCheck() {
+  if (!Cloud.on || !Cloud.signedIn || cloudAccess() || Date.now() - planAsked < 8000) return false;
+  planAsked = Date.now();
+  const changed = await Cloud.plan();
+  if (changed && $("pPlan") && !$("parents").hidden) { window.__planOpen = !!($("planFold") || {}).open; renderPlan(); }
+  return changed;
+}
+function planAfterPaying() {
+  let at = 0; try { at = Number(localStorage.getItem("mtg:payStart")) || 0; } catch (e) {}
+  if (!at || Date.now() - at > 30 * 60000) return;
+  let n = 0; const t = setInterval(async () => {
+    n++; planAsked = 0; await planCheck();
+    if (cloudAccess() || n >= 12) { clearInterval(t); try { localStorage.removeItem("mtg:payStart"); } catch (e) {} }
+  }, 3000);
+}
+planAfterPaying();
 function sessionsToday() { const d = dayKey(Date.now()); return getHistory().filter(h => dayKey(h.at) === d && !h.mock).length; }
 async function sha256(t) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 function renderPlan() {
@@ -5149,8 +5250,8 @@ function renderPlan() {
   const signRow = Cloud.on && !Cloud.signedIn && !open ? `<div class="pastrow signrow"><div><b>Not signed in</b><br><span class="muted small">${store.get("pendingEmail") ? "We sent you an email. Type its code to finish." : "Sign in to keep progress safe and see it on another device."}</span></div><button class="ghost" type="button" id="signOpen">${store.get("pendingEmail") ? "Type the code" : "Sign in"}</button></div>` : "";   /* 23 Dec (owner): the sign-in was hard to find */
   box.innerHTML = signRow + `<details class="psec" id="planFold"${open ? " open" : ""}><summary><b>Parent's account</b> <span class="muted small">${!PAYWALL && !a && !cloudAccess() ? (Cloud.signedIn ? stEsc(Cloud.email || "Signed in") : "") : status.replace(/\.$/, "")}</span></summary><div class="pbody">
     <h3>Account</h3><div id="acctBox" style="display:grid;gap:8px"></div>
-    <h3>Plan</h3><p style="margin:0">${status}</p>
-    ${PAYWALL && !cloudAccess() && !a ? `<p class="muted small">Free: the initial assessment, Papers 1 and ${FREE.papers}, and ${FREE.sessionsPerDay} topic sessions a day.</p>
+    <h3>Plan</h3>${!PAYWALL && !cloudAccess() && !a ? plansInfoHTML() : `<p style="margin:0">${status}</p>`}
+    ${PAYWALL && !cloudAccess() && !a ? `<p class="muted small">Free: the quick check, the Initial assessment, Papers 1 and ${FREE.papers}, and ${FREE.sessionsPerDay} topic sessions a day.</p>
       ${card("monthly", "Monthly", "£6 a month", "Everything, for all your children. Cancel any time.")}
       ${card("oneoff", "One year", "£39", "Everything for 12 months, for all your children. One payment.")}
       <p class="muted small"><b>Before you pay.</b> Monthly: £6 is taken each month until you cancel, and we remind you by email every six months. One year: £39 is taken once and does not renew. You can cancel on this page at any time. Ask within 14 days of your first payment and you get a full refund. Payment is taken by Stripe. Maths 11+ is independent and not connected with CSSE. <a href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></p>` : ""}
@@ -5161,10 +5262,12 @@ function renderPlan() {
       <textarea id="fbText" rows="4" maxlength="1000" placeholder="Type your message" aria-label="Your message"></textarea><div class="row"><button class="primary" id="fbSend" type="button">Send</button><span class="muted small" id="fbMsg" role="status"></span></div>` : ""}
     <div class="acctend" id="acctEnd"></div>
     </div></details>`;
+  planCheck();
   box.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => {
     const url = PAY_LINKS[b.dataset.buy];
     if (!url) { $("planMsg").textContent = "Payments are not set up yet."; return; }
     if (Cloud.on && !Cloud.uid) { $("planMsg").textContent = "Please sign in above first, so the payment is linked to your account."; return; }
+    try { localStorage.setItem("mtg:payStart", String(Date.now())); } catch (e) {}
     location.href = url + (url.includes("?") ? "&" : "?") + "client_reference_id=" + encodeURIComponent(Cloud.uid || "") + (Cloud.email ? "&prefilled_email=" + encodeURIComponent(Cloud.email) : "");
   });
   if ($("signOpen")) $("signOpen").onclick = () => { window.__planOpen = true; renderPlan(); const f = $("planFold"), i = f && f.querySelector("#acMail, #acCode"); if (f) f.scrollIntoView({ block: "start" }); if (i) i.focus(); };
@@ -5174,7 +5277,9 @@ function renderPlan() {
     else if (Cloud.signedIn) {
       store.set("pendingEmail", null);
       /* 23 Dec (owner): no "Sync now" (saving is automatic); Sign out is a small link at the end of the section */
-      acc.innerHTML = `<p style="margin:0">Signed in as <b>${stEsc(Cloud.email || "")}</b>.</p><p class="muted small" style="margin:0">Progress is saved by itself and shows on any device where you sign in.</p>`;
+      acc.innerHTML = `<p style="margin:0">Signed in as <b>${stEsc(Cloud.email || "")}</b>.</p><p class="muted small" style="margin:0">Progress is saved by itself and shows on any device where you sign in.</p>
+        <label class="opt" style="margin-top:6px"><input type="checkbox" id="acWeekly"${store.get("emailWeekly") === false ? "" : " checked"}> <span><b>Weekly email.</b> A short summary of the week, sent to this address every Sunday.</span></label>`;
+      $("acWeekly").onchange = () => store.set("emailWeekly", $("acWeekly").checked);
       $("acctEnd").innerHTML = `<button class="textlink" id="acOut" type="button">Sign out</button><button class="textlink quietdel" id="acDel" type="button">Delete account</button>`;
       /* 23 Dec (owner): a screen that asks first and says what will be lost: the children's progress */
       $("acDel").onclick = () => {
@@ -5267,11 +5372,29 @@ function saveKid(change) {
   const ks = children().slice(); let k = ks.find(c => c.id === CHILD); if (!k) { k = { id: CHILD, name: "" }; ks.unshift(k); }
   Object.assign(k, change); store.set("children", ks); renderMeBtn(); if (typeof renderProfileBtn === "function") renderProfileBtn();
 }
+/* 24 Dec (owner): a new parent sees what to do on Home: add a child, sign in. Gone when both are done, or with "Not now" */
+function renderParentCard(onHome) {
+  const box = $("parentCard"); if (!box) return;
+  if (onHome === undefined) onHome = !$("home").hidden;
+  const kid = children().find(c => c.name), needSign = Cloud.on && !Cloud.signedIn;
+  let off = false; try { off = !!localStorage.getItem("y4maths:pcOff"); } catch (e) {}
+  const on = onHome && !off && (!kid || needSign);
+  box.hidden = !on; $("meBtn").hidden = on && !kid;   /* one "Add your child" button at a time */
+  if (!on) { box.innerHTML = ""; return; }
+  const add = kid ? `<li class="done">${stEsc(kid.name)} is added.</li>` : "<li>Add your child. Each child has their own progress and plan.</li>";
+  const sign = Cloud.signedIn ? '<li class="done">You are signed in.</li>' : "<li>Sign in with your email, so progress is safe and shows on every device. There is no password.</li>";
+  box.innerHTML = `<h2>For parents</h2>${Cloud.on ? `<ol>${add}${sign}</ol>` : '<p style="margin:0">Add your child. Each child has their own progress and plan.</p>'}
+    <div class="row">${kid ? "" : '<button class="primary" type="button" id="pcAdd">Add your child</button>'}${needSign ? `<button class="${kid ? "primary" : "textlink"}" type="button" id="pcSign">Sign in</button>` : ""}<button class="textlink" type="button" id="pcOff">Not now</button></div>`;
+  if ($("pcAdd")) $("pcAdd").onclick = () => welcome("form", { mode: "first", from: "look" });
+  if ($("pcSign")) $("pcSign").onclick = () => welcome("signin", { from: "home" });
+  $("pcOff").onclick = () => { try { localStorage.setItem("y4maths:pcOff", "1"); } catch (e) {} renderParentCard(); };
+}
 function renderMeBtn() {   /* "My profile", with the child's picture once one is chosen */
   const k = meKid();
   const none = !children().some(c => c.name);   /* 23 Dec (owner): before a child is added the button says "Add child"; no "Looking around" row */
   $("meBtn").innerHTML = none ? "<span>+ Add child</span>" : (AVATARS[k.avatar] ? avatarHTML(k, "avatar mini") : "") + `<span>${stEsc(k.name || "My profile")}</span>`;
   $("meBtn").classList.toggle("primary", none); $("meBtn").classList.toggle("ghost", !none);
+  renderParentCard();
 }
 function openMe() {
   const k = meKid(), kids = children(), box = $("meBox");
@@ -5301,6 +5424,7 @@ $("profBack").onclick = () => show("home"); $("profClose").onclick = () => show(
 renderProfileBtn(); renderSwitchBtn();
 if (location.hash === "#profile") setTimeout(() => { renderProfile(); show("profileView", true); }, 0);
 $("starterBtn").onclick = stOpen;
+$("fullLink").onclick = () => { ST.wantFull = true; stOpen(); };
 $("stBack").onclick = () => { if (ST.active) { stAskLeave(); } else if (!$("stExam").hidden || !$("stResult").hidden) { stOpen(); } else show("home"); };
 window.addEventListener("popstate", () => { if ($("starterView").hidden) return; if (ST.active) { try { history.pushState(null, "", "#starter"); } catch (e) {} stAskLeave(); } else show("home", true); });
 window.addEventListener("pagehide", () => { if (ST.active) stSave(); });

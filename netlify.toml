@@ -18,3 +18,7 @@
   for = "/app/config.js"
   [headers.values]
     Cache-Control = "no-cache"
+
+# The weekly email to parents: every Sunday at 17:00 (UTC). See netlify/functions/weekly-email.js
+[functions."weekly-email"]
+  schedule = "0 17 * * 0"

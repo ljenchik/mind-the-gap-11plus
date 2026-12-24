@@ -35,6 +35,17 @@ Edit `app/config.js`: fill in `supabaseUrl`, `supabaseKey` (anon key), `payMonth
 - If the test payment does not show "Full access": Stripe → Workbench → Webhooks → the destination → Event deliveries shows the status. A 500 with "permission denied for table access" means `supabase/schema-4-payment-function-grant.sql` has not been run. Run it, then press Resend on the failed line in Stripe.
 - While `paywall` is false the app shows no "Choose" buttons. To test, open a payment link with `?client_reference_id=` and the parent's User UID (Supabase → Authentication → Users) on the end.
 
+## Weekly email to parents
+A short summary goes to each parent every Sunday at 17:00 (UTC), by itself. It is sent by `netlify/functions/weekly-email.js`; the time is set in `netlify.toml`.
+1. Supabase → SQL Editor: run `supabase/schema-5-weekly-email-grant.sql` (one line: it lets the function read each family's saved progress).
+2. Resend → API Keys → Create API key, with "Sending access". Copy it (it starts `re_`).
+3. Netlify → Project configuration → Environment variables: add `RESEND_API_KEY` with that key, marked "Contains secret values". Never put it in the site files or in a chat.
+4. Upload the files to GitHub, so that Netlify builds again with the new key.
+5. To try it: Netlify → Cloud compute → Functions → `weekly-email` → **Run now**. An email comes for each family that practised in the last 14 days and has not switched it off. The function log shows how many were sent, or the reason it failed.
+- A parent switches it off in the app: Parents → Parent's account → Weekly email.
+- To stop it for everyone: add the variable `WEEKLY_EMAIL` with the value `off`.
+- A family with no practice for 14 days gets no email.
+
 ## Seeing which questions children miss
 Supabase → Table editor → `hardest_questions` (or `qstats`). Reported questions come first, then the most missed. Each id (e.g. `PT12-07a`, `SK-frac-Y03b`) matches the review sheet.
 
