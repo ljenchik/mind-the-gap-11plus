@@ -1,0 +1,32 @@
+# 24 Dec (d): an access code gives full access on the device for 6 months from the day it is typed,
+# then ends. The same code cannot be typed again on that device.
+import sys
+files = ["app/index.html", "source/app-template.html.txt"]
+reps = [
+('''const access = () => { try { return JSON.parse(localStorage.getItem("y4maths:access")) || null; } catch (e) { return null; } };''',
+ '''const CODE_MONTHS = 6;   /* an access code lasts this long from the day it is typed (owner, 24 Dec) */
+const codeEnd = a => { const d = new Date(a.at || 0); d.setMonth(d.getMonth() + CODE_MONTHS); return d.getTime(); };
+const accessRaw = () => { try { return JSON.parse(localStorage.getItem("y4maths:access")) || null; } catch (e) { return null; } };
+const access = () => { const a = accessRaw(); return a && (a.kind !== "code" || codeEnd(a) > Date.now()) ? a : null; };''', 1),
+('''a ? `Full access on this device${a.kind === "code" ? " (access code)" : ""}.` :''',
+ '''a ? (a.kind === "code" ? `Full access on this device until ${d(codeEnd(a))} (access code).` : "Full access on this device.") :''', 1),
+('''    let ok = false; try { ok = CODE_HASHES.includes(await sha256(c)); } catch (e) {}
+    if (ok) { try { localStorage.setItem("y4maths:access", JSON.stringify({ kind: "code", at: Date.now() })); } catch (e) {} renderPlan(); }
+    else $("planMsg").textContent = "That code didn't work. Check the spelling and try again.";''',
+ '''    let ok = false, h = ""; try { h = await sha256(c); ok = CODE_HASHES.includes(h); } catch (e) {}
+    const old = accessRaw();   /* a code already used on this device does not start again */
+    const used = old && old.kind === "code" ? (old.used || [old.h || ""]) : [];
+    if (ok && access()) { $("planMsg").textContent = "This device already has full access."; return; }
+    if (ok && used.includes(h)) { $("planMsg").textContent = "This code has already been used on this device, and it has ended."; return; }
+    if (ok) { try { localStorage.setItem("y4maths:access", JSON.stringify({ kind: "code", at: Date.now(), h, used: used.concat(h) })); } catch (e) {} renderPlan(); }
+    else $("planMsg").textContent = "That code didn't work. Check the spelling and try again.";''', 1),
+]
+out = {}
+for f in files:
+    s = open(f, encoding="utf-8").read()
+    for a, b, n in reps:
+        if s.count(a) != n: sys.exit(f"{f}: expected {n}, found {s.count(a)}: {a[:60]}")
+        s = s.replace(a, b)
+    out[f] = s
+for f, s in out.items(): open(f, "w", encoding="utf-8").write(s)
+print("ok")

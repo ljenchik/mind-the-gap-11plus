@@ -32,6 +32,8 @@ Edit `app/config.js`: fill in `supabaseUrl`, `supabaseKey` (anon key), `payMonth
 - From 1 January 2027 new UK rules apply to subscriptions such as the monthly plan: the main facts shown before paying, an online way to cancel at any time, a confirmation when a plan ends, and a reminder about every six months. The app and `terms.html` cover the first three once the portal link is in `config.js`. The six-month reminder email you send yourself (a calendar note is enough to start with).
 - Register with the ICO (data protection fee, usually £52 a year): ico.org.uk/for-organisations/data-protection-fee.
 - Test with Stripe test mode first: pay, check the `access` table gets a row, check the app shows "Full access".
+- If the test payment does not show "Full access": Stripe → Workbench → Webhooks → the destination → Event deliveries shows the status. A 500 with "permission denied for table access" means `supabase/schema-4-payment-function-grant.sql` has not been run. Run it, then press Resend on the failed line in Stripe.
+- While `paywall` is false the app shows no "Choose" buttons. To test, open a payment link with `?client_reference_id=` and the parent's User UID (Supabase → Authentication → Users) on the end.
 
 ## Seeing which questions children miss
 Supabase → Table editor → `hardest_questions` (or `qstats`). Reported questions come first, then the most missed. Each id (e.g. `PT12-07a`, `SK-frac-Y03b`) matches the review sheet.

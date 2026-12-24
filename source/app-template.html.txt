@@ -5131,8 +5131,11 @@ const PAYWALL = !!CFG.paywall;
 const PAY_LINKS = { monthly: CFG.payMonthly || "", oneoff: CFG.payOneoff || "" };
 const PORTAL = CFG.portal || "";   /* Stripe customer portal link: parents change their card or cancel there, online, at any time */
 const FREE = { papers: 2, sessionsPerDay: 3 };
-const CODE_HASHES = ["e9837c8bc91ebbb254c93a20b1110f6f3428ed265423166d0fb0c92389823940", "62fba173617763b00cb3d5b8a4e31c4e07c0ba4538b7743639fbc020c118e2fe", "20f745b1197959bbd232d3bb9a73523a454e5b9ae8a3fe39eabfa948eb0adb2d"];
-const access = () => { try { return JSON.parse(localStorage.getItem("y4maths:access")) || null; } catch (e) { return null; } };
+const CODE_HASHES = ["efb160bc723817b1fe1ca9f89157447f9972ef97ddf6154bda79c7acb0268b10", "81f966c2c741e42c5be1ece6d736c095c6019cb384893ed0909651cfb278e275", "ecbec662c8d464ff3c51abc660f5860513e4f7ddd5c6ed2dafde790eaf9bcefc"];
+const CODE_MONTHS = 6;   /* an access code lasts this long from the day it is typed (owner, 24 Dec) */
+const codeEnd = a => { const d = new Date(a.at || 0); d.setMonth(d.getMonth() + CODE_MONTHS); return d.getTime(); };
+const accessRaw = () => { try { return JSON.parse(localStorage.getItem("y4maths:access")) || null; } catch (e) { return null; } };
+const access = () => { const a = accessRaw(); return a && (a.kind !== "code" || codeEnd(a) > Date.now()) ? a : null; };
 const cloudAccess = () => { try { const a = JSON.parse(localStorage.getItem("y4maths:cloudAccess")); return a && a.until && new Date(a.until) > new Date() ? a : null; } catch (e) { return null; } };
 const hasFull = () => !PAYWALL || !!access() || !!cloudAccess();
 function sessionsToday() { const d = dayKey(Date.now()); return getHistory().filter(h => dayKey(h.at) === d && !h.mock).length; }
@@ -5140,7 +5143,7 @@ async function sha256(t) { const b = await crypto.subtle.digest("SHA-256", new T
 function renderPlan() {
   const a = access(), box = $("pPlan"), d = t => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   const inp = 'style="max-width:260px;font:inherit;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)"';   /* 30 Nov: one short reason to sign in, then the plan; prices only once payments are on */
-  const status = cloudAccess() ? `Full access until ${d(cloudAccess().until)}.` : a ? `Full access on this device${a.kind === "code" ? " (access code)" : ""}.` : PAYWALL ? "Free plan." : "Everything is free while the app is being tested.";
+  const status = cloudAccess() ? `Full access until ${d(cloudAccess().until)}.` : a ? (a.kind === "code" ? `Full access on this device until ${d(codeEnd(a))} (access code).` : "Full access on this device.") : PAYWALL ? "Free plan." : "Everything is free while the app is being tested.";
   const card = (k, title, price, line) => `<div class="kidcard"><h3>${title} · ${price}</h3><p class="muted small">${line}</p><button class="primary" type="button" data-buy="${k}">Choose</button></div>`;
   const open = !!(box.querySelector("#planFold") || {}).open || window.__planOpen === true; window.__planOpen = false;
   const signRow = Cloud.on && !Cloud.signedIn && !open ? `<div class="pastrow signrow"><div><b>Not signed in</b><br><span class="muted small">${store.get("pendingEmail") ? "We sent you an email. Type its code to finish." : "Sign in to keep progress safe and see it on another device."}</span></div><button class="ghost" type="button" id="signOpen">${store.get("pendingEmail") ? "Type the code" : "Sign in"}</button></div>` : "";   /* 23 Dec (owner): the sign-in was hard to find */
@@ -5193,8 +5196,12 @@ function renderPlan() {
   { const fs = $("fbSend"); if (fs) fs.onclick = () => { const t = $("fbText").value.trim(); if (!t) { $("fbText").focus(); return; } Log.add("feedback", { kind: "app", message: t.slice(0, 1000), screen: (innerWidth + "x" + innerHeight).slice(0, 40) }); $("fbText").value = ""; $("fbMsg").textContent = "Sent. Thank you."; }; }
   $("codeGo").onclick = async () => {
     const c = $("codeIn").value.trim().toUpperCase(); if (!c) return;
-    let ok = false; try { ok = CODE_HASHES.includes(await sha256(c)); } catch (e) {}
-    if (ok) { try { localStorage.setItem("y4maths:access", JSON.stringify({ kind: "code", at: Date.now() })); } catch (e) {} renderPlan(); }
+    let ok = false, h = ""; try { h = await sha256(c); ok = CODE_HASHES.includes(h); } catch (e) {}
+    const old = accessRaw();   /* a code already used on this device does not start again */
+    const used = old && old.kind === "code" ? (old.used || [old.h || ""]) : [];
+    if (ok && access()) { $("planMsg").textContent = "This device already has full access."; return; }
+    if (ok && used.includes(h)) { $("planMsg").textContent = "This code has already been used on this device, and it has ended."; return; }
+    if (ok) { try { localStorage.setItem("y4maths:access", JSON.stringify({ kind: "code", at: Date.now(), h, used: used.concat(h) })); } catch (e) {} renderPlan(); }
     else $("planMsg").textContent = "That code didn't work. Check the spelling and try again.";
   };
 }

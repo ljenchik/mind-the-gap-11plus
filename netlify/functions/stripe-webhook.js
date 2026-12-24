@@ -45,16 +45,21 @@ exports.handler = async event => {
         stripe_customer: o.customer || null, stripe_subscription: o.subscription || null, updated_at: new Date().toISOString(),
       }, { Prefer: "resolution=merge-duplicates" });
     }
-    if (ev.type === "invoice.paid" && o.subscription) {           // each month's payment extends access
-      await db(`access?stripe_subscription=eq.${encodeURIComponent(o.subscription)}`, "PATCH", { until: addDays(35), updated_at: new Date().toISOString() });
+    /* Newer Stripe versions keep the subscription id of an invoice under parent.subscription_details */
+    const invSub = ev.type === "invoice.paid" ? (o.subscription || (o.parent && o.parent.subscription_details && o.parent.subscription_details.subscription) || "") : "";
+    if (invSub) {                                                 // each month's payment extends access
+      await db(`access?stripe_subscription=eq.${encodeURIComponent(invSub)}`, "PATCH", { until: addDays(35), updated_at: new Date().toISOString() });
     }
     if (ev.type === "customer.subscription.deleted") {            // cancelled: access ends at the end of the paid period
-      const end = o.current_period_end ? new Date(o.current_period_end * 1000).toISOString() : new Date().toISOString();
+      const item = o.items && o.items.data && o.items.data[0];   /* newer Stripe versions keep the period end on the item */
+      const pe = o.current_period_end || (item && item.current_period_end) || 0;
+      const end = pe ? new Date(pe * 1000).toISOString() : new Date().toISOString();
       await db(`access?stripe_subscription=eq.${encodeURIComponent(o.id)}`, "PATCH", { until: end, updated_at: new Date().toISOString() });
     }
   } catch (e) {
     console.error(e);
-    return { statusCode: 500, body: "database error" };   // Stripe retries later
+    /* the reason is shown to the owner in Stripe (Event deliveries → Response); it holds no keys */
+    return { statusCode: 500, body: "database error: " + String(e && e.message || e).slice(0, 300) };   // Stripe retries later
   }
   return { statusCode: 200, body: "ok" };
 };
