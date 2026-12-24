@@ -1,0 +1,30 @@
+# 23 Dec (g), owner: no "Looking around" row on Home. Until a child is added, the button at the top right says
+# "Add child" in place of "My profile". Also: "Delete account" says why when it cannot delete.
+import sys
+ROOT = "/home/claude/pkg/"
+R = []
+def rep(a, b): R.append((a, b))
+rep('''  <div class="assigned" id="lookRow" hidden>''', '''  <div class="assigned gone" id="lookRow" hidden>''')
+rep('''  $("meBtn").innerHTML = (AVATARS[k.avatar] ? avatarHTML(k, "avatar mini") : "") + `<span>${stEsc(k.name || "My profile")}</span>`;
+}''', '''  const none = !children().some(c => c.name);   /* 23 Dec (owner): before a child is added the button says "Add child"; no "Looking around" row */
+  $("meBtn").innerHTML = none ? "<span>+ Add child</span>" : (AVATARS[k.avatar] ? avatarHTML(k, "avatar mini") : "") + `<span>${stEsc(k.name || "My profile")}</span>`;
+  $("meBtn").classList.toggle("primary", none); $("meBtn").classList.toggle("ghost", !none);
+}''')
+rep('''$("meBtn").onclick = openMe;''', '''$("meBtn").onclick = () => (children().some(c => c.name) ? openMe() : welcome("form", { mode: "first", from: "look" }));''')
+rep('''  async function wipe() {   /* true only when the account's saved data is really gone */
+    try { const me = await who(); if (!me) return false; const r = await api(`/rest/v1/family?user_id=eq.${me.uid}`, { method: "DELETE" }); if (!r.ok) return false;''',
+    '''  async function wipe() {   /* returns "" when the account's saved data is really gone; otherwise why not: "signin", "refused" or "offline" */
+    try { const me = await who(); if (!me) return "signin"; const r = await api(`/rest/v1/family?user_id=eq.${me.uid}`, { method: "DELETE" }); if (!r.ok) return !ses || r.status === 401 ? "signin" : "refused";''')
+rep('''    } catch (e) { return false; }
+    clearTimeout(timer); signOut(); return true;
+  }''', '''    } catch (e) { return "offline"; }
+    clearTimeout(timer); signOut(); return "";
+  }''')
+rep('''if (!(await Cloud.wipe())) { $("delYes").disabled = false; $("delMsg").textContent = "That didn't work. Check the internet connection and try again."; return; } wipeDevice();''',
+    '''const why = await Cloud.wipe(); if (why) { $("delYes").disabled = false; $("delMsg").textContent = why === "signin" ? "Your sign-in has run out. Close this, press Sign out, sign in again, and then delete." : why === "offline" ? "There is no internet connection. Try again when you are online." : "The database did not allow this. Nothing was deleted. Please tell us: pelagenkolena@gmail.com."; return; } wipeDevice();''')
+for path in ["app/index.html", "source/app-template.html.txt"]:
+    s = open(ROOT + path).read()
+    for a, b in R:
+        if s.count(a) != 1: print("COUNT", s.count(a), path, a[:100]); sys.exit(1)
+        s = s.replace(a, b)
+    open(ROOT + path, "w").write(s); print("patched", path)

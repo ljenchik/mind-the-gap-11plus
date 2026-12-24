@@ -61,3 +61,6 @@ The free plan has 300 credits a month and each upload that goes live costs 15, s
 
 ## Delete account (23 December 2026)
 Parents → Parent's account → "Delete account" asks first, then removes the account (the email), the children, all progress, the saved answers and finished sets, and everything on that device. For the email, the answers and the finished sets to be removed too, run `supabase/schema-3-delete-own-rows.sql` once in Supabase → SQL Editor.
+
+Note (23 December 2026): step 2 had not been applied to the live database (the table `attempts` was missing). `supabase/steps-2-and-3-together.sql` holds steps 2 and 3 in one script; run that one.
+On the same evening "Delete account" was refused once. Two things were then done together, and it worked: these rights were given in the SQL Editor (`grant select, insert, update, delete on public.family to authenticated; grant select on public.access to authenticated;`), and the parent signed out and in again. They are now part of `supabase/steps-2-and-3-together.sql`. If the app ever says "The database did not allow this", run those two lines again.

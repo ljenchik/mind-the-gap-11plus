@@ -1,0 +1,79 @@
+# 23 Dec (h), owner: "improve all 7" from the evening review.
+# 1 a clear next step after a paper   2 a short paper result (missed parts open, the rest folded)
+# 3 no "Missed on Monday" for a child who started later in the week   4 parts left out are not counted as mistakes
+# 5 first screen: "typed and multiple-choice answers"   6 tester tools and credits behind one closed line
+# 7 two devices: assessments, opened papers, seen questions, mistakes and children are joined, not overwritten
+import sys
+ROOT = "/home/claude/pkg/"
+R = []
+def rep(a, b): R.append((a, b))
+
+# 1
+rep('''  $("cumap").hidden = true; $("again").hidden = !!run.checkup || !!run.paperName; $("again").textContent = "New questions"; $("again").onclick = againDefault;''',
+'''  $("cumap").hidden = true; $("again").hidden = !!run.checkup || !!run.paperName; $("again").textContent = "New questions"; $("again").onclick = againDefault; $("again").className = "ghost";
+  if (run.paperName && !run.checkup) {   /* 23 Dec: a clear next step after a paper */
+    const nm = run.paperName.replace(/ · retake$/, ""), code = (PRACTICE_TESTS.find(x => x[1] === nm) || [])[0], ag = $("again");
+    ag.hidden = false; ag.className = "primary";
+    if (paperPassed(nm)) { ag.textContent = "See the next paper"; ag.onclick = () => openPapers("pt"); }
+    else if (run.again || !code) { ag.textContent = "Back to the papers"; ag.onclick = () => openPapers("pt"); }
+    else { ag.textContent = "Start the retake"; ag.onclick = () => { startMock({ items: twinPaper(code), minutes: 60 }); run.paperName = nm; run.retake = true; renderQ(); }; }
+  }''')
+rep('''"Read the working for any question you missed. Then try the retake with new numbers: 55% or more opens the next paper."}</p>`);''',
+    '''"Read the working for any question you missed. Then try the retake with new numbers, now or on another day: 55% or more opens the next paper."}</p>`);''')
+# 2
+rep('''    all.forEach((q, i) => {
+      const r = g[q.id], st = r ? (r.ok ? "ok" : "no") : "none", a = document.createElement("article");''',
+'''    const foldNone = document.createElement("div"), foldOk = document.createElement("div");   /* 23 Dec: the parts answered wrongly are open; the rest wait in two closed lines */
+    all.forEach((q, i) => {
+      const r = g[q.id], st = r ? (r.ok ? "ok" : "no") : "none", a = document.createElement("article");''')
+rep('''        ${workDetails(q, false)}`;
+      box.appendChild(a);
+    });
+    run.missed = all.filter(q => !(g[q.id] && g[q.id].ok));''',
+'''        ${workDetails(q, false)}`;
+      (st === "no" ? box : st === "none" ? foldNone : foldOk).appendChild(a);
+    });
+    [[foldNone, none, "not answered"], [foldOk, right, "answered correctly"]].forEach(([f, n, label]) => { if (!n) return; const d = document.createElement("details"); d.className = "rvfold"; d.innerHTML = `<summary>${n} ${label}</summary>`; d.appendChild(f); box.appendChild(d); });
+    run.missed = all.filter(q => !(g[q.id] && g[q.id].ok));''')
+rep('''.pmore-h { margin: 14px 0 4px; }''', '''.pmore-h { margin: 14px 0 4px; }
+.rvfold { margin-top: 12px; border: 2px solid var(--line); border-radius: 14px; padding: 4px 12px; } .rvfold > summary { cursor: pointer; font-weight: 700; padding: 10px 2px; } .rvfold[open] > summary { margin-bottom: 6px; }''')
+# 3
+rep('''  return { g, close, weeks, mins, dow, days: P.map((o, i) => { const d = new Date(start.getTime() + (i - dow) * 864e5); return { ...o, i, d, today: i === dow, done: done.includes(i), missed: i < dow && !done.includes(i) && o.kind !== "rest" }; }) };''',
+'''  const firstAt = Math.min(...stAttempts().map(a => a.at).filter(Boolean)), began = isFinite(firstAt) ? new Date(firstAt).setHours(0, 0, 0, 0) : 0;   /* 23 Dec: days before the child began are not "missed" */
+  return { g, close, weeks, mins, dow, days: P.map((o, i) => { const d = new Date(start.getTime() + (i - dow) * 864e5); return { ...o, i, d, today: i === dow, done: done.includes(i), missed: i < dow && d.getTime() >= began && !done.includes(i) && o.kind !== "rest" }; }) };''')
+# 4
+rep('''function reviewMark(q, earned) {''', '''function reviewMark(q, earned, left) {   /* left: a paper part that was not answered. It comes back in practice (owner, 4 Dec) but is not counted as a mistake (23 Dec) */''')
+rep('''c.q = String(c.q).replace(/(^|\\n)[a-e]\\) /, "$1"); } R[k] = { q: c, due: Date.now() + DAY, box: 0 }; }''',
+    '''c.q = String(c.q).replace(/(^|\\n)[a-e]\\) /, "$1"); } R[k] = { q: c, due: Date.now() + DAY, box: 0, ...(left ? { left: 1 } : {}) }; }''')
+rep('''if (!g) { if (!run.again) reviewMark(q, false); return; }''', '''if (!g) { if (!run.again) reviewMark(q, false, true); return; }''')
+rep('''missed = Object.keys(store.get("review") || {}).length;''', '''missed = Object.values(store.get("review") || {}).filter(r => r && !r.left).length;''')
+# 5
+rep('''<li><b>On a phone, a tablet or a computer,</b> with multiple-choice answers and pictures. Nothing to install, print or download.</li>''',
+    '''<li><b>On a phone, a tablet or a computer,</b> with typed and multiple-choice answers, and pictures. Nothing to install, print or download.</li>''')
+# 6
+rep('''    <h3>Checking questions</h3>
+    <div class="settings-list"><label><input type="checkbox" id="sCheck"${st.check ? " checked" : ""}> Checking mode: show each question's number, so problems can be reported precisely</label></div>
+    <p class="muted" id="sMsg"></p>
+    <h3>Credits</h3>''',
+'''    <p class="muted" id="sMsg" style="margin:0"></p>
+    <details class="quiet"><summary>For testers, and credits</summary>
+    <div class="settings-list"><label><input type="checkbox" id="sCheck"${st.check ? " checked" : ""}> Checking mode: show each question's number, so problems can be reported precisely</label></div>''')
+rep('''assessments, licensed under the Open Government Licence v3.0.</p></div></details>`;''', '''assessments, licensed under the Open Government Licence v3.0.</p></details></div></details>`;''')
+# 7
+rep('''      if (/(^|:)history$/.test(k)) {   /* keep every session from both devices */''',
+'''      const base = k.replace(/^y4maths:(c:[^:]*:)?/, ""), J = s => { try { return JSON.parse(s); } catch (e) { return null; } };
+      /* 23 Dec: join what two devices hold, so neither overwrites the other */
+      try {
+        if (base === "starter:attempts") { const seen = new Set(), all = []; [...(J(local) || []), ...(J(v) || [])].sort((x, y) => x.at - y.at).forEach(a => { if (a && !seen.has(a.at)) { seen.add(a.at); all.push(a); } }); localStorage.setItem(k, JSON.stringify(all.slice(-40))); return; }
+        if (base === "seen" || base === "fixedPapers") { localStorage.setItem(k, JSON.stringify([...new Set([...(J(local) || []), ...(J(v) || [])])])); return; }
+        if (base === "ptOpen") { localStorage.setItem(k, JSON.stringify(Math.max(+J(local) || 1, +J(v) || 1))); return; }
+        if (base === "review") { const m = { ...(J(v) || {}), ...(J(local) || {}) }, ks = Object.keys(m); if (ks.length > 200) ks.sort((a, b) => m[a].due - m[b].due).slice(0, ks.length - 200).forEach(x => delete m[x]); localStorage.setItem(k, JSON.stringify(m)); return; }
+        if (k === "y4maths:children") { const mine2 = J(local) || [], ids = new Set(mine2.map(c => c.id)); localStorage.setItem(k, JSON.stringify(mine2.concat((J(v) || []).filter(c => c && c.name && !ids.has(c.id))))); return; }
+      } catch (e) {}
+      if (/(^|:)history$/.test(k)) {   /* keep every session from both devices */''')
+for path in ["app/index.html", "source/app-template.html.txt"]:
+    s = open(ROOT + path).read()
+    for a, b in R:
+        if s.count(a) != 1: print("COUNT", s.count(a), path, a[:100]); sys.exit(1)
+        s = s.replace(a, b)
+    open(ROOT + path, "w").write(s); print("patched", path)
