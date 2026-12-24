@@ -4929,9 +4929,11 @@ const Cloud = (() => {
   let timer = null, busy = false;
   async function push() {
     if (!on || !ses || busy) return; busy = true;
-    try { const me = await who(); if (me) await api("/rest/v1/family", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ user_id: me.uid, data: snapshot(), updated_at: new Date().toISOString() }) }); }
-    catch (e) {} finally { busy = false; }
+    try { const me = await who(); if (me) { const r = await api("/rest/v1/family", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ user_id: me.uid, data: snapshot(), updated_at: new Date().toISOString() }) });
+        saved = r.ok ? { ok: true, at: Date.now() } : { ok: false, why: r.status + " " + (await r.text()).replace(/\s+/g, " ").slice(0, 160) }; } }
+    catch (e) { saved = { ok: false, why: "no connection" }; } finally { busy = false; if (window.__savedNote) window.__savedNote(); }
   }
+  let saved = null;   /* the last save to the account: { ok, at } or { ok: false, why } */
   window.__cloudDirty = () => { if (!on || !ses) return; clearTimeout(timer); timer = setTimeout(push, 4000); };
   async function pull() {
     const me = await who(); if (!me) return false;
@@ -4976,7 +4978,7 @@ const Cloud = (() => {
     try { history.replaceState(null, "", location.pathname); } catch (e) {}
     return h.get("error_code");
   }
-  return { on, api, wipe, fromLink, who, sendLink, verifyCode, linkError, pull, plan, push, bump, signOut, get email() { return ses && ses.email; }, get signedIn() { return !!ses; }, get uid() { return ses && ses.uid; } };
+  return { on, api, wipe, fromLink, who, sendLink, verifyCode, linkError, pull, plan, push, bump, signOut, get saved() { return saved; }, get email() { return ses && ses.email; }, get signedIn() { return !!ses; }, get uid() { return ses && ses.uid; } };
 })();
 /* ----- 30 Nov: every answer, every finished set and every report go to the database (tables attempts, sessions, feedback).
    They wait on the device until they are sent, so nothing is lost when offline. Children are known only by the app's short id. ----- */
@@ -5278,9 +5280,12 @@ function renderPlan() {
     else if (Cloud.signedIn) {
       store.set("pendingEmail", null);
       /* 23 Dec (owner): no "Sync now" (saving is automatic); Sign out is a small link at the end of the section */
-      acc.innerHTML = `<p style="margin:0">Signed in as <b>${stEsc(Cloud.email || "")}</b>.</p><p class="muted small" style="margin:0">Progress is saved by itself and shows on any device where you sign in.</p>
+      acc.innerHTML = `<p style="margin:0">Signed in as <b>${stEsc(Cloud.email || "")}</b>.</p><p class="muted small" style="margin:0">Progress is saved to your account. It shows on any device where you sign in.</p><p class="muted small" id="acSaved" style="margin:0" role="status"></p>
         <label class="opt" style="margin-top:6px"><input type="checkbox" id="acWeekly"${store.get("emailWeekly") === false ? "" : " checked"}> <span><b>Weekly email.</b> A short summary of the week, sent to this address every Sunday.</span></label>`;
       $("acWeekly").onchange = () => store.set("emailWeekly", $("acWeekly").checked);
+      window.__savedNote = () => { const el = $("acSaved"), s = Cloud.saved; if (!el) return;
+        el.textContent = !s ? "" : s.ok ? "Last saved to your account at " + new Date(s.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) + "." : "Progress could not be saved to your account just now (" + s.why + "). It is safe on this device."; };
+      window.__savedNote(); if (!Cloud.saved) Cloud.push();
       $("acctEnd").innerHTML = `<button class="textlink" id="acOut" type="button">Sign out</button><button class="textlink quietdel" id="acDel" type="button">Delete account</button>`;
       /* 23 Dec (owner): a screen that asks first and says what will be lost: the children's progress */
       $("acDel").onclick = () => {
