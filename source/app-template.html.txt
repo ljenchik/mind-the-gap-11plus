@@ -830,7 +830,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
       <div id="pKidSet"></div>
       <div id="pSettings" hidden></div>
       <div id="pPlan" hidden></div>
-      <div id="pPast" hidden><div class="pastrow"><span><b>Past CSSE papers</b><br><span class="muted small">To print, or to compare with ours.</span></span><button class="ghost" id="pPastBtn" type="button">Open</button></div></div>
+      <div id="pPast" hidden><div class="pastrow"><span><b>Link to past CSSE papers</b></span><button class="ghost" id="pPastBtn" type="button">Open</button></div></div>
       <p class="muted small" id="pFoot" style="margin-top:14px"><a href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></p>
       <div id="pReports" hidden></div>
       <div id="pSet" hidden></div>
@@ -909,7 +909,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <div id="pvPT">
     <h2>Practice papers</h2>
     <p class="muted">CSSE-style papers: about 20 questions in 50 parts, 50 to 54 marks, 60 minutes, no calculator. Have pencil and paper ready.</p>
-    <label class="examrow"><input type="checkbox" id="examMode"><span><b>Exam mode:</b> type every answer, as in the real test.</span></label>
+    <label class="examrow"><input type="checkbox" id="examMode"><span><b>Exam mode:</b> type every answer, as in the real test. No multiple-choice options.</span></label>
     <div class="row" id="ptList"></div>
     </div>
     <div id="pvPast">
@@ -3484,7 +3484,8 @@ function showPanel(id) {
 }
 function openParents() {
   const pin = store.get("parentPin");
-  $("pinMsg").textContent = pin ? "Enter the parent PIN." : "Choose a 4-digit parent PIN. It keeps children out of this area on this device.";
+  $("pinMsg").textContent = pin ? "Enter the parent PIN." : "Choose a new parent PIN: any 4 digits. It keeps children out of this area on this device.";
+  $("pinGo").textContent = pin ? "Open" : "Save this PIN";   /* 24 Dec: clear that a new PIN is being set, not an old one checked */
   $("pinBox").hidden = false; $("parentArea").hidden = true; $("pin").value = "";
   $("pinForgot").hidden = !(pin && Cloud.on); $("pinReset").hidden = true; $("pinReset").innerHTML = "";
   showPanel("parents"); $("pin").focus();
@@ -3522,7 +3523,7 @@ function pStripHTML(sel) {
     const now = sc(ex.slice(0, 3)), before = ex.length > 1 ? sc(ex.slice(1, 4)) : null, d = before === null ? 0 : now - before;
     return `Estimated score ${now}/60` + (before === null || !d ? "" : d > 0 ? ` · up ${d}` : ` · down ${-d}`); });
   const many = children().length > 1;   /* 22 Dec (owner): no repeats of what is shown just below */
-  return `<div class="pkids" role="group" aria-label="Your children">${children().map(k => `<button type="button" class="pkid" data-pk="${stEsc(k.id)}" aria-pressed="${k.id === sel}">${avatarHTML(k, "kidav")}<span><b>${stEsc(k.name || "Child")}</b>${many && est(k) ? `<small class="est">${stEsc(est(k))}</small>` : ""}<small>${stEsc(line(k))}</small></span></button>`).join("")}
+  return `<div class="pkids" role="group" aria-label="Your children">${children().filter(k => k.name).map(k => `<button type="button" class="pkid" data-pk="${stEsc(k.id)}" aria-pressed="${k.id === sel}">${avatarHTML(k, "kidav")}<span><b>${stEsc(k.name || "Child")}</b>${many && est(k) ? `<small class="est">${stEsc(est(k))}</small>` : ""}<small>${stEsc(line(k))}</small></span></button>`).join("")}
     <button type="button" class="pkid add" id="pkAdd"><span class="plus" aria-hidden="true">+</span><span><b>Add a child</b><small>Each child has their own progress</small></span></button></div>`;
 }
 function pDefaultTab() { return "kid:" + (window.__pkid || meKid().id); }
@@ -3538,7 +3539,8 @@ function parentTab(t) {
   $("ptabs").querySelectorAll("[data-pk]").forEach(b => b.onclick = () => parentTab("kid:" + b.dataset.pk));
   $("pkAdd").onclick = () => welcome("form", { mode: namedKids().length ? "add" : "first", from: "parents" });   /* 23 Dec: after "Look around first" the first child takes over what was done so far */
   if (t === "plan") window.__planOpen = true;
-  $("pKidSet").hidden = true; renderKidProgress(kid); renderPlan(); renderSettings();
+  /* 24 Dec (owner): before a child is added there is no progress, plan or results to show: only "Add a child" */
+  $("pKidSet").hidden = true; if (namedKids().length) renderKidProgress(kid); else { $("pKids").hidden = true; $("pKids").innerHTML = ""; } renderPlan(); renderSettings();
   if (t === "plan") setTimeout(() => $("pPlan").scrollIntoView({ block: "start" }), 50);
 }
 function renderKidProgress(id) {
@@ -3548,10 +3550,10 @@ function renderKidProgress(id) {
     /* 22 Dec (owner): less repetition. No separate note and log; the practice sets and the note buttons sit under Results */
     const sets = getHistory().filter(x => x.answered > 0 && (!x.mock || x.retake)).slice(-12).reverse(), d = t => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
     box.querySelector("#pMore").innerHTML = `${sets.length ? `<p class="pmore-h"><b>Topic practice</b></p><table><thead><tr><th>Date</th><th>Topic</th><th>Score</th><th>Time</th></tr></thead><tbody>${sets.map(x => `<tr><td>${d(x.at)}</td><td>${stEsc(x.topic)}</td><td>${x.marks} / ${x.total}</td><td>${x.secs ? fmtTime(x.secs) : ""}</td></tr>`).join("")}</tbody></table>` : ""}
-      <div class="row" style="margin-top:12px"><button class="ghost" type="button" id="kShare">Share this week's note</button><a class="ghost linkbtn" href="mailto:?subject=${encodeURIComponent("This week in Maths 11+")}&body=${encodeURIComponent(weeklyNote(k))}">Email it</a></div>`;
+      ${getHistory().some(x => x.answered > 0) ? `<div class="row" style="margin-top:12px"><button class="ghost" type="button" id="kShare">Share this week's note</button><a class="ghost linkbtn" href="mailto:?subject=${encodeURIComponent("This week in Maths 11+")}&body=${encodeURIComponent(weeklyNote(k))}">Email it</a></div>` : ""}`;   /* 24 Dec: no note to share before anything has been practised */
   });
   const sh = box.querySelector("#kShare"), text = asChild(id, () => weeklyNote(k));
-  sh.onclick = async () => {
+  if (sh) sh.onclick = async () => {
     try { if (navigator.share) { await navigator.share({ title: "This week in Maths 11+", text }); return; } } catch (e) { return; }
     try { await navigator.clipboard.writeText(text); sh.textContent = "Copied"; } catch (e) { sh.textContent = "Select the note and copy it"; }
   };
@@ -4733,6 +4735,7 @@ function weeklyNote(k) {
 function renderKids(only) {   /* Parents: the chosen child's test date, plan and minutes; name and picture (the first child's id is "") */
   if (typeof only !== "string") only = typeof window.__pkid === "string" ? window.__pkid : meKid().id;   /* 22 Dec (owner): no line of its own; the chosen child's settings are the first part of "Manage your child's work" */
   const one = true, box = $("sKids"); if (!box) return;
+  if (!children().some(c => c.name)) { box.innerHTML = ""; return; }   /* 24 Dec: nothing to set before a child is added */
   box.innerHTML = children().filter(k => !one || k.id === only).map(k => asChild(k.id, () => { const plan = store.get("plan") || {};
     return `<div class="kidcard kidform" data-k="${stEsc(k.id)}"><h3>${avatarHTML(k, "kidav")}${stEsc(k.name || "Child 1")}</h3><div style="display:grid;gap:12px">
       <label>Test date <input type="date" data-f="date" value="${plan.testDate || ""}"></label>
@@ -4779,7 +4782,7 @@ function renderProfile(into, parent) {   /* parent = { id }: shown inside Parent
       if (none === all) return fold("Topic scores", "", `<p class="muted">No scores yet. They show here after the Initial assessment or some practice.</p>`);
       const some = rows.filter(r => r.cells.some(c => c.pct != null)), rest = rows.filter(r => !r.cells.some(c => c.pct != null));
       return fold("Topic scores", "", `<p class="muted small">Tap a square to practise it.</p>${heatHTML(some)}${HEAT_LEGEND}${rest.length ? `<details class="hrest"><summary class="muted">${rest.length} topic${rest.length > 1 ? "s" : ""} not tried yet</summary>${heatHTML(rest)}</details>` : ""}`); })()}
-    ${fold("This week's plan", "", weekPlanHTML(weekPlan()))}
+    ${fold("This week's plan", "", planActive() ? weekPlanHTML(weekPlan()) : '<p class="muted">No plan yet. The plan starts after the Initial assessment.</p>')}   
     ${map && !parent ? `<details><summary><strong>Initial assessment results</strong></summary>` : ""}
     ${map && !parent ? stMapHTML(map).replace(/<strong>([^<]+)<\/strong>/g, (m, nm) => { const sk = stSkills(lv).find(s => s.name === nm.replace(/&amp;/g, "&")); return m + (sk ? tr(sk.id) : ""); }) : parent ? "" : `<p class="muted">No results yet. Do the Initial assessment to see your strong and weak skills.</p><button class="primary" id="profStart" type="button">Start the Initial assessment</button>`}
     ${map && !parent ? "</details>" : ""}
@@ -4971,11 +4974,10 @@ function welcome(step, o = {}) {
         <li><b>On a phone, a tablet or a computer,</b> with typed and multiple-choice answers, and pictures. Nothing to install, print or download.</li>
         <li><b>Calm and clear.</b> No adverts, no prizes, no chat.</li>
       </ul>
-      <div class="wcbtns"><button class="primary big" type="button" id="wcAdd">Add your child</button><button class="ghost big" type="button" id="wcLook">Look around first</button></div>
+      <button class="primary big" type="button" id="wcLook">Start</button>
       <p class="muted" style="margin:0">Free to start. 10 to 20 minutes a day is enough.</p>
       ${Cloud.on ? (Cloud.signedIn ? `<p class="muted small" style="margin:0">Signed in as ${stEsc(Cloud.email || "")}.</p>` : `<button class="wclink" type="button" id="wcSign">I already have an account</button>`) : ""}</div>`;
-    $("wcAdd").onclick = () => welcome("form", { mode: "first" });
-    $("wcLook").onclick = () => { setLooked(); applyTheme(); renderMeBtn(); show("home"); };   /* 23 Dec (owner): a parent can look at the app before adding a child */
+    $("wcLook").onclick = () => { setLooked(); applyTheme(); renderMeBtn(); show("home"); };   /* 24 Dec (owner): one button, Start. It opens the app; "+ Add child" is at the top right */
     if ($("wcSign")) $("wcSign").onclick = () => welcome("signin");
     return;
   }
@@ -5069,6 +5071,9 @@ $("aboutPlans").onclick = () => { window.__ptab = "plan"; openParents(); };
 $("lookAdd").onclick = () => welcome("form", { mode: "first", from: "look" });
 $("pinForgot").onclick = pinForgot;
 /* links from the website: app/#plans opens Parents → Parent's account (after the parent PIN) */
+/* 24 Dec: "Start free" on the website links to app/#start, which skips the app's own first screen (the visitor has just read the same points) */
+if (location.hash === "#start") { setLooked(); try { history.replaceState(null, "", location.pathname); } catch (e) {} }
+if (location.hash === "#plans") setLooked();   /* a visitor who pressed "Choose" on the website has read the same points too */
 if (location.hash === "#plans") addEventListener("load", () => { window.__ptab = "plan"; try { history.replaceState(null, "", location.pathname); } catch (e) {} openParents(); });
 if ("serviceWorker" in navigator && location.protocol === "https:" && !/claude|anthropic/.test(location.hostname)) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 if (Cloud.on) (async () => { const back = Cloud.fromLink(); if (back) pinResetDone(); if (Cloud.signedIn && await Cloud.pull() && back) location.reload(); })();
