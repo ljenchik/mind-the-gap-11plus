@@ -4,6 +4,7 @@ window.MTG_CONFIG = {
   supabaseUrl: "https://almjdzbrxbfhyeudnbtj.supabase.co",
   supabaseKey: "sb_publishable_DqTGeVQQUo7bukAPUXBVyQ_fyDJJWxz",
   paywall: false,      /* switch to true once the Stripe links below are filled in and tested */
-  payMonthly: "",      /* Stripe payment link for £6 a month */
-  payOneoff: ""        /* Stripe payment link for £39 until the test */
+  payMonthly: "https://buy.stripe.com/test_5kQ8wQ0yBeJM4OWgAieIw00",
+  payOneoff: "https://buy.stripe.com/test_9B63cwgxz8lo1CK5VEeIw01",
+  portal: "https://billing.stripe.com/p/login/test_5kQ8wQ0yBeJM4OWgAieIw00"
 };
