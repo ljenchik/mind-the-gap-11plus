@@ -209,12 +209,16 @@ function picMore(kind, rest) {
   if (kind === "pie") {
     const pct = /%/.test(arg), items = arg.split(",").map(x => { const i = x.lastIndexOf("="), v = x.slice(i + 1); return [x.slice(0, i), pct && v !== "?" ? String(parseFloat(v) * 3.6) : v, v]; });   /* 4 Dec: values with % are shown as percentages */
     const cols = ["#4c6ef5", "#f08c00", "#2f9e44", "#e03131", "#ae3ec9", "#1098ad", "#868e96"], cx = 150, cy = 120, r = 82;
+    /* 24 Dec (owner): a sector named after a colour is drawn in that colour */
+    const NAMED = { red: "#e03131", blue: "#4c6ef5", green: "#2f9e44", yellow: "#fcc419", orange: "#f76707", pink: "#f783ac", purple: "#9c36b5", brown: "#8d6e63", grey: "#868e96", gray: "#868e96", black: "#343a40", white: "#ffffff" };
+    const named = items.some(([l]) => NAMED[l.toLowerCase()]), spare = cols.filter(c => !items.some(([l]) => NAMED[l.toLowerCase()] === c));
+    const fillOf = (l, i) => NAMED[l.toLowerCase()] || (named ? spare[i % spare.length] : cols[i % cols.length]);
     const tot = items.reduce((s, [, d]) => s + (+d || 0), 0), known = items.every(([, d]) => !isNaN(+d));
     let ang = -Math.PI / 2, s = "";
     items.forEach(([l, d, shown], i) => {
       const deg = known ? +d : (360 - items.reduce((q, [, e]) => q + (+e || 0), 0)) / items.filter(([, e]) => isNaN(+e)).length, a2 = ang + deg * Math.PI / 180, big = deg > 180 ? 1 : 0;
       const p = (a, rr) => [cx + rr * Math.cos(a), cy + rr * Math.sin(a)], [x1, y1] = p(ang, r), [x2, y2] = p(a2, r), m = (ang + a2) / 2, [lx, ly] = p(m, r + 20), [dx, dy] = p(m, r * .6);
-      s += `<path d="M${cx},${cy} L${x1},${y1} A${r},${r} 0 ${big} 1 ${x2},${y2} Z" fill="${cols[i % cols.length]}" fill-opacity=".28" stroke="currentColor" stroke-width="1.5"/>` +
+      s += `<path d="M${cx},${cy} L${x1},${y1} A${r},${r} 0 ${big} 1 ${x2},${y2} Z" fill="${fillOf(l, i)}" fill-opacity="${NAMED[l.toLowerCase()] ? ".6" : ".28"}" stroke="currentColor" stroke-width="1.5"/>` +
         T(lx, ly + 5, deg < 25 && !isNaN(+d) ? l + " " + (pct ? shown : d + "°") : l, { f: 13, a: Math.cos(m) > .25 ? "start" : Math.cos(m) < -.25 ? "end" : "middle" }) + (deg < 25 && !isNaN(+d) ? "" : T(dx, dy + 5, isNaN(+d) ? "?" : pct ? shown : d + "°", { f: 14, b: 1 }));
       ang = a2;
     });
@@ -245,19 +249,29 @@ function picMore(kind, rest) {
     if (ang.some(v => !(v > 0)) || Math.abs(ang.reduce((t, v) => t + v, 0) - 180) > 1) ang = [55, 60, 65];
     const rad = d => d * Math.PI / 180, A0 = rad(ang[0]), A1 = rad(ang[1]), d0 = Math.sin(A1) / Math.sin(A0 + A1);
     let V = [[0, 0], [1, 0], [d0 * Math.cos(A0), -d0 * Math.sin(A0)]];
-    const xs = V.map(p => p[0]), ys = V.map(p => p[1]), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys), k = Math.min(250 / w, 140 / h);
-    const ox = (300 - w * k) / 2 - Math.min(...xs) * k, oy = 160;
+    const xs = V.map(p => p[0]), ys = V.map(p => p[1]), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys), k = Math.min(250 / w, 190 / h);   /* 24 Dec: a tall triangle is drawn bigger, so the labels have room */
+    const H = Math.max(140, h * k), ox = (300 - w * k) / 2 - Math.min(...xs) * k, oy = H + 20;
     const P = V.map(([x, y]) => [ox + x * k, oy + y * k]);
     const n = (dx, dy) => { const L = Math.hypot(dx, dy); return [dx / L, dy / L]; };
     let g = `<path d="M${P[0]} L${P[1]} L${P[2]} Z" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linejoin="round"/>`;
-    L3.forEach((l, i) => {
+    const geo = L3.map((l, i) => {
       const [x, y] = P[i], [ux, uy] = P[(i + 1) % 3], [vx, vy] = P[(i + 2) % 3], [p1, q1] = n(ux - x, uy - y), [p2, q2] = n(vx - x, vy - y);
       const sw = (p1 * q2 - q1 * p2) > 0 ? 1 : 0, [mx, my] = n(p1 + p2, q1 + q2), r0 = ang[i] < 40 ? 34 : 26, big = ang[i] > 180 ? 1 : 0;
       const dist = Math.min(78, r0 + 10 + 13 / Math.sin(rad(ang[i]) / 2) * .9);
-      g += `<path d="M${x},${y} L${x + r0 * p1},${y + r0 * q1} A${r0},${r0} 0 ${big} ${sw} ${x + r0 * p2},${y + r0 * q2} Z" fill="${cols[i]}" fill-opacity=".22" stroke="${cols[i]}" stroke-width="2.5"/>`
-        + T(x + dist * mx, y + dist * my + 6, l.trim(), { f: 17, b: 1, c: cols[i] });
+      g += `<path d="M${x},${y} L${x + r0 * p1},${y + r0 * q1} A${r0},${r0} 0 ${big} ${sw} ${x + r0 * p2},${y + r0 * q2} Z" fill="${cols[i]}" fill-opacity=".22" stroke="${cols[i]}" stroke-width="2.5"/>`;
+      /* how far it is from this corner, along the middle of the angle, to the opposite side: the label must stay inside */
+      const ex = vx - ux, ey = vy - uy, den = mx * ey - my * ex, far = den ? ((ux - x) * ey - (uy - y) * ex) / den : 999, o = { x, y, mx, my, dist, min: r0 + 16, wd: l.trim().length * 11 + 8 };
+      if (o.dist > far - 15) o.dist = far - 15 >= o.min ? far - 15 : -22;
+      return o;
     });
-    return `<svg viewBox="0 0 300 172" width="300" style="max-width:100%" role="img" aria-label="Triangle with angles ${esc(L3.join(", "))}">${g}</svg>`;
+    /* 24 Dec (owner): two labels must not sit on each other - bring them nearer to their own corners until they are apart */
+    const at = o => [o.x + o.dist * o.mx, o.y + o.dist * o.my], hit = (a, b) => { const [ax, ay] = at(a), [bx, by] = at(b); return Math.abs(ax - bx) < (a.wd + b.wd) / 2 && Math.abs(ay - by) < 25; };
+    for (let step = 0; step < 40; step++) { let moved = false; for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) if (hit(geo[i], geo[j])) [geo[i], geo[j]].forEach(o => { if (o.dist > o.min) { o.dist = Math.max(o.min, o.dist - 3); moved = true; } }); if (!moved) break; }
+    /* still no room (two corners close together): the label of the higher corner goes outside the triangle */
+    let outside = geo.some(o => o.dist < 0);
+    for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) if (hit(geo[i], geo[j])) { const o = geo[i].y <= geo[j].y ? geo[i] : geo[j], p = o === geo[i] ? geo[j] : geo[i]; o.dist = -22; p.dist = Math.abs(o.y - p.y) < 2 ? -22 : Math.min(78, p.min + 12); outside = true; }   /* two corners on the base: both labels go outside */
+    L3.forEach((l, i) => { const [tx, ty] = at(geo[i]); g += T(tx, ty + 6, l.trim(), { f: 17, b: 1, c: cols[i] }); });
+    return `<svg viewBox="${outside ? `-30 -22 360 ${Math.round(H + 78)}` : `0 0 300 ${Math.round(H + 32)}`}" width="300" style="max-width:100%" role="img" aria-label="Triangle with angles ${esc(L3.join(", "))}">${g}</svg>`;
   }
   if (kind === "jug") {
     /* jug A|B : a jug labelled A and a glass labelled B (owner, 30 Nov) */

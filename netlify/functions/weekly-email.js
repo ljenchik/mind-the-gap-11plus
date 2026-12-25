@@ -14,7 +14,7 @@ const APP = "https://maths11plus.co.uk/app/";
 const esc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const parse = (v, d) => { try { const x = JSON.parse(v); return x == null ? d : x; } catch (e) { return d; } };
 const dayOf = t => new Date(t).toISOString().slice(0, 10);
-const paperName = t => String(t).replace(/^Practice test (\d+)/, "Paper $1").replace(/ · retake$/, " retake");
+const paperName = t => String(t).replace(/^Practice test (\d+)/, "Paper $1").replace(/ · retake$/, " retake").replace(/^Quick check$/, "Quick assessment");
 
 async function supa(path) {
   const r = await fetch(process.env.SUPABASE_URL + path, { headers: { apikey: process.env.SUPABASE_SERVICE_KEY, Authorization: "Bearer " + process.env.SUPABASE_SERVICE_KEY } });
@@ -29,14 +29,14 @@ function weekOf(history, now) {
   const answered = real.reduce((a, x) => a + (x.answered || 0), 0), right = real.reduce((a, x) => a + (x.right || 0), 0);
   const skills = {};
   real.forEach(x => Object.entries(x.types || {}).forEach(([k, v]) => {
-    const parts = k.split(" · "), name = /^(Quick check|Initial assessment)$/.test(parts[0]) ? parts[1] : parts[0];
+    const parts = k.split(" · "), name = /^(Quick check|Quick assessment|Initial assessment)$/.test(parts[0]) ? parts[1] : parts[0];
     if (!name || !Array.isArray(v)) return; const s = skills[name] = skills[name] || [0, 0]; s[0] += v[0] || 0; s[1] += v[1] || 0;
   }));
   const list = Object.entries(skills).map(([name, [r, n]]) => ({ name, r, n, pct: n ? r / n : 0 }));
   const well = list.filter(s => s.n >= 4 && s.pct >= 0.8).sort((a, b) => b.pct - a.pct || b.n - a.n)[0];
   const next = list.filter(s => s.n >= 3 && s.pct < 0.7).sort((a, b) => a.pct - b.pct || b.n - a.n)[0];
   const tests = h.filter(x => x.mock && x.total && !/^Times table/.test(x.topic)).map(x => `${paperName(x.topic)}, ${x.marks} out of ${x.total} (${Math.round(x.marks / x.total * 100)}%)`);
-  return { days: new Set(h.map(x => dayOf(x.at))).size, mins: Math.round(h.reduce((a, x) => a + (x.secs || 0), 0) / 60), answered, pct: answered ? Math.round(right / answered * 100) : null, tests, well, next };
+  return { days: new Set(h.map(x => dayOf(x.at))).size, mins: Math.round(h.reduce((a, x) => a + (x.secs || 0), 0) / 60), answered, right, tests, well, next };
 }
 
 // the email for one family, or null when there is nothing to send
@@ -54,7 +54,7 @@ function buildEmail(data, now) {
     if (!w.days) lines.push("No practice this week. About 10 minutes on most days is enough.");
     else {
       lines.push(`Practised on ${w.days} day${w.days > 1 ? "s" : ""}, ${w.mins} minute${w.mins === 1 ? "" : "s"} in all.`);
-      if (w.answered) lines.push(`${w.answered} question${w.answered > 1 ? "s" : ""} answered, ${w.pct}% right.`);
+      if (w.answered) lines.push(`${w.answered} question${w.answered > 1 ? "s" : ""} answered, ${w.right} right.`);   // a count, not a percentage: "80% right" beside a test score of 33% read as a contradiction
       if (w.tests.length) lines.push((w.tests.length > 1 ? "Tests: " : "Test: ") + w.tests.slice(0, 4).join("; ") + ".");
       if (w.well) lines.push(`Went well: ${w.well.name} (${w.well.r} of ${w.well.n}).`);
       if (w.next) lines.push(`To practise next: ${w.next.name} (${w.next.r} of ${w.next.n}).`);

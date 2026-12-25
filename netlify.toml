@@ -22,3 +22,7 @@
 # The weekly email to parents: every Sunday at 17:00 (UTC). See netlify/functions/weekly-email.js
 [functions."weekly-email"]
   schedule = "0 17 * * 0"
+
+# The monthly clean-up of old data: on the 1st of each month at 03:00 (UTC). See netlify/functions/data-cleanup.js
+[functions."data-cleanup"]
+  schedule = "0 3 1 * *"

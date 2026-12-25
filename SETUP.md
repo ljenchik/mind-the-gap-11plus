@@ -46,6 +46,19 @@ A short summary goes to each parent every Sunday at 17:00 (UTC), by itself. It i
 - To stop it for everyone: add the variable `WEEKLY_EMAIL` with the value `off`.
 - A family with no practice for 14 days gets no email.
 
+## Monthly clean-up of old data
+The privacy policy promises that old data is deleted. `netlify/functions/data-cleanup.js` does it on the 1st of each month at 03:00 (UTC); the time is in `netlify.toml`.
+- It deletes: recorded answers and finished sets older than 12 months; messages older than 24 months; any account not used for 12 months, with its children and progress (never an account with a paid plan that is still running).
+- Run `supabase/schema-6-cleanup-grant.sql` once in Supabase → SQL Editor. It gives the function permission, and deletes the answers recorded before 24 December 2026 from devices with no account.
+- To try it: Netlify → Cloud compute → Functions → `data-cleanup` → **Run now**. The log shows counts only.
+- To stop it: add the variable `CLEANUP` with the value `off`.
+
+## Data protection
+- The data protection impact assessment is a document in the owner's Claude project ("Data protection impact assessment: Maths 11+"). Review it once a year, and before any change to what data the app keeps.
+- A child's answers leave the device only after a parent has signed in.
+- The app loads nothing from other companies' servers: the two fonts are in `app/fonts` (SIL Open Font License, `app/fonts/OFL.txt`).
+- A data protection complaint must be acknowledged within 30 days. The address is on the privacy page.
+
 ## Seeing which questions children miss
 Supabase → Table editor → `hardest_questions` (or `qstats`). Reported questions come first, then the most missed. Each id (e.g. `PT12-07a`, `SK-frac-Y03b`) matches the review sheet.
 
