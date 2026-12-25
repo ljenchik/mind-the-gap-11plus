@@ -347,6 +347,28 @@ function picMore(kind, rest) {
     const line = ax === "v" ? `<line x1="${4 + cols * S / 2}" x2="${4 + cols * S / 2}" y1="0" y2="${H}" stroke="#e03131" stroke-width="3" stroke-dasharray="7 5"/>` : `<line y1="${4 + rows * S / 2}" y2="${4 + rows * S / 2}" x1="0" x2="${W}" stroke="#e03131" stroke-width="3" stroke-dasharray="7 5"/>`;
     return `<svg viewBox="0 0 ${W} ${H}" width="${Math.min(320, W * 1.1)}" role="img" aria-label="Grid with shaded squares and a dashed mirror line">${g}${line}</svg>`;
   }
+  if (kind === "fracbar") {   /* fracbar 8:3;4:1 : one bar for each "parts:shaded" (25 Dec) */
+    const bars = arg.split(";").map(b => b.split(":").map(Number)), W = 280, h = 34; let g = "";
+    bars.forEach(([d, n], r) => { const y = 6 + r * (h + 16), w = W / d; for (let i = 0; i < d; i++) g += `<rect x="${10 + i * w}" y="${y}" width="${w}" height="${h}" fill="${i < n ? "#4c6ef5" : "none"}" fill-opacity=".35" stroke="currentColor" stroke-width="2"/>`; });
+    return `<svg viewBox="0 0 300 ${bars.length * (h + 16)}" width="300" role="img" aria-label="${bars.map(([d, n]) => `A bar in ${d} equal parts with ${n} shaded`).join(". ")}">${g}</svg>`;
+  }
+  if (kind === "balls") {   /* balls red=3,blue=4 : counters of each colour, mixed up (25 Dec) */
+    const COL = { red: "#e03131", blue: "#1971c2", green: "#2f9e44", yellow: "#f2c200", white: "#ffffff", black: "#212529", orange: "#f08c00", purple: "#ae3ec9", grey: "#adb5bd", pink: "#f783ac" };
+    const list = arg.split(",").flatMap(p => { const [c, n] = p.split("="); return Array(+n).fill(c); }), per = Math.min(8, Math.max(4, Math.ceil(Math.sqrt(list.length * 2)))), rows = Math.ceil(list.length / per);
+    const order = list.map((c, i) => [c, (i * 7 + 3) % list.length, i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]);
+    const g = order.map((c, i) => `<circle cx="${28 + (i % per) * 34}" cy="${26 + Math.floor(i / per) * 34}" r="13" fill="${COL[c] || "#ccc"}" stroke="currentColor" stroke-width="2"/>`).join("");
+    return `<svg viewBox="0 0 ${per * 34 + 22} ${rows * 34 + 18}" width="${per * 34 + 22}" role="img" aria-label="Counters: ${esc(arg.replace(/=/g, " ").replace(/,/g, ", "))}">${g}</svg>`;
+  }
+  if (kind === "dotri") {   /* dotri 5 : the first triangle numbers as triangles of dots (25 Dec) */
+    const k = +arg || 4; let g = "", x = 14;
+    for (let n = 1; n <= k; n++) { for (let r = 0; r < n; r++) for (let c = 0; c <= r; c++) g += `<circle cx="${x + (n - 1) * 8 - r * 8 + c * 16}" cy="${12 + (k - n) * 14 + r * 14}" r="5" fill="currentColor"/>`; g += T(x + (n - 1) * 8, 12 + k * 14 + 14, String(n * (n + 1) / 2), { f: 13 }); x += n * 16 + 22; }
+    return `<svg viewBox="0 0 ${x} ${k * 14 + 34}" width="${Math.min(320, x)}" role="img" aria-label="Triangles of dots">${g}</svg>`;
+  }
+  if (kind === "sqgrid") {   /* sqgrid 3 : a grid of small squares (25 Dec) */
+    const n = +arg || 3, s = Math.min(40, 200 / n); let g = "";
+    for (let i = 0; i <= n; i++) g += `<line x1="${6 + i * s}" y1="6" x2="${6 + i * s}" y2="${6 + n * s}" ${ink}/><line x1="6" y1="${6 + i * s}" x2="${6 + n * s}" y2="${6 + i * s}" ${ink}/>`;
+    return `<svg viewBox="0 0 ${n * s + 12} ${n * s + 12}" width="${n * s + 12}" role="img" aria-label="A grid of ${n} by ${n} small squares">${g}</svg>`;
+  }
   if (kind === "spinner") {
     const ns = arg.split(","), k = ns.length, cx = 110, cy = 110, R = 92, cols = ["#4c6ef5", "#f08c00", "#2f9e44", "#e03131", "#ae3ec9", "#1098ad", "#868e96", "#f59f00"];
     let g = "";
@@ -374,6 +396,125 @@ function picMore(kind, rest) {
       w = Math.max(w, x + 30 + 14 * rhs.length);
     });
     return `<svg viewBox="0 0 ${w} ${rows.length * h + 6}" width="${Math.min(340, w * 1.15)}" role="img" aria-label="Shape puzzle: each shape stands for a number">${g}</svg>`;
+  }
+  /* ---- 25 Dec (version 25h): pictures for the new picture kinds ---- */
+  const NCOL = { red: "#e03131", blue: "#1971c2", green: "#2f9e44", yellow: "#f2c200", white: "#ffffff", black: "#212529", orange: "#f08c00", purple: "#ae3ec9", grey: "#adb5bd", pink: "#f783ac" };
+  const DARK = (x, y, s, f, b) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${f || 14}" ${b ? 'font-weight="700"' : ""} fill="#212529">${esc(s)}</text>`;
+  if (kind === "coins") {   /* coins £1,50p,20p,20p,5p : coins in a row */
+    const cs = arg.split(","), per = Math.min(cs.length, 6), rows = Math.ceil(cs.length / per), SZ = { "£2": 23, "£1": 20, "50p": 22, "20p": 18, "10p": 20, "5p": 15, "2p": 21, "1p": 17 };
+    const g = cs.map((c, i) => { const x = 30 + (i % per) * 52, y = 29 + Math.floor(i / per) * 54; return `<circle cx="${x}" cy="${y}" r="${SZ[c] || 18}" fill="${c[0] === "£" ? "#f0c75e" : /^[12]p$/.test(c) ? "#d9905f" : "#dee2e6"}" stroke="currentColor" stroke-width="2"/>` + DARK(x, y + 5, c, 13, 1); }).join("");
+    return `<svg viewBox="0 0 ${per * 52 + 8} ${rows * 54 + 4}" width="${per * 52 + 8}" style="max-width:100%" role="img" aria-label="Coins: ${cs.join(", ")}">${g}</svg>`;
+  }
+  if (kind === "tags") {   /* tags Pen=45p,Ruler=£1.20,Note_pad=£3.75 : price tags */
+    const it = arg.split(",").map(x => x.split("=")), w = 100, per = Math.min(it.length, 3), rows = Math.ceil(it.length / per);
+    const g = it.map(([n, p], i) => { const x = 6 + (i % per) * (w + 8), y = 6 + Math.floor(i / per) * 70; return `<path d="M${x + 14},${y} L${x + w},${y} L${x + w},${y + 58} L${x + 14},${y + 58} L${x},${y + 29} Z" fill="#fff9db" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="${x + 13}" cy="${y + 29}" r="3.5" fill="none" stroke="#212529" stroke-width="1.5"/>` + DARK(x + 59, y + 24, n, 14) + DARK(x + 59, y + 46, p, 17, 1); }).join("");
+    return `<svg viewBox="0 0 ${per * (w + 8) + 6} ${rows * 70 + 2}" width="${per * (w + 8) + 6}" style="max-width:100%" role="img" aria-label="Price tags: ${it.map(([n, p]) => esc(n) + " " + p).join(", ")}">${g}</svg>`;
+  }
+  if (kind === "stairs") {   /* stairs 1,2,3 : staircase patterns of squares */
+    const ns = arg.split(",").map(Number), s = 18, mx = Math.max(...ns); let g = "", x = 10;
+    ns.forEach(n => { const w = Math.max(n * s, 64), x0 = x + (w - n * s) / 2; for (let c = 0; c < n; c++) for (let r = 0; r <= c; r++) g += `<rect x="${x0 + c * s}" y="${8 + (mx - 1 - r) * s}" width="${s}" height="${s}" fill="#4c6ef5" fill-opacity=".15" stroke="currentColor" stroke-width="1.5"/>`; g += T(x + w / 2, 8 + mx * s + 18, "Pattern " + n, { f: 13 }); x += w + 16; });
+    return `<svg viewBox="0 0 ${x} ${mx * s + 34}" width="${Math.min(330, x)}" style="max-width:100%" role="img" aria-label="Staircase patterns made of squares">${g}</svg>`;
+  }
+  if (kind === "beads") {   /* beads red,red,blue,yellow 14 : the first 14 beads of a repeating pattern */
+    const pat = rest[0].split(","), n = +rest[1] || 12, d = Math.min(24, 290 / n); let g = `<line x1="2" y1="18" x2="${16 + n * d + 26}" y2="18" stroke="currentColor" stroke-width="2"/>`;
+    for (let i = 0; i < n; i++) g += `<circle cx="${14 + i * d}" cy="18" r="${d / 2 - 1.5}" fill="${NCOL[pat[i % pat.length]] || "#ccc"}" stroke="currentColor" stroke-width="1.5"/>`;
+    g += T(14, 46, "1st", { f: 12 });
+    return `<svg viewBox="0 0 ${16 + n * d + 30} 52" width="${16 + n * d + 30}" style="max-width:100%" role="img" aria-label="A string of beads. The pattern repeats: ${pat.join(", ")}">${g}</svg>`;
+  }
+  if (kind === "seats") {   /* seats 1,2,3 : square tables in a row with a chair on every free side */
+    const ns = arg.split(",").map(Number), s = 24; let g = "", x = 20;
+    ns.forEach(n => { for (let i = 0; i < n; i++) g += `<rect x="${x + i * s}" y="26" width="${s}" height="${s}" fill="#f08c00" fill-opacity=".18" stroke="currentColor" stroke-width="2"/>` + [14, 62].map(y => `<circle cx="${x + i * s + s / 2}" cy="${y}" r="6" fill="currentColor"/>`).join("");
+      g += `<circle cx="${x - 11}" cy="38" r="6" fill="currentColor"/><circle cx="${x + n * s + 11}" cy="38" r="6" fill="currentColor"/>` + T(x + n * s / 2, 90, n + (n === 1 ? " table" : " tables"), { f: 13 }); x += n * s + 46; });
+    return `<svg viewBox="0 0 ${x - 20} 96" width="${Math.min(330, x - 20)}" style="max-width:100%" role="img" aria-label="Tables in a row with chairs round them">${g}</svg>`;
+  }
+  if (kind === "tshape") {   /* tshape W t s h unit : a T. The top bar is W wide and t thick; the upright is s wide and h long */
+    const [W, t, s, h] = rest.slice(0, 4).map(Number), u = rest[4] || "cm", k = Math.min(190 / W, 150 / (t + h)), ox = 70, oy = 26, X = v => (ox + v * k).toFixed(1), Y = v => (oy + v * k).toFixed(1), a = (W - s) / 2;
+    const pts = [[0, 0], [W, 0], [W, t], [a + s, t], [a + s, t + h], [a, t + h], [a, t], [0, t]].map(([x, y]) => X(x) + "," + Y(y)).join(" ");
+    return `<svg viewBox="0 0 330 ${+Y(t + h) + 30}" width="320" style="max-width:100%" role="img" aria-label="T-shape"><polygon points="${pts}" ${ink} fill="#4c6ef5" fill-opacity=".1"/>
+      ${T(X(W / 2), +Y(0) - 8, rest[0] + " " + u, { b: 1 })}${T(+X(W) + 8, +Y(t / 2) + 5, rest[1] + " " + u, { a: "start", b: 1 })}${T(+X(a + s) + 8, +Y(t + h / 2) + 5, rest[3] + " " + u, { a: "start", b: 1 })}${T(X(W / 2), +Y(t + h) + 20, rest[2] + " " + u, { b: 1 })}</svg>`;
+  }
+  if (kind === "frame") {   /* frame L W p unit : a rectangle L by W with a border p wide all the way round (not to scale) */
+    const [L, W, p, u] = rest;
+    return `<svg viewBox="0 0 320 200" width="320" style="max-width:100%" role="img" aria-label="A rectangle ${L} ${u} by ${W} ${u} with a border ${p} ${u} wide all the way round"><rect x="30" y="14" width="260" height="160" ${ink} fill="#868e96" fill-opacity=".18"/><rect x="62" y="46" width="196" height="96" ${ink} fill="#4c6ef5" fill-opacity=".16"/>
+      ${T(160, 68, L + " " + u, { b: 1 })}${T(70, 99, W + " " + u, { a: "start", b: 1 })}<line x1="258" y1="94" x2="290" y2="94" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3"/>${T(274, 88, p + " " + u, { f: 12, b: 1 })}<line x1="160" y1="142" x2="160" y2="174" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3"/>${T(166, 163, p + " " + u, { f: 12, b: 1, a: "start" })}${T(160, 194, "Not to scale", { f: 12 })}</svg>`;
+  }
+  if (kind === "flag") {   /* flag L H w unit : a flag with a cross made of two stripes, each w wide (not to scale) */
+    const [L, H, w, u] = rest;
+    return `<svg viewBox="0 0 320 200" width="320" style="max-width:100%" role="img" aria-label="A flag ${L} ${u} long and ${H} ${u} high with a cross made of two stripes ${w} ${u} wide"><rect x="56" y="76" width="200" height="30" fill="#e03131" fill-opacity=".55"/><rect x="141" y="26" width="30" height="130" fill="#e03131" fill-opacity=".55"/><rect x="56" y="26" width="200" height="130" ${ink}/>
+      ${T(156, 176, L + " " + u, { b: 1 })}${T(48, 96, H + " " + u, { a: "end", b: 1 })}${T(156, 18, w + " " + u, { f: 13, b: 1 })}${T(262, 96, w + " " + u, { f: 13, b: 1, a: "start" })}${T(156, 195, "Not to scale", { f: 12 })}</svg>`;
+  }
+  if (kind === "shape2d") {   /* shape2d kite : one flat shape, drawn accurately. Also rhombus, parallelogram, trapezium, rectangle, square, poly5 (regular polygons poly3 to poly8), letter-S */
+    const P = { square: "55,15 165,15 165,125 55,125", rectangle: "25,35 195,35 195,110 25,110", parallelogram: "65,30 205,30 155,112 15,112", rhombus: "110,8 196,70 110,132 24,70", kite: "110,8 166,52 110,136 54,52", trapezium: "62,30 138,30 200,112 20,112", isotrapezium: "70,30 150,30 195,112 25,112" };
+    let g; const m = /^poly(\d)$/.exec(rest[0]), lt = /^letter-(\w)$/.exec(rest[0]);
+    if (m) { const n = +m[1]; g = `<polygon points="${Array.from({ length: n }, (_, i) => { const a = 2 * Math.PI * i / n - Math.PI / 2 + (n % 2 ? 0 : Math.PI / n); return (110 + 64 * Math.cos(a)).toFixed(1) + "," + (72 + 64 * Math.sin(a)).toFixed(1); }).join(" ")}" ${ink} fill="#4c6ef5" fill-opacity=".12"/>`; }
+    else if (lt) g = `<text x="110" y="120" text-anchor="middle" font-size="140" font-weight="700" font-family="Arial, Helvetica, sans-serif" fill="currentColor">${lt[1]}</text>`;
+    else g = `<polygon points="${P[rest[0]] || P.square}" ${ink} fill="#4c6ef5" fill-opacity=".12"/>`;
+    return `<svg viewBox="0 0 220 144" width="200" role="img" aria-label="${lt ? "The capital letter " + lt[1] : "A flat shape"}">${g}</svg>`;
+  }
+  if (kind === "compass") {   /* compass : the eight points of the compass */
+    const D = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]; let g = "";
+    D.forEach((d, i) => { const a = i * Math.PI / 4, r = i % 2 ? 52 : 70, x = 110 + r * Math.sin(a), y = 105 - r * Math.cos(a); g += `<line x1="110" y1="105" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="currentColor" stroke-width="${i % 2 ? 1.5 : 2.5}"/>` + T(110 + (r + 16) * Math.sin(a), 105 - (r + 16) * Math.cos(a) + 5, d, { f: i % 2 ? 13 : 16, b: 1 }); });
+    return `<svg viewBox="0 0 220 210" width="200" role="img" aria-label="The eight points of the compass: North, North-East, East, South-East, South, South-West, West, North-West">${g}<circle cx="110" cy="105" r="4" fill="currentColor"/></svg>`;
+  }
+  if (kind === "conv") {   /* conv Miles;Kilometres;5;8;8 : a conversion graph. One step across is 5, one step up is 8, and there are 8 steps */
+    const [lx, ly, a, b, n] = arg.split(";"), A = +a, B = +b, Nn = +n, x0 = 46, y0 = 214, w = 250, h = 190, sx = w / Nn, sy = h / Nn; let g = "";
+    for (let i = 0; i <= Nn; i++) g += `<line x1="${x0 + i * sx}" y1="${y0}" x2="${x0 + i * sx}" y2="${y0 - h}" stroke="currentColor" stroke-opacity=".3"/><line x1="${x0}" y1="${y0 - i * sy}" x2="${x0 + w}" y2="${y0 - i * sy}" stroke="currentColor" stroke-opacity=".3"/>` + T(x0 + i * sx, y0 + 16, String(i * A), { f: 11 }) + T(x0 - 6, y0 - i * sy + 4, String(i * B), { f: 11, a: "end" });
+    g += `<line x1="${x0}" y1="${y0}" x2="${x0 + w}" y2="${y0}" stroke="currentColor" stroke-width="2"/><line x1="${x0}" y1="${y0}" x2="${x0}" y2="${y0 - h}" stroke="currentColor" stroke-width="2"/><line x1="${x0}" y1="${y0}" x2="${x0 + w}" y2="${y0 - h}" stroke="#e03131" stroke-width="2.5"/>` + T(x0 + w / 2, y0 + 34, lx, { f: 13, b: 1 }) + T(x0 - 38, 14, ly, { f: 13, b: 1, a: "start" });
+    return `<svg viewBox="0 0 310 254" width="310" style="max-width:100%" role="img" aria-label="Conversion graph: ${esc(lx)} across, ${esc(ly)} up. ${a} ${esc(lx)} is ${b} ${esc(ly)}">${g}</svg>`;
+  }
+  if (kind === "tricirc") {   /* tricirc 7,A,5,B,9,C : six circles on a triangle, clockwise from the top corner: corner, middle, corner, middle, corner, middle */
+    const v = arg.split(","), pos = [[150, 30], [208, 110], [266, 190], [150, 190], [34, 190], [92, 110]];
+    const g = `<polygon points="150,30 266,190 34,190" ${ink}/>` + pos.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="22" fill="#ffffff" stroke="currentColor" stroke-width="2"/>` + (v[i] && v[i] !== "_" ? DARK(x, y + 7, v[i], 19, 1) : "")).join("");
+    return `<svg viewBox="0 0 300 220" width="280" style="max-width:100%" role="img" aria-label="A triangle with a circle at each corner and a circle in the middle of each side">${g}</svg>`;
+  }
+  if (kind === "routes") {   /* routes Ash,Birch,Cedar,Dale;A-B=5,B-C=7,A-C=9,C-D=4,B-D=12;km : four places joined by roads (not to scale) */
+    const [names, edges, u] = arg.split(";"), nm = names.split(","), pos = [[44, 100], [160, 30], [160, 172], [276, 100]], ix = c => "ABCD".indexOf(c); let g = "";
+    edges.split(",").forEach(e => { const [ab, d] = e.split("="), [p, q] = ab.split("-").map(ix), [x1, y1] = pos[p], [x2, y2] = pos[q], mx = (x1 + x2) / 2, my = (y1 + y2) / 2; g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="currentColor" stroke-width="2"/><rect x="${mx - 25}" y="${my - 12}" width="50" height="22" rx="4" fill="#ffffff" stroke="currentColor" stroke-width="1"/>` + DARK(mx, my + 4, d + " " + (u || ""), 13, 1); });
+    nm.forEach((n, i) => { const [x, y] = pos[i]; g += `<circle cx="${x}" cy="${y}" r="7" fill="currentColor"/>` + T(i === 0 ? x + 2 : i === 3 ? x - 2 : x, i === 1 ? y - 12 : i === 2 ? y + 24 : y - 13, n, { f: 14, b: 1, a: i === 0 ? "end" : i === 3 ? "start" : "middle" }); });
+    return `<svg viewBox="-36 0 392 204" width="340" style="max-width:100%" role="img" aria-label="A map of ${nm.length} places joined by roads, with the length of each road">${g}</svg>`;
+  }
+  if (kind === "digital") {   /* digital 17:45 : a digital clock */
+    return `<svg viewBox="0 0 200 84" width="190" role="img" aria-label="A digital clock showing ${rest[0]}"><rect x="4" y="4" width="192" height="76" rx="12" fill="#212529" stroke="currentColor" stroke-width="2"/><text x="100" y="60" text-anchor="middle" font-size="50" font-weight="700" font-family="Consolas, Menlo, monospace" fill="#69db7c">${rest[0]}</text></svg>`;
+  }
+  if (kind === "circs") {   /* circs 8 11 : circles cut into 8 equal slices, 11 slices shaded in all */
+    const d = +rest[0], n = +rest[1], k = Math.ceil(n / d), r = 40; let g = "";
+    for (let c = 0; c < k; c++) for (let i = 0; i < d; i++) { const cx = 46 + c * 92, a1 = i * 2 * Math.PI / d - Math.PI / 2, a2 = (i + 1) * 2 * Math.PI / d - Math.PI / 2; g += `<path d="M${cx} 46 L${(cx + r * Math.cos(a1)).toFixed(1)} ${(46 + r * Math.sin(a1)).toFixed(1)} A${r} ${r} 0 0 1 ${(cx + r * Math.cos(a2)).toFixed(1)} ${(46 + r * Math.sin(a2)).toFixed(1)} Z" fill="${c * d + i < n ? "#4c6ef5" : "none"}" fill-opacity=".4" stroke="currentColor" stroke-width="2"/>`; }
+    return `<svg viewBox="0 0 ${k * 92} 92" width="${Math.min(330, k * 92)}" style="max-width:100%" role="img" aria-label="${k} circles, each cut into ${d} equal slices. ${n} slices are shaded">${g}</svg>`;
+  }
+  if (kind === "hcross") {   /* hcross _,_,34,_,_ : a cross of five squares cut from a hundred square: above, left, middle, right, below */
+    const v = arg.split(","), s = 46, pos = [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]];
+    const g = pos.map(([c, r], i) => `<rect x="${6 + c * s}" y="${6 + r * s}" width="${s}" height="${s}" fill="${i === 2 ? "#4c6ef5" : "none"}" fill-opacity=".14" stroke="currentColor" stroke-width="2"/>` + (v[i] && v[i] !== "_" ? T(6 + c * s + s / 2, 6 + r * s + s / 2 + 7, v[i], { f: 19, b: 1 }) : "")).join("");
+    return `<svg viewBox="0 0 ${3 * s + 12} ${3 * s + 12}" width="${3 * s + 12}" role="img" aria-label="A cross of five squares cut from a hundred square">${g}</svg>`;
+  }
+  if (kind === "cards") {   /* cards 3,7,5,1 : digit cards */
+    const cs = arg.split(","), w = 46;
+    return `<svg viewBox="0 0 ${cs.length * (w + 10) + 4} 70" width="${cs.length * (w + 10) + 4}" style="max-width:100%" role="img" aria-label="Digit cards: ${cs.join(", ")}">${cs.map((c, i) => `<rect x="${6 + i * (w + 10)}" y="5" width="${w}" height="60" rx="7" fill="#ffffff" stroke="currentColor" stroke-width="2"/>` + DARK(6 + i * (w + 10) + w / 2, 46, c, 30, 1)).join("")}</svg>`;
+  }
+  if (kind === "tally") {   /* tally Red=7,Blue=12,Silver=4;Colour;Number_of_cars : a tally chart */
+    const [data, h1, h2] = arg.split(";"), rows = data.split(",").map(x => x.split("=")), mx = Math.max(...rows.map(r => +r[1])), W = Math.max(250, 108 + Math.ceil(mx / 5) * 40 + 10), rh = 34; let g = `<rect x="2" y="2" width="${W - 4}" height="${(rows.length + 1) * rh}" ${ink} stroke-width="1.5"/><line x1="100" y1="2" x2="100" y2="${2 + (rows.length + 1) * rh}" stroke="currentColor" stroke-width="1.5"/>` + T(51, 24, h1 || "", { f: 13, b: 1 }) + T(100 + (W - 102) / 2, 24, h2 || "Tally", { f: 13, b: 1 });
+    rows.forEach(([n, c], r) => { const y = 2 + (r + 1) * rh; g += `<line x1="2" y1="${y}" x2="${W - 2}" y2="${y}" stroke="currentColor" stroke-width="1"/>` + T(51, y + 22, n, { f: 14 }); for (let i = 0; i < +c; i++) { const grp = Math.floor(i / 5), k = i % 5, x = 112 + grp * 40; g += k < 4 ? `<line x1="${x + k * 7}" y1="${y + 7}" x2="${x + k * 7}" y2="${y + 27}" stroke="currentColor" stroke-width="2"/>` : `<line x1="${x - 4}" y1="${y + 24}" x2="${x + 25}" y2="${y + 10}" stroke="currentColor" stroke-width="2"/>`; } });
+    return `<svg viewBox="0 0 ${W} ${(rows.length + 1) * rh + 4}" width="${Math.min(330, W)}" style="max-width:100%" role="img" aria-label="Tally chart: ${rows.map(([n, c]) => esc(n) + " " + c).join(", ")}">${g}</svg>`;
+  }
+  if (kind === "cspin") {   /* cspin red,red,blue,green : a spinner with equal parts, each part in the colour it is named after */
+    const ns = arg.split(","), k = ns.length, cx = 110, cy = 110, R = 92; let g = "";
+    ns.forEach((n, i) => { const a0 = 2 * Math.PI * i / k - Math.PI / 2, a1 = 2 * Math.PI * (i + 1) / k - Math.PI / 2, am = (a0 + a1) / 2;
+      g += `<path d="M${cx},${cy} L${(cx + R * Math.cos(a0)).toFixed(1)},${(cy + R * Math.sin(a0)).toFixed(1)} A${R},${R} 0 0 1 ${(cx + R * Math.cos(a1)).toFixed(1)},${(cy + R * Math.sin(a1)).toFixed(1)} Z" fill="${NCOL[n] || "#ccc"}" fill-opacity=".6" stroke="currentColor" stroke-width="2"/><text x="${(cx + R * .72 * Math.cos(am)).toFixed(1)}" y="${(cy + R * .72 * Math.sin(am) + 4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="#212529" stroke="#ffffff" stroke-width="3" paint-order="stroke">${n}</text>`; });
+    return `<svg viewBox="0 0 220 220" width="210" role="img" aria-label="Spinner with ${k} equal parts: ${ns.join(", ")}">${g}<circle cx="${cx}" cy="${cy}" r="6" fill="currentColor"/><line x1="${cx}" y1="${cy}" x2="${cx + 34}" y2="${cy - 34}" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>`;
+  }
+  if (kind === "pencil") {   /* pencil 15 2.5 11 : a pencil lying above a ruler marked in cm and half cm */
+    const n = +rest[0], a = +rest[1], b = +rest[2], k = 300 / n, x0 = 14, X = v => (x0 + v * k).toFixed(1); let g = `<rect x="${x0 - 8}" y="52" width="${n * k + 16}" height="40" rx="3" fill="#fff9db" stroke="currentColor" stroke-width="1.5"/>`;
+    for (let i = 0; i <= n * 10; i += 5) g += `<line x1="${X(i / 10)}" y1="52" x2="${X(i / 10)}" y2="${i % 10 === 0 ? 68 : 61}" stroke="#212529" stroke-width="${i % 10 === 0 ? 1.8 : 1.2}"/>` + (i % 10 === 0 ? DARK(X(i / 10), 84, String(i / 10), 11) : "");
+    g += `<polygon points="${X(a)},36 ${X(b - .9)},28 ${X(b - .9)},44" fill="none"/><rect x="${X(a)}" y="28" width="${((b - .9 - a) * k).toFixed(1)}" height="16" fill="#f2c200" stroke="currentColor" stroke-width="1.5"/><polygon points="${X(b - .9)},28 ${X(b)},36 ${X(b - .9)},44" fill="#f1d7b0" stroke="currentColor" stroke-width="1.5"/><polygon points="${X(b - .25)},33.8 ${X(b)},36 ${X(b - .25)},38.2" fill="#212529"/><line x1="${X(a)}" y1="20" x2="${X(a)}" y2="52" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3"/><line x1="${X(b)}" y1="20" x2="${X(b)}" y2="52" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3"/>` + T(x0 + n * k + 2, 108, "cm", { f: 12, a: "end" });
+    return `<svg viewBox="0 0 ${n * k + 28} 112" width="${n * k + 28}" style="max-width:100%" role="img" aria-label="A pencil lying above a ruler marked in centimetres and half centimetres">${g}</svg>`;
+  }
+  if (kind === "tworect") {   /* tworect 8x3;?x5;cm : rectangle A and rectangle B with their sides labelled (not to scale) */
+    const [ra, rb, u] = arg.split(";"), lab = v => v === "?" ? "?" : v + " " + (u || "cm"), [al, aw] = ra.split("x"), [bl, bw] = rb.split("x");
+    return `<svg viewBox="0 0 330 150" width="330" style="max-width:100%" role="img" aria-label="Rectangle A and rectangle B, not to scale"><rect x="52" y="34" width="118" height="56" ${ink} fill="#4c6ef5" fill-opacity=".12"/><rect x="232" y="34" width="84" height="84" ${ink} fill="#f08c00" fill-opacity=".12"/>
+      ${T(111, 68, "A", { f: 17, b: 1 })}${T(274, 82, "B", { f: 17, b: 1 })}${T(111, 26, lab(al), { b: 1 })}${T(46, 67, lab(aw), { a: "end", b: 1 })}${T(274, 26, lab(bl), { b: 1 })}${T(226, 81, lab(bw), { a: "end", b: 1 })}${T(165, 144, "Not to scale", { f: 12 })}</svg>`;
+  }
+  if (kind === "quad4") {   /* quad4 110°,85°,95°,x : a four-sided shape with its four angles labelled, clockwise from the top left (not to scale) */
+    const v = arg.split(","), pts = [[58, 30], [262, 52], [224, 160], [84, 148]], inn = [[84, 58], [232, 74], [208, 142], [100, 134]];
+    return `<svg viewBox="0 0 320 196" width="310" style="max-width:100%" role="img" aria-label="A four-sided shape with angles ${v.join(", ")}"><polygon points="${pts.map(p => p.join(",")).join(" ")}" ${ink} fill="#4c6ef5" fill-opacity=".08"/>${inn.map(([x, y], i) => T(x, y, v[i], { f: /x/.test(v[i]) ? 18 : 15, b: 1, c: /\d/.test(v[i]) && !/x/.test(v[i]) ? "currentColor" : "#e03131" })).join("")}${T(160, 188, "Not to scale", { f: 12 })}</svg>`;
   }
   return "";
 }

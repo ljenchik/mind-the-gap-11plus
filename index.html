@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Maths 11+ · CSSE 11+ maths practice</title>
-<meta name="description" content="CSSE 11+ maths practice: a quick assessment, short daily sessions, 60+ exam-like papers, and a parent view that shows what to practise next.">
+<meta name="description" content="CSSE 11+ maths practice: a quick assessment, short daily sessions, 50 exam-like papers, questions with pictures as in the real papers, and a parent view that shows what to practise next.">
 <meta name="theme-color" content="#0f7c8c"><link rel="icon" href="app/icon-192.png">
 <style>
 :root {
@@ -79,7 +79,7 @@ h1, h2, h3 { font-family: var(--round); line-height: 1.12; letter-spacing: -.01e
 .group summary span { display: block; font-weight: 400; color: var(--soft); font-size: 15px; }
 .group details p { margin: 0 0 14px; font-size: 16px; }
 
-/* papers: a ladder of 60 */
+/* papers: a ladder of 50 */
 .ladder { display: grid; grid-template-columns: repeat(60, 1fr); align-items: end; gap: 3px; height: 120px; margin: 6px 0 10px; }
 .ladder i { display: block; border-radius: 3px 3px 0 0; background: var(--line); }
 .ladder i.done { background: var(--teal); } .ladder i.open { background: var(--sun); }
@@ -120,7 +120,7 @@ footer { margin-top: 64px; border-top: 1px solid var(--line); padding: 26px 0 44
 <section class="hero">
   <div>
     <h1>CSSE 11+ maths practice</h1>
-    <p class="lead">For children getting ready for the Essex CSSE 11+ test. Practise on a phone, a tablet or a computer: a short session each day, 60+ exam-like papers with answers and explanations, and a parent view that shows exactly what to practise next. Made by a former maths teacher.</p>
+    <p class="lead">For children getting ready for the Essex CSSE 11+ test. Practise on a phone, a tablet or a computer: a short session each day, 50 exam-like papers with answers and explanations, questions with pictures as in the real papers, and a parent view that shows exactly what to practise next. Made by a former maths teacher.</p>
     <div class="cta"><a class="btn" href="app/#start">Start free</a></div>
   </div>
   <div class="try" aria-live="polite">
@@ -149,7 +149,9 @@ footer { margin-top: 64px; border-top: 1px solid var(--line); padding: 26px 0 44
       <h3>For your child</h3>
       <details><summary>A quick assessment first<span>12 questions, about 10 minutes.</span></summary><p>It shows what to practise first, so the first day already has a plan. The full Initial assessment, about an hour, comes next and gives a fuller plan.</p></details>
       <details><summary>A plan for each day<span>10 to 20 minutes is enough.</span></summary><p>"Today's practice" is a short set from the topics your child finds hardest, so no time goes on what they already know. They can still choose any topic.</p></details>
-      <details><summary>Over 9000 questions<span>Every CSSE topic, from easy to challenge.</span></summary><p>8 topics in 35 smaller parts: number, fractions, ratio, money and time, algebra, geometry, data and problem solving. Each set starts easy, gets harder and mixes the kinds of question.</p></details>
+      <details><summary>Over 10000 questions<span>Every CSSE topic, from easy to challenge.</span></summary><p>8 topics in 38 smaller parts: number, fractions, ratio, money and time, algebra, geometry, data and problem solving. Each set starts easy, gets harder and mixes the kinds of question.</p></details>
+      <details><summary>Pictures, not only words<span>Graphs, tables, clocks, shapes, coins, number machines.</span></summary><p>Many questions come with a picture, as in the real exam papers: a graph or a timetable to read, a clock, a shape on a grid, a spinner, a number machine. A picture helps a child to see what the question is asking.</p></details>
+      <details><summary>Maths to enjoy<span>Patterns, puzzles and logic.</span></summary><p>The app is for the exam, and also for the pleasure of maths: number patterns to notice, logic puzzles, and short notes that show why a pattern works.</p></details>
       <details><summary>Calm and clear<span>No adverts, no prizes, no chat.</span></summary><p>There are no adverts, no prizes to collect and no chat with other people, so nothing takes attention away from the maths.</p></details>
       <details><summary>Easy to read and tap<span>Big buttons, bigger text, a dark screen.</span></summary><p>Answers are typed in a large box or tapped. Each child can choose bigger text, a dark screen or colour-blind friendly colours in their profile.</p></details>
     </div>
@@ -169,8 +171,8 @@ footer { margin-top: 64px; border-top: 1px solid var(--line); padding: 26px 0 44
 </section>
 
 <section class="sec">
-  <h2>60+ exam-like papers, one step at a time</h2>
-  <p class="intro">CSSE-style papers with 20 questions in the exam's topic order. Paper 1 is the easiest; each one after it is a little harder. The parents' area has a link to the real past papers on the CSSE website.</p>
+  <h2>50 exam-like papers, one step at a time</h2>
+  <p class="intro">CSSE-style papers with 20 questions in the exam's topic order. They follow the topics and the trends of the past CSSE papers. Paper 1 is the easiest and each one after it is a little harder; the later papers are written to the level of the real exam. No kind of question is in more than two papers. The parents' area has a link to the real past papers on the CSSE website.</p>
   <div class="ladder" id="ladder" aria-hidden="true"></div>
   <div class="ladder-key"><span><b>Teal:</b> done</span><span><b>Yellow:</b> open now</span><span><b>Grey:</b> still to come</span></div>
   <div class="rules">
@@ -224,7 +226,7 @@ footer { margin-top: 64px; border-top: 1px solid var(--line); padding: 26px 0 44
   $("tx").onclick = () => { if (i < Q.length - 1) { i++; show(); } else location.href = "app/"; };
   show();
   const lad = $("ladder");
-  lad.innerHTML = Array.from({ length: 60 }, (_, k) => `<i class="${k < 3 ? "done" : k < 5 ? "open" : ""}" style="height:${30 + k * 70 / 59}%"></i>`).join("");
+  lad.innerHTML = Array.from({ length: 50 }, (_, k) => `<i class="${k < 3 ? "done" : k < 5 ? "open" : ""}" style="height:${30 + k * 70 / 49}%"></i>`).join("");
 })();
 </script>
 </body></html>

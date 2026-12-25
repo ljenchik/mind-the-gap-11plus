@@ -1,6 +1,6 @@
 /* Offline support: keeps the app on the device so practice works without internet.
    Change VERSION whenever you upload a new index.html, so phones pick up the update. */
-const VERSION = "mtg-2026-12-25c";
+const VERSION = "mtg-2026-12-25i";
 const FILES = ["./", "index.html", "config.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "source/questions-cem.js", "source/figures-more.js", "source/papers-retake.js",
   "fonts/nunito-latin-400-normal.woff2", "fonts/nunito-latin-600-normal.woff2", "fonts/nunito-latin-700-normal.woff2", "fonts/fredoka-latin-500-normal.woff2", "fonts/fredoka-latin-600-normal.woff2"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });

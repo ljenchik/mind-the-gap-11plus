@@ -71,7 +71,7 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&am
 const sig = q => { const s = [q.stem || "", q.q, q.a, q.s || "", JSON.stringify(q.parts || ""), q.pic || ""].join("|"); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 /* 25 Dec (owner): a Problem that has been dealt with no longer waits in "Not checked". DONE_AT is the time of the newest note in the last file
    that was worked through; OPEN are the notes that were not followed and are being asked about. Both are updated with every round of fixes. */
-const DONE_AT = "2026-12-24T22:45:41Z", OPEN = new Set([]);
+const DONE_AT = "2026-12-25T15:52:54Z", OPEN = new Set([]);
 const status = q => { const r = REV[q.id]; if (!r) return "todo"; if (r.s === "bad") return (r.at || "") <= DONE_AT && !OPEN.has(q.id) ? "fixed" : "bad"; if (r.sig && r.sig !== sig(q)) return "changed"; return r.s; };
 const kst = k => { const s = k.map(status); return s.includes("bad") ? "bad" : s.includes("fixed") ? "fixed" : s.every(x => x === "ok") ? "ok" : s.includes("changed") ? "changed" : s.includes("ok") ? "part" : "todo"; };
 const want = (k, st) => st === "all" || (st === "bad" ? kst(k) === "bad" : st === "fixed" ? /fixed|changed/.test(kst(k)) : /todo|part/.test(kst(k)));
