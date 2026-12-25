@@ -15,7 +15,8 @@
   main.rv-main { max-width: 980px; margin: 0 auto; padding: 14px; }
   .rv-help { color: var(--mute); font-size: 14px; margin: 4px 0 12px; }
   .kind { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 0 0 10px; }
-  .kind.ok { border-left: 6px solid var(--ok); } .kind.bad { border-left: 6px solid var(--bad); } .kind.changed { border-left: 6px solid #f08c00; }
+  .kind.ok { border-left: 6px solid var(--ok); } .kind.bad { border-left: 6px solid var(--bad); } .kind.changed, .kind.fixed { border-left: 6px solid #f08c00; }
+  .type-head { margin: 18px 0 6px; font-size: 15px; font-weight: 600; } .type-head span { font-weight: 400; color: var(--mute); font-size: 13px; margin-left: 8px; }
   .kind .meta { color: var(--mute); font-size: 13px; display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
   .kind .qq { font-weight: 600; white-space: pre-line; }
   .kind .ans { margin: 4px 0; } .kind .ans b { color: var(--teal); }
@@ -35,7 +36,8 @@
 <header class="rv-top">
   <h1>Topic review</h1>
   <select id="mode" title="How to check">
-    <option value="papers" selected>New paper questions (21 Dec), each kind once</option>
+    <option value="types" selected>Types of question, 2 or 3 examples of each</option>
+    <option value="papers">New paper questions (21 Dec), each kind once</option>
     <option value="older">Older paper questions (Papers 5 to 60), each kind once</option>
     <option value="kinds">Topics, each kind of question once</option>
     <option value="list">Reading list (every question)</option>
@@ -43,7 +45,7 @@
   <select id="topic" title="Topic"></select>
   <select id="st" title="Which questions">
     <option value="todo" selected>Not checked</option>
-    <option value="fixed">Split on 21 Dec – please recheck</option>
+    <option value="fixed">Fixed or changed since your check</option>
     <option value="all">All</option>
     <option value="bad">Problems</option>
   </select>
@@ -64,10 +66,16 @@ const $ = id => document.getElementById(id);
 const KEY = "mtg:review";
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
 const save = r => { try { localStorage.setItem(KEY, JSON.stringify(r)); } catch (e) { alert("Could not save in this browser."); } };
-let REV = load(), W, ALL = [], KINDS = [], PNEW = [], POLD = [], PAPERQ = [], shownN = 40;
+let REV = load(), W, ALL = [], KINDS = [], PNEW = [], POLD = [], PAPERQ = [], TYPES = [], shownN = 40;
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const sig = q => { const s = [q.stem || "", q.q, q.a, q.s || "", JSON.stringify(q.parts || ""), q.pic || ""].join("|"); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
-const status = q => { const r = REV[q.id]; if (!r) return "todo"; if (r.sig && r.sig !== sig(q)) return "changed"; return r.s; };
+/* 25 Dec (owner): a Problem that has been dealt with no longer waits in "Not checked". DONE_AT is the time of the newest note in the last file
+   that was worked through; OPEN are the notes that were not followed and are being asked about. Both are updated with every round of fixes. */
+const DONE_AT = "2026-12-24T22:45:41Z", OPEN = new Set([]);
+const status = q => { const r = REV[q.id]; if (!r) return "todo"; if (r.s === "bad") return (r.at || "") <= DONE_AT && !OPEN.has(q.id) ? "fixed" : "bad"; if (r.sig && r.sig !== sig(q)) return "changed"; return r.s; };
+const kst = k => { const s = k.map(status); return s.includes("bad") ? "bad" : s.includes("fixed") ? "fixed" : s.every(x => x === "ok") ? "ok" : s.includes("changed") ? "changed" : s.includes("ok") ? "part" : "todo"; };
+const want = (k, st) => st === "all" || (st === "bad" ? kst(k) === "bad" : st === "fixed" ? /fixed|changed/.test(kst(k)) : /todo|part/.test(kst(k)));
+const roundNo = () => { try { return Math.max(1, +localStorage.getItem("mtg:reviewRound") || 1); } catch (e) { return 1; } };
 const kindKey = q => (q.skill || "") + "|" + String(q.q).replace(/\d+(\.\d+)?/g, "#").replace(/\b[A-Z][a-z]+\b/g, "X").replace(/\s+/g, " ").trim();
 const topicOf = q => (q.tab || "Other") + (q.t && q.t !== q.tab ? " · " + q.t : "");
 
@@ -89,6 +97,20 @@ function init() {
   const byK = new Map();
   ALL.forEach(q => { const k = kindKey(q); if (!byK.has(k)) byK.set(k, []); byK.get(k).push(q); });
   KINDS = [...byK.values()].sort((a, b) => b.length - a.length);
+  /* 25 Dec (owner): types of question. A type is a topic, and inside a big topic the questions that start the same way (the same first step in the hint).
+     Small groups of a topic are kept together. Paper and topic questions of one type are checked together. */
+  { const KS = KINDS.concat(POLD).concat(PNEW), nm = {}, base = q => q.skill || ((q.tab || "Other") + " · " + (q.t || ""));
+    ALL.forEach(q => { if (q.skill) { const o = nm[q.skill] = nm[q.skill] || {}; o[q.t] = (o[q.t] || 0) + 1; } });
+    PAPERQ.forEach(q => { if (q.skill && !nm[q.skill]) nm[q.skill] = { [q.t]: 1 }; });
+    const name = q => q.skill ? Object.entries(nm[q.skill]).sort((a, b) => b[1] - a[1])[0][0] : base(q);
+    const shape = q => { try { return String(W.hintFor(q) || "").replace(/<[^>]+>/g, " ").replace(/^\s*Hint:\s*/, "").replace(/[£]?\d+(\.\d+)?(st|nd|rd|th|p|%|°)?/g, "#").replace(/\b[A-Z][a-z]+\b/g, (w, j) => j === 0 ? w : "X").replace(/\s+/g, " ").trim().split(/[.:?,]/)[0].split(" ").slice(0, 5).join(" "); } catch (e) { return ""; } };
+    const sh = KS.map(k => shape(k[0])), n = {}, m = new Map();
+    KS.forEach((k, j) => { const key = base(k[0]) + "|" + sh[j]; n[key] = (n[key] || 0) + 1; });
+    KS.forEach((k, j) => { let key = base(k[0]) + "|" + sh[j]; if (n[key] < 10) key = base(k[0]) + "|"; if (!m.has(key)) m.set(key, { key, name: name(k[0]), rest: key.endsWith("|"), kinds: [] }); m.get(key).kinds.push(k); });
+    const tot = {}; m.forEach(t => { t.qs = t.kinds.reduce((s, k) => s + k.length, 0); tot[t.name] = (tot[t.name] || 0) + t.qs; t.kinds.sort((a, b) => b.length - a.length || (a[0].id < b[0].id ? -1 : 1)); });
+    TYPES = [...m.values()].sort((a, b) => a.name === b.name ? (a.rest - b.rest) || b.qs - a.qs : tot[b.name] - tot[a.name] || (a.name < b.name ? -1 : 1));
+    const cnt = {}, seen = {}; TYPES.forEach(t => { cnt[t.name] = (cnt[t.name] || 0) + 1; });
+    TYPES.forEach(t => { seen[t.name] = (seen[t.name] || 0) + 1; t.label = t.name + (cnt[t.name] > 1 ? ", type " + seen[t.name] + " of " + cnt[t.name] : ""); }); }
   const topics = [...new Set(ALL.map(topicOf))].sort();
   $("topic").innerHTML = `<option value="*">All topics (${ALL.length})</option>` + topics.map(t => `<option>${esc(t)}</option>`).join("");
   $("who").value = localStorage.getItem("mtg:reviewer") || ""; $("who").onchange = () => { try { localStorage.setItem("mtg:reviewer", $("who").value.trim()); } catch (e) {} };
@@ -98,7 +120,7 @@ function init() {
 /* 22 Dec (owner): parts b and c show the picture of part a of the same question, as the app does. Never a picture from another question of the kind */
 function picOf(q) { let p = q.pic || ""; try { if (!p && W.sharedPic) p = W.sharedPic(q) || ""; } catch (e) {} try { return p ? W.drawPic(p) || "" : ""; } catch (e) { return ""; } }
 function card(q, n, members) {
-  const st = members ? (members.every(m => status(m) === "ok") ? "ok" : members.some(m => status(m) === "bad") ? "bad" : members.some(m => status(m) === "changed") ? "changed" : "todo") : status(q);
+  const st = members ? kst(members) : status(q);
   let opts = ""; try { const o = W.buildQuestion(q).options || []; opts = o.length ? "Options a child may see: " + o.map(esc).join(" · ") : "Typed answer"; } catch (e) {}
   let hint = ""; try { hint = W.hintFor(q) || ""; } catch (e) {}
   let work = ""; try { work = W.workHTML(q) || esc(q.s || ""); } catch (e) { work = esc(q.s || ""); }
@@ -109,38 +131,47 @@ function card(q, n, members) {
     <div class="pic">${picOf(q, members)}</div>
     <div class="ans">Answer: <b>${W.fracHTML ? W.fracHTML(String(q.a)) : esc(q.a)}</b></div>
     <div class="opts">${opts}</div>
-    <details><summary>How to work it out</summary><div class="workbody">${work}</div></details>
-    ${hint ? `<details><summary>Hint</summary>${hint}</details>` : ""}
+    <details open><summary>How to work it out</summary><div class="workbody">${work}</div></details>
+    ${hint ? `<details open><summary>Hint</summary>${hint}</details>` : ""}
     <div class="acts"><button class="bok" data-ok>OK${n > 1 ? " (all " + n + ")" : ""}</button><button class="bbad" data-bad>Problem</button><input data-note placeholder="What is wrong, and what it should say" value="${esc(note)}"><a href="index.html?check=${encodeURIComponent(q.id)}" target="_blank">Open on the app screen</a></div>
   </div>`;
 }
-/* 10 Dec: questions changed after the owner's review, plus kinds whose hint or working changed */
-const FIXED = new Set(["FDP-Y4-017a", "FDP-Y4-017b", "FDP-Y4-019a", "FDP-Y4-019b", "FDP-Y4-055a", "FDP-Y4-055b", "FDP-Y4-055c", "FDP-Y4-065a", "FDP-Y4-065b", "FDP-Y4-073a", "FDP-Y4-073b", "FDP-Y4-073c", "FDP-Y4-075a", "FDP-Y4-075b", "FDP-Y4-075c", "FDP-Y4-099a", "FDP-Y4-099b", "FDP-Y4-100a", "FDP-Y4-100b", "FO-Y4-017a", "FO-Y4-017b", "FO-Y4-027a", "FO-Y4-027b", "FO-Y4-037a", "FO-Y4-037b", "FO-Y4-038a", "FO-Y4-038b", "FO-Y4-040a", "FO-Y4-040b", "FO-Y4-050a", "FO-Y4-050b", "FO-Y4-051a", "FO-Y4-051b", "FO-Y4-0541a", "FO-Y4-0541b", "FO-Y4-0542a", "FO-Y4-0542b", "FO-Y4-076a", "FO-Y4-076b", "FO-Y4-078a", "FO-Y4-078b", "FO-Y4-080a", "FO-Y4-080b", "FO-Y4-082a", "FO-Y4-082b", "FO-Y4-103a", "FO-Y4-103b", "FO-Y4-105a", "FO-Y4-105b", "FO-Y4-105c", "FO-Y4-113a", "FO-Y4-113b", "FO-Y4-122a", "FO-Y4-122b", "FO-Y4-129a", "FO-Y4-129b", "FO-Y4-639a", "FO-Y4-639b", "MMC-Y4-006a", "MMC-Y4-006b", "MMC-Y4-007a", "MMC-Y4-007b", "MMC-Y4-008a", "MMC-Y4-008b", "MMC-Y4-028a", "MMC-Y4-028b", "MMC-Y4-033a", "MMC-Y4-033b", "NPV-Y4-030a", "NPV-Y4-030b", "NPV-Y4-098a", "NPV-Y4-098b", "NPV-Y4-099a", "NPV-Y4-099b", "NPV-Y4-325a", "NPV-Y4-325b", "NPV-Y4-560a", "NPV-Y4-560b", "NPV-Y4-562a", "NPV-Y4-562b", "PZ-Y4-006a", "PZ-Y4-006b", "Y5-B1-003a", "Y5-B1-003b", "Y5-B1-018a", "Y5-B1-018b", "Y5-B1-030a", "Y5-B1-030b", "Y5-B2-003a", "Y5-B2-003b"]);
-const fixedQ = q => FIXED.has(q.id) || status(q) === "bad";
-function count() { $("rvCount").textContent = `Checked: topics ${ALL.filter(q => status(q) === "ok").length} of ${ALL.length} · Papers 5 to 60 ${PAPERQ.filter(q => status(q) === "ok").length} of ${PAPERQ.length}`; }
+function typeState(t, r) { const q = t.kinds.length >= 10 ? 3 : 2, need = Math.min(q * r, t.kinds.length), seen = t.kinds.filter(k => kst(k) !== "todo"), todo = t.kinds.filter(k => kst(k) === "todo"), n = Math.max(0, need - seen.length);
+  return { need, seen, left: n, picks: Array.from({ length: n }, (_, j) => todo[Math.floor(j * todo.length / n)]) }; }
+function count() { const r = roundNo(); $("rvCount").textContent = $("mode").value === "types" ? `Round ${r}: ${TYPES.filter(t => !typeState(t, r).left).length} of ${TYPES.length} types checked` : `Checked: topics ${ALL.filter(q => status(q) === "ok").length} of ${ALL.length} · Papers 5 to 60 ${PAPERQ.filter(q => status(q) === "ok").length} of ${PAPERQ.length}`; }
 function render() {
   const mode = $("mode").value, tp = $("topic").value, st = $("st").value;
   const inTopic = q => tp === "*" || topicOf(q) === tp;
-  let items;
+  let items, done = "";
+  $("topic").style.display = mode === "kinds" || mode === "list" ? "" : "none";
+  if (mode === "types") {
+    const r = roundNo(); items = [];
+    const head = (t, n) => `<div class="type-head">${esc(t.label)}<span>${t.kinds.length} kinds, ${t.qs} questions · ${n} shown</span></div>`;
+    if (st === "todo") TYPES.forEach(t => { const s = typeState(t, r); s.picks.forEach((k, j) => items.push({ q: k[0], members: k, head: j ? "" : head(t, s.picks.length) })); });
+    else TYPES.forEach(t => { const s = typeState(t, r), L2 = (st === "all" ? s.seen.slice(0, s.need).concat(s.picks) : t.kinds).filter(k => want(k, st)); L2.forEach((k, j) => items.push({ q: k[0], members: k, head: j ? "" : head(t, L2.length) })); });
+    const left = TYPES.filter(t => typeState(t, r).left).length;
+    $("help").textContent = `The questions are sorted into ${TYPES.length} types. Round ${r} shows 2 or 3 different examples of each type, with real numbers. What you write about an example is then applied to every question of its type. ${left} types left in this round, ${st === "todo" ? items.length : TYPES.reduce((s, t) => s + typeState(t, r).left, 0)} cards.`;
+    if (st === "todo" && !left) done = `<p>Round ${r} is finished. Export the checks, then start the next round to see different examples of each type.</p><button class="more" id="nextRound">Start round ${r + 1}</button>`;
+  } else
   if (mode === "papers" || mode === "older") {
     const L = mode === "papers" ? PNEW : POLD, parts = L.reduce((t, k) => t + k.length, 0);
-    items = L.map(k => ({ q: k[0], members: k })).filter(x => st === "all" || (st === "bad" ? x.members.some(m => status(m) === "bad") : !x.members.every(m => status(m) === "ok")));
+    items = L.filter(k => want(k, st)).map(k => ({ q: k[0], members: k }));
     const left = items.reduce((t, x) => t + x.members.length, 0);
     $("help").textContent = mode === "papers"
       ? `Papers 5 to 60 and their retakes have ${parts} new question parts of ${new Set(PNEW.map(k => k[0].fam)).size} new kinds, many with a picture or a table. Each card is one part of one kind, with real numbers. The parts of a kind are next to each other: a), b), c). The most-used kinds come first. OK marks every paper and retake question of that kind as checked. ${items.length} cards left, covering ${left} parts.`
       : `These are the questions of Papers 5 to 60 and their retakes that were not rewritten on 21 Dec: ${parts} parts of ${POLD.length} kinds. Each card is one kind, shown once with real numbers. Biggest kinds come first. OK marks every paper and retake question of that kind as checked. ${items.length} cards left, covering ${left} parts.`;
   } else if (mode === "kinds") {
     items = KINDS.filter(k => inTopic(k[0])).map(k => ({ q: k[0], members: k }));
-    if (st === "fixed") items = items.filter(x => x.members.some(fixedQ)).map(x => ({ q: x.members.find(m => status(m) === "bad" || status(m) === "changed") || x.members.find(fixedQ), members: x.members }));
-    else items = items.filter(x => st === "all" || (st === "bad" ? x.members.some(m => status(m) === "bad") : !x.members.every(m => status(m) === "ok")));
+    items = items.filter(x => want(x.members, st)).map(x => ({ q: x.members.find(m => /bad|fixed|changed/.test(status(m))) || x.q, members: x.members }));
     const covered = KINDS.filter(k => inTopic(k[0])).reduce((s, k) => s + k.length, 0);
     $("help").textContent = `Each card is one kind of question, shown once with real numbers. The computer has checked the answers for every set of numbers, so OK marks all questions of that kind as checked. Biggest kinds come first. ${items.length} kinds left here, covering ${items.reduce((s, x) => s + x.members.length, 0)} of ${covered} questions.`;
   } else {
-    items = ALL.filter(inTopic).filter(q => st === "fixed" ? fixedQ(q) : st === "all" || (st === "bad" ? status(q) === "bad" : status(q) !== "ok")).map(q => ({ q, members: null }));
+    items = ALL.filter(inTopic).filter(q => want([q], st)).map(q => ({ q, members: null }));
     $("help").textContent = `Every question in the topic, like a worksheet. ${items.length} to go here.`;
   }
   count();
-  $("out").innerHTML = items.slice(0, shownN).map(x => card(x.q, x.members ? x.members.length : 1, x.members)).join("") + (items.length > shownN ? `<button class="more" id="more">Show more (${items.length - shownN} left)</button>` : "") || "<p>Nothing left to check here.</p>";
+  $("out").innerHTML = done || items.slice(0, shownN).map(x => (x.head || "") + card(x.q, x.members ? x.members.length : 1, x.members)).join("") + (items.length > shownN ? `<button class="more" id="more">Show more (${items.length - shownN} left)</button>` : "") || "<p>Nothing here.</p>";
+  if ($("nextRound")) $("nextRound").onclick = () => { try { localStorage.setItem("mtg:reviewRound", roundNo() + 1); } catch (e) {} shownN = 40; render(); };
   if ($("more")) $("more").onclick = () => { shownN += 40; render(); };
   window.__items = items;
 }

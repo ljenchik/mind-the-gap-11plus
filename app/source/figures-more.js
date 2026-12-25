@@ -97,7 +97,14 @@ function picMore(kind, rest) {
     for (let d = 0; d <= D + 0.001; d += ystep) { const y = Y(d).toFixed(1); g += `<line x1="${ox}" y1="${y}" x2="${ox + W}" y2="${y}" stroke="currentColor" stroke-opacity=".15"/>` + T(ox - 6, +y + 4, String(Math.round(d)), { f: 12, a: "end" }); }
     /* 22 Dec (owner): "make clearer where motorist and where cyclist": a key above the graph, each name beside a line of its colour */
     const lines = js.map((j, i) => `<line x1="${X(j.a)}" y1="${Y(0)}" x2="${X(j.b)}" y2="${Y(j.d)}" stroke="${cols[i]}" stroke-width="3"/>` + `<line x1="${ox + 4 + i * 128}" y1="12" x2="${ox + 34 + i * 128}" y2="12" stroke="${cols[i]}" stroke-width="4"/>` + T(ox + 40 + i * 128, 17, j.n, { f: 14, b: 1, a: "start", c: cols[i] })).join("");
-    return `<svg viewBox="0 0 320 236" width="320" role="img" aria-label="Distance–time graph">${g}<line x1="${ox}" y1="${oy}" x2="${ox + W}" y2="${oy}" ${ink}/><line x1="${ox}" y1="${oy}" x2="${ox}" y2="${oy - H}" ${ink}/>${lines}${T(ox + W / 2, 232, "Time", { f: 12, b: 1 })}${T(12, oy - H / 2, "km", { f: 12, b: 1 })}</svg>`;
+    /* 25 Dec (owner): "make it clearer which line represents what": each name is also written beside its own line, on the side away from the other line */
+    const tAt = (j, d) => j.a + d / j.d * (j.b - j.a);
+    const names = js.map((j, i) => { const o = js[1 - i], wd = j.n.length * 7.6; let best = null;
+      [.3, .7, .15, .85, .5].forEach(f => { const d = j.d * f, x = X(tAt(j, d)), xo = o ? X(tAt(o, Math.min(d, o.d))) : x + 99, left = x < xo || (x === xo && i === 0), gap = Math.abs(x - xo);
+        if (left ? x - 8 - wd < ox + 2 : x + 8 + wd > ox + W) return;
+        if (!best || gap > best.gap) best = { gap, x, y: Y(d), left }; });
+      return best ? T(best.x + (best.left ? -8 : 8), best.y + (best.left ? -6 : 16), j.n, { f: 13, b: 1, a: best.left ? "end" : "start", c: cols[i] }) : ""; }).join("");
+    return `<svg viewBox="0 0 320 236" width="320" role="img" aria-label="Distance–time graph">${g}<line x1="${ox}" y1="${oy}" x2="${ox + W}" y2="${oy}" ${ink}/><line x1="${ox}" y1="${oy}" x2="${ox}" y2="${oy - H}" ${ink}/>${lines}${names}${T(ox + W / 2, 232, "Time", { f: 12, b: 1 })}${T(12, oy - H / 2, "km", { f: 12, b: 1 })}</svg>`;
   }
   if (kind === "target") {   /* target zones 5,7,10 : three scoring areas. zones and rings are circles one inside the other (smallest score outside); hoops are three hoops side by side */
     const style = rest[0], nums = (rest[1] || "").split(",");
