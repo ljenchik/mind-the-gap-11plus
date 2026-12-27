@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Topic review – Maths 11+</title>
+<meta name="robots" content="noindex">
+<style id="own">
+  :root { --ink: #1d2b36; --mute: #5f6f7a; --line: #dfe6ea; --ok: #2b8a3e; --bad: #c92a2a; --teal: #0b7285; }
+  html, body { margin: 0; background: #f4f7f8 !important; color: var(--ink); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header.rv-top { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid var(--line); padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  header.rv-top h1 { font-size: 18px; margin: 0 12px 0 0; }
+  header.rv-top select, header.rv-top input, header.rv-top button { font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  .rv-count { color: var(--mute); font-size: 14px; }
+  main.rv-main { max-width: 980px; margin: 0 auto; padding: 14px; }
+  .rv-help { color: var(--mute); font-size: 14px; margin: 4px 0 12px; }
+  .kind { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 0 0 10px; }
+  .kind.ok { border-left: 6px solid var(--ok); } .kind.bad { border-left: 6px solid var(--bad); } .kind.changed, .kind.fixed { border-left: 6px solid #f08c00; }
+  .type-head { margin: 18px 0 6px; font-size: 15px; font-weight: 600; } .type-head span { font-weight: 400; color: var(--mute); font-size: 13px; margin-left: 8px; }
+  .kind .meta { color: var(--mute); font-size: 13px; display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+  .kind .qq { font-weight: 600; white-space: pre-line; }
+  .kind .ans { margin: 4px 0; } .kind .ans b { color: var(--teal); }
+  .kind details { margin: 4px 0; font-size: 14px; } .kind summary { cursor: pointer; color: var(--teal); }
+  .kind .opts { font-size: 14px; color: var(--mute); }
+  .kind .pic svg { max-width: 300px; height: auto; }
+  .kind .acts { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  .kind .acts button { font: inherit; font-size: 14px; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .kind .acts .bok { border-color: var(--ok); color: var(--ok); } .kind .acts .bbad { border-color: var(--bad); color: var(--bad); }
+  .kind .acts input { flex: 1; min-width: 200px; font: inherit; font-size: 14px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; }
+  .kind .acts a { font-size: 13px; color: var(--teal); }
+  .more { display: block; margin: 14px auto; font: inherit; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--teal); color: var(--teal); background: #fff; cursor: pointer; }
+  .rv-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+</style>
+</head>
+<body>
+<header class="rv-top">
+  <h1>Topic review</h1>
+  <select id="mode" title="How to check">
+    <option value="types" selected>Types of question, 2 or 3 examples of each</option>
+    <option value="papers">New paper questions (21 Dec), each kind once</option>
+    <option value="older">Older paper questions (Papers 5 to 60), each kind once</option>
+    <option value="kinds">Topics, each kind of question once</option>
+    <option value="list">Reading list (every question)</option>
+  </select>
+  <select id="topic" title="Topic"></select>
+  <select id="st" title="Which questions">
+    <option value="todo" selected>Not checked</option>
+    <option value="fixed">Fixed or changed since your check</option>
+    <option value="all">All</option>
+    <option value="bad">Problems</option>
+  </select>
+  <input id="who" placeholder="Your name" size="12">
+  <span class="rv-count" id="rvCount"></span>
+  <button id="exp">Export checks (CSV)</button>
+  <a href="check.html" style="font-size:14px;color:#0b7285">Check page</a>
+</header>
+<main class="rv-main">
+  <p class="rv-help" id="help"></p>
+  <div id="out"><p>Loading the questions…</p></div>
+</main>
+<iframe id="data" src="index.html?check=none" style="display:none" title="data"></iframe>
+<script>
+/* Topic review (9 Dec, owner): check each kind of question once, or read a topic as a list.
+   Uses the same saved checks as the check page, so one CSV export holds everything. */
+const $ = id => document.getElementById(id);
+const KEY = "mtg:review";
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
+const save = r => { try { localStorage.setItem(KEY, JSON.stringify(r)); } catch (e) { alert("Could not save in this browser."); } };
+let REV = load(), W, ALL = [], KINDS = [], PNEW = [], POLD = [], PAPERQ = [], TYPES = [], shownN = 40;
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const sig = q => { const s = [q.stem || "", q.q, q.a, q.s || "", JSON.stringify(q.parts || ""), q.pic || ""].join("|"); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+/* 25 Dec (owner): a Problem that has been dealt with no longer waits in "Not checked". DONE_AT is the time of the newest note in the last file
+   that was worked through; OPEN are the notes that were not followed and are being asked about. Both are updated with every round of fixes. */
+const DONE_AT = "2026-12-27T16:51:57Z", OPEN = new Set([]);
+const status = q => { const r = REV[q.id]; if (!r) return "todo"; if (r.s === "bad") return (r.at || "") <= DONE_AT && !OPEN.has(q.id) ? "fixed" : "bad"; if (r.sig && r.sig !== sig(q)) return "changed"; return r.s; };
+const kst = k => { const s = k.map(status); return s.includes("bad") ? "bad" : s.includes("fixed") ? "fixed" : s.every(x => x === "ok") ? "ok" : s.includes("changed") ? "changed" : s.includes("ok") ? "part" : "todo"; };
+const want = (k, st) => st === "all" || (st === "bad" ? kst(k) === "bad" : st === "fixed" ? /fixed|changed/.test(kst(k)) : /todo|part/.test(kst(k)));
+const roundNo = () => { try { return Math.max(1, +localStorage.getItem("mtg:reviewRound") || 1); } catch (e) { return 1; } };
+const kindKey = q => (q.skill || "") + "|" + String(q.q).replace(/\d+(\.\d+)?/g, "#").replace(/\b[A-Z][a-z]+\b/g, "X").replace(/\s+/g, " ").trim();
+const topicOf = q => (q.tab || "Other") + (q.t && q.t !== q.tab ? " · " + q.t : "");
+
+function init() {
+  W = $("data").contentWindow;
+  const css = W.document.querySelector("style"); if (css) { const st = document.createElement("style"); st.textContent = css.textContent; document.head.insertBefore(st, $("own")); }
+  ALL = W.eval("QUESTIONS").filter(q => !q.paper);
+  /* 21 Dec: the new kinds of paper question (more variety and pictures in Papers 5-60): each part of each kind once */
+  /* 21 Dec d: retakes are checked with their papers (the same kinds with other numbers); the biggest kinds come first */
+  { const pn = q => +String(q.paper).slice(2);
+    const TW = (() => { try { const T = W.CEM_TWIN || {}; return Object.keys(T).flatMap(c => T[c].filter(t => t && !t.same && t.q).map(t => ({ ...t, paper: t.paper || c, twin: true }))); } catch (e) { return []; } })();
+    PAPERQ = W.eval("QUESTIONS").filter(q => q.paper && pn(q) > 4).concat(TW.filter(q => pn(q) > 4));
+    const m = new Map(), tot = {};
+    PAPERQ.filter(q => q.fam).forEach(q => { const k = q.fam + "|" + String(q.pq || "").replace(/\d+/, ""); if (!m.has(k)) m.set(k, []); m.get(k).push(q); tot[q.fam] = (tot[q.fam] || 0) + 1; });
+    PNEW = [...m.entries()].sort((a, b) => { const fa = a[1][0].fam, fb = b[1][0].fam; return fa === fb ? (a[0] < b[0] ? -1 : 1) : tot[fb] - tot[fa] || (fa < fb ? -1 : 1); }).map(e => e[1]);
+    const o = new Map();
+    PAPERQ.filter(q => !q.fam).forEach(q => { const k = kindKey(q); if (!o.has(k)) o.set(k, []); o.get(k).push(q); });
+    POLD = [...o.values()].map(k => k.slice().sort((a, b) => (a.twin ? 1 : 0) - (b.twin ? 1 : 0))).sort((a, b) => b.length - a.length); }
+  const byK = new Map();
+  ALL.forEach(q => { const k = kindKey(q); if (!byK.has(k)) byK.set(k, []); byK.get(k).push(q); });
+  KINDS = [...byK.values()].sort((a, b) => b.length - a.length);
+  /* 25 Dec (owner): types of question. A type is a topic, and inside a big topic the questions that start the same way (the same first step in the hint).
+     Small groups of a topic are kept together. Paper and topic questions of one type are checked together. */
+  { const KS = KINDS.concat(POLD).concat(PNEW), nm = {}, base = q => q.skill || ((q.tab || "Other") + " · " + (q.t || ""));
+    ALL.forEach(q => { if (q.skill) { const o = nm[q.skill] = nm[q.skill] || {}; o[q.t] = (o[q.t] || 0) + 1; } });
+    PAPERQ.forEach(q => { if (q.skill && !nm[q.skill]) nm[q.skill] = { [q.t]: 1 }; });
+    const name = q => q.skill ? Object.entries(nm[q.skill]).sort((a, b) => b[1] - a[1])[0][0] : base(q);
+    const shape = q => { try { return String(W.hintFor(q) || "").replace(/<[^>]+>/g, " ").replace(/^\s*Hint:\s*/, "").replace(/[£]?\d+(\.\d+)?(st|nd|rd|th|p|%|°)?/g, "#").replace(/\b[A-Z][a-z]+\b/g, (w, j) => j === 0 ? w : "X").replace(/\s+/g, " ").trim().split(/[.:?,]/)[0].split(" ").slice(0, 5).join(" "); } catch (e) { return ""; } };
+    const sh = KS.map(k => shape(k[0])), n = {}, m = new Map();
+    KS.forEach((k, j) => { const key = base(k[0]) + "|" + sh[j]; n[key] = (n[key] || 0) + 1; });
+    KS.forEach((k, j) => { let key = base(k[0]) + "|" + sh[j]; if (n[key] < 10) key = base(k[0]) + "|"; if (!m.has(key)) m.set(key, { key, name: name(k[0]), rest: key.endsWith("|"), kinds: [] }); m.get(key).kinds.push(k); });
+    const tot = {}; m.forEach(t => { t.qs = t.kinds.reduce((s, k) => s + k.length, 0); tot[t.name] = (tot[t.name] || 0) + t.qs; t.kinds.sort((a, b) => b.length - a.length || (a[0].id < b[0].id ? -1 : 1)); });
+    TYPES = [...m.values()].sort((a, b) => a.name === b.name ? (a.rest - b.rest) || b.qs - a.qs : tot[b.name] - tot[a.name] || (a.name < b.name ? -1 : 1));
+    const cnt = {}, seen = {}; TYPES.forEach(t => { cnt[t.name] = (cnt[t.name] || 0) + 1; });
+    TYPES.forEach(t => { seen[t.name] = (seen[t.name] || 0) + 1; t.label = t.name + (cnt[t.name] > 1 ? ", type " + seen[t.name] + " of " + cnt[t.name] : ""); }); }
+  const topics = [...new Set(ALL.map(topicOf))].sort();
+  $("topic").innerHTML = `<option value="*">All topics (${ALL.length})</option>` + topics.map(t => `<option>${esc(t)}</option>`).join("");
+  $("who").value = localStorage.getItem("mtg:reviewer") || ""; $("who").onchange = () => { try { localStorage.setItem("mtg:reviewer", $("who").value.trim()); } catch (e) {} };
+  ["mode", "topic", "st"].forEach(id => $(id).onchange = () => { shownN = 40; render(); });
+  render();
+}
+/* 22 Dec (owner): parts b and c show the picture of part a of the same question, as the app does. Never a picture from another question of the kind */
+function picOf(q) { let p = q.pic || ""; try { if (!p && W.sharedPic) p = W.sharedPic(q) || ""; } catch (e) {} try { return p ? W.drawPic(p) || "" : ""; } catch (e) { return ""; } }
+function card(q, n, members) {
+  const st = members ? kst(members) : status(q);
+  let opts = ""; try { const o = W.buildQuestion(q).options || []; opts = o.length ? "Options a child may see: " + o.map(esc).join(" · ") : "Typed answer"; } catch (e) {}
+  let hint = ""; try { hint = W.hintFor(q) || ""; } catch (e) {}
+  let work = ""; try { work = W.workHTML(q) || esc(q.s || ""); } catch (e) { work = esc(q.s || ""); }
+  const note = (REV[q.id] && REV[q.id].note) || "";
+  return `<div class="kind ${st}" data-id="${esc(q.id)}">
+    <div class="meta">${q.paper ? `<span>Paper ${esc(String(q.paper).slice(2))}, question ${esc(q.pq || "")}</span>` : ""}<span>${esc(topicOf(q))}</span><span>${esc(q.lv || "")}</span>${n > 1 ? `<span><b>${n} questions of this kind</b> (this is one of them)</span>` : ""}<span>${esc(q.id)}</span></div>
+    <div class="qq">${W.fracHTML ? W.fracHTML(q.q) : esc(q.q)}</div>
+    <div class="pic">${picOf(q, members)}</div>
+    <div class="ans">Answer: <b>${W.fracHTML ? W.fracHTML(String(q.a)) : esc(q.a)}</b></div>
+    <div class="opts">${opts}</div>
+    <details open><summary>How to work it out</summary><div class="workbody">${work}</div></details>
+    ${hint ? `<details open><summary>Hint</summary>${hint}</details>` : ""}
+    <div class="acts"><button class="bok" data-ok>OK${n > 1 ? " (all " + n + ")" : ""}</button><button class="bbad" data-bad>Problem</button><input data-note placeholder="What is wrong, and what it should say" value="${esc(note)}"><a href="index.html?check=${encodeURIComponent(q.id)}" target="_blank">Open on the app screen</a></div>
+  </div>`;
+}
+function typeState(t, r) { const q = t.kinds.length >= 10 ? 3 : 2, need = Math.min(q * r, t.kinds.length), seen = t.kinds.filter(k => kst(k) !== "todo"), todo = t.kinds.filter(k => kst(k) === "todo"), n = Math.max(0, need - seen.length);
+  return { need, seen, left: n, picks: Array.from({ length: n }, (_, j) => todo[Math.floor(j * todo.length / n)]) }; }
+function count() { const r = roundNo(); $("rvCount").textContent = $("mode").value === "types" ? `Round ${r}: ${TYPES.filter(t => !typeState(t, r).left).length} of ${TYPES.length} types checked` : `Checked: topics ${ALL.filter(q => status(q) === "ok").length} of ${ALL.length} · Papers 5 to 60 ${PAPERQ.filter(q => status(q) === "ok").length} of ${PAPERQ.length}`; }
+function render() {
+  const mode = $("mode").value, tp = $("topic").value, st = $("st").value;
+  const inTopic = q => tp === "*" || topicOf(q) === tp;
+  let items, done = "";
+  $("topic").style.display = mode === "kinds" || mode === "list" ? "" : "none";
+  if (mode === "types") {
+    const r = roundNo(); items = [];
+    const head = (t, n) => `<div class="type-head">${esc(t.label)}<span>${t.kinds.length} kinds, ${t.qs} questions · ${n} shown</span></div>`;
+    if (st === "todo") TYPES.forEach(t => { const s = typeState(t, r); s.picks.forEach((k, j) => items.push({ q: k[0], members: k, head: j ? "" : head(t, s.picks.length) })); });
+    else TYPES.forEach(t => { const s = typeState(t, r), L2 = (st === "all" ? s.seen.slice(0, s.need).concat(s.picks) : t.kinds).filter(k => want(k, st)); L2.forEach((k, j) => items.push({ q: k[0], members: k, head: j ? "" : head(t, L2.length) })); });
+    const left = TYPES.filter(t => typeState(t, r).left).length;
+    $("help").textContent = `The questions are sorted into ${TYPES.length} types. Round ${r} shows 2 or 3 different examples of each type, with real numbers. What you write about an example is then applied to every question of its type. ${left} types left in this round, ${st === "todo" ? items.length : TYPES.reduce((s, t) => s + typeState(t, r).left, 0)} cards.`;
+    if (st === "todo" && !left) done = `<p>Round ${r} is finished. Export the checks, then start the next round to see different examples of each type.</p><button class="more" id="nextRound">Start round ${r + 1}</button>`;
+  } else
+  if (mode === "papers" || mode === "older") {
+    const L = mode === "papers" ? PNEW : POLD, parts = L.reduce((t, k) => t + k.length, 0);
+    items = L.filter(k => want(k, st)).map(k => ({ q: k[0], members: k }));
+    const left = items.reduce((t, x) => t + x.members.length, 0);
+    $("help").textContent = mode === "papers"
+      ? `Papers 5 to 60 and their retakes have ${parts} new question parts of ${new Set(PNEW.map(k => k[0].fam)).size} new kinds, many with a picture or a table. Each card is one part of one kind, with real numbers. The parts of a kind are next to each other: a), b), c). The most-used kinds come first. OK marks every paper and retake question of that kind as checked. ${items.length} cards left, covering ${left} parts.`
+      : `These are the questions of Papers 5 to 60 and their retakes that were not rewritten on 21 Dec: ${parts} parts of ${POLD.length} kinds. Each card is one kind, shown once with real numbers. Biggest kinds come first. OK marks every paper and retake question of that kind as checked. ${items.length} cards left, covering ${left} parts.`;
+  } else if (mode === "kinds") {
+    items = KINDS.filter(k => inTopic(k[0])).map(k => ({ q: k[0], members: k }));
+    items = items.filter(x => want(x.members, st)).map(x => ({ q: x.members.find(m => /bad|fixed|changed/.test(status(m))) || x.q, members: x.members }));
+    const covered = KINDS.filter(k => inTopic(k[0])).reduce((s, k) => s + k.length, 0);
+    $("help").textContent = `Each card is one kind of question, shown once with real numbers. The computer has checked the answers for every set of numbers, so OK marks all questions of that kind as checked. Biggest kinds come first. ${items.length} kinds left here, covering ${items.reduce((s, x) => s + x.members.length, 0)} of ${covered} questions.`;
+  } else {
+    items = ALL.filter(inTopic).filter(q => want([q], st)).map(q => ({ q, members: null }));
+    $("help").textContent = `Every question in the topic, like a worksheet. ${items.length} to go here.`;
+  }
+  count();
+  $("out").innerHTML = done || items.slice(0, shownN).map(x => (x.head || "") + card(x.q, x.members ? x.members.length : 1, x.members)).join("") + (items.length > shownN ? `<button class="more" id="more">Show more (${items.length - shownN} left)</button>` : "") || "<p>Nothing here.</p>";
+  if ($("nextRound")) $("nextRound").onclick = () => { try { localStorage.setItem("mtg:reviewRound", roundNo() + 1); } catch (e) {} shownN = 40; render(); };
+  if ($("more")) $("more").onclick = () => { shownN += 40; render(); };
+  window.__items = items;
+}
+$("out").addEventListener("click", e => {
+  const c = e.target.closest(".kind"); if (!c) return;
+  const ok = e.target.matches("[data-ok]"), bad = e.target.matches("[data-bad]"); if (!ok && !bad) return;
+  const item = window.__items.find(x => x.q.id === c.dataset.id); if (!item) return;
+  const note = c.querySelector("[data-note]").value.trim(), who = $("who").value.trim(), at = new Date().toISOString();
+  if (bad && !note) { c.querySelector("[data-note]").focus(); c.querySelector("[data-note]").placeholder = "Please write what is wrong, then tap Problem"; return; }
+  const list = item.members || [item.q];
+  if (ok) list.forEach(m => { REV[m.id] = { s: "ok", who, at, sig: sig(m), note: item.members && m !== item.q ? "checked as one kind with " + item.q.id : "" }; });
+  else REV[item.q.id] = { s: "bad", who, at, sig: sig(item.q), note: note + (item.members && item.members.length > 1 ? ` (kind of ${item.members.length} questions)` : "") };
+  save(REV); c.className = "kind " + (ok ? "ok" : "bad");
+  count();
+});
+const csvCell = s => `"${String(s == null ? "" : s).replace(/"/g, '""').replace(/\n/g, " / ")}"`;
+$("exp").onclick = () => {
+  const all = W.eval("QUESTIONS").concat(PAPERQ.filter(q => q.twin)), byId = new Map(all.map(q => [q.id, q]));
+  const rows = [["id", "section", "status", "note", "checked_by", "checked_at", "sig", "question", "answer"]]
+    .concat(Object.entries(REV).filter(([id, r]) => r.s === "bad" || !/^checked as one kind/.test(r.note || "")).map(([id, r]) => { const q = byId.get(id) || {}; return [id, q.paper ? "Paper " + String(q.paper).slice(2) : topicOf(q), r.s, r.note || "", r.who || "", r.at || "", r.sig || "", q.q || "", q.a || ""]; }))
+    .concat((() => { try { return JSON.parse(localStorage.getItem("y4maths:reports")) || []; } catch (e) { return []; } })().map(x => { const q = byId.get(x.id) || {}; return [x.id || "", "", "reported in app", x.note || "", x.child || "", x.at ? new Date(x.at).toISOString() : "", x.screen || "", q.q || "", q.a || ""]; }));
+  const blob = new Blob(["﻿" + rows.map(r => r.map(csvCell).join(",")).join("\r\n")], { type: "text/csv" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "question-checks-" + ($("who").value.trim() || "checker").replace(/\W+/g, "-") + "-" + new Date().toISOString().slice(0, 10) + ".csv"; a.click();
+};
+(function wait() { try { const w = $("data").contentWindow; if (w && w.QUESTIONS !== undefined || (w && w.eval && w.eval("typeof QUESTIONS") === "object" && w.eval("typeof drawPic") === "function")) return init(); } catch (e) {} setTimeout(wait, 300); })();
+</script>
+</body>
+</html>
