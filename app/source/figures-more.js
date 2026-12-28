@@ -137,6 +137,18 @@ function picMore(kind, rest) {
     return `<svg viewBox="0 0 320 236" width="320" role="img" aria-label="Distance–time graph">${g}<line x1="${ox}" y1="${oy}" x2="${ox + W}" y2="${oy}" ${ink}/><line x1="${ox}" y1="${oy}" x2="${ox}" y2="${oy - H}" ${ink}/>
       <line x1="${X(a)}" y1="${Y(0)}" x2="${X(b)}" y2="${Y(D)}" stroke="#1971c2" stroke-width="3"/>${T(ox + W / 2, 232, "Time", { f: 12, b: 1 })}${T(12, oy - H / 2, "km", { f: 12, b: 1 })}</svg>`;
   }
+  if (kind === "gtri") {   /* gtri 2,1;5,1;5,3 : a triangle on a grid of 1 cm squares, corners on the grid points */
+    const pts = arg.split(";").map(p => p.split(",").map(Number)), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs) - 1, y0 = Math.min(...ys) - 1, cols = Math.max(...xs) - x0 + 1, rows = Math.max(...ys) - y0 + 1, S = Math.min(34, 300 / cols), W = cols * S + 8, H = rows * S + 8; let g = "";
+    for (let i = 0; i <= cols; i++) g += `<line x1="${4 + i * S}" y1="4" x2="${4 + i * S}" y2="${4 + rows * S}" stroke="currentColor" stroke-opacity=".4" stroke-width="1"/>`;
+    for (let j = 0; j <= rows; j++) g += `<line x1="4" y1="${4 + j * S}" x2="${4 + cols * S}" y2="${4 + j * S}" stroke="currentColor" stroke-opacity=".4" stroke-width="1"/>`;
+    const poly = pts.map(([x, y]) => (4 + (x - x0) * S).toFixed(1) + "," + (4 + (rows - (y - y0)) * S).toFixed(1)).join(" ");
+    return `<svg viewBox="0 0 ${W} ${H}" width="${Math.min(320, W)}" style="max-width:100%" role="img" aria-label="A triangle drawn on a grid of squares">${g}<polygon points="${poly}" fill="#4c6ef5" fill-opacity=".35" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+  }
+  if (kind === "boxf") {   /* boxf 8 cm : a box with its top, front and side named and its length marked (not to scale) */
+    const [L, u] = rest;
+    return `<svg viewBox="0 0 320 210" width="320" style="max-width:100%" role="img" aria-label="A box ${L} ${u} long. Its top, its front and its side are named."><polygon points="40,80 220,80 270,40 90,40" fill="#4c6ef5" fill-opacity=".1" stroke="currentColor" stroke-width="2"/><polygon points="220,80 270,40 270,130 220,170" fill="#4c6ef5" fill-opacity=".22" stroke="currentColor" stroke-width="2"/><rect x="40" y="80" width="180" height="90" ${ink}/>
+      ${T(155, 66, "Top", { f: 15, b: 1 })}${T(130, 131, "Front", { f: 15, b: 1 })}${T(245, 110, "Side", { f: 13, b: 1 })}${T(130, 190, L + " " + u, { b: 1 })}${T(160, 206, "Not to scale", { f: 12 })}</svg>`;
+  }
   if (kind === "lshape") {   /* lshape bottom left top lowerRight unit: an L with right angles, four sides labelled */
     const [b, l, t, r, u] = rest, B = +b, L = +l, Tt = +t, R = +r, k = Math.min(220 / B, 150 / L), ox = 50, oy = 175;
     const X = v => (ox + v * k).toFixed(1), Y = v => (oy - v * k).toFixed(1);

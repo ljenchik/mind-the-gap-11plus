@@ -71,7 +71,7 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&am
 const sig = q => { const s = [q.stem || "", q.q, q.a, q.s || "", JSON.stringify(q.parts || ""), q.pic || ""].join("|"); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 /* 25 Dec (owner): a Problem that has been dealt with no longer waits in "Not checked". DONE_AT is the time of the newest note in the last file
    that was worked through; OPEN are the notes that were not followed and are being asked about. Both are updated with every round of fixes. */
-const DONE_AT = "2026-12-25T15:52:54Z", OPEN = new Set([]);
+const DONE_AT = "2026-12-28T14:53:58Z", OPEN = new Set([]);
 const status = q => { const r = REV[q.id]; if (!r) return "todo"; if (r.s === "bad") return (r.at || "") <= DONE_AT && !OPEN.has(q.id) ? "fixed" : "bad"; if (r.sig && r.sig !== sig(q)) return "changed"; return r.s; };
 const kst = k => { const s = k.map(status); return s.includes("bad") ? "bad" : s.includes("fixed") ? "fixed" : s.every(x => x === "ok") ? "ok" : s.includes("changed") ? "changed" : s.includes("ok") ? "part" : "todo"; };
 const want = (k, st) => st === "all" || (st === "bad" ? kst(k) === "bad" : st === "fixed" ? /fixed|changed/.test(kst(k)) : /todo|part/.test(kst(k)));
@@ -115,13 +115,15 @@ function init() {
   $("topic").innerHTML = `<option value="*">All topics (${ALL.length})</option>` + topics.map(t => `<option>${esc(t)}</option>`).join("");
   $("who").value = localStorage.getItem("mtg:reviewer") || ""; $("who").onchange = () => { try { localStorage.setItem("mtg:reviewer", $("who").value.trim()); } catch (e) {} };
   ["mode", "topic", "st"].forEach(id => $(id).onchange = () => { shownN = 40; render(); });
+  /* 28 Dec (owner: "create review again - I will check"): the page opens on what was fixed since the last check, while there is any */
+  try { if (TYPES.some(t => t.kinds.some(k => /fixed|changed/.test(kst(k))))) $("st").value = "fixed"; } catch (e) {}
   render();
 }
 /* 22 Dec (owner): parts b and c show the picture of part a of the same question, as the app does. Never a picture from another question of the kind */
 function picOf(q) { let p = q.pic || ""; try { if (!p && W.sharedPic) p = W.sharedPic(q) || ""; } catch (e) {} try { return p ? W.drawPic(p) || "" : ""; } catch (e) { return ""; } }
 function card(q, n, members) {
   const st = members ? kst(members) : status(q);
-  let opts = ""; try { const o = W.buildQuestion(q).options || []; opts = o.length ? "Options a child may see: " + o.map(esc).join(" · ") : "Typed answer"; } catch (e) {}
+  let opts = ""; try { const b = W.buildQuestion(q), o = b.options || []; opts = b.pick ? "A child taps the answer from these: " + b.items.map(esc).join(" · ") : b.order ? "A child taps these into order: " + b.items.map(esc).join(" · ") : o.length ? "Options a child may see: " + o.map(esc).join(" · ") : "Typed answer"; } catch (e) {}
   let hint = ""; try { hint = W.hintFor(q) || ""; } catch (e) {}
   let work = ""; try { work = W.workHTML(q) || esc(q.s || ""); } catch (e) { work = esc(q.s || ""); }
   const note = (REV[q.id] && REV[q.id].note) || "";
