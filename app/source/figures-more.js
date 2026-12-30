@@ -341,10 +341,25 @@ function picMore(kind, rest) {
     }
     return `<svg viewBox="0 0 ${x} ${H}" width="${Math.min(340, x * 1.1)}" role="img" aria-label="Growing tile pattern">${g}</svg>`;
   }
-  if (kind === "rectfig") {
-    const [L, W, u] = [+rest[0], +rest[1], rest[2] || "cm"], mx = 210, k = mx / Math.max(L, W * 1.6), w = Math.max(70, Math.min(mx, L * k)), h = Math.max(46, Math.min(130, W * k * 1.6 > 130 ? 130 : W * k * 1.6)), x0 = 50, y0 = 30;
-    return `<svg viewBox="0 0 320 ${y0 + h + 40}" width="320" role="img" aria-label="Rectangle ${L} ${u} by ${W} ${u}"><rect x="${x0}" y="${y0}" width="${w}" height="${h}" ${ink}/>
-      ${T(x0 + w / 2, y0 - 10, L + " " + u, { f: 15, b: 1 })}${T(x0 - 8, y0 + h / 2 + 5, W + " " + u, { f: 15, b: 1, a: "end" })}</svg>`;
+  if (kind === "rectfig") {   /* rectfig 8 3 cm : a rectangle with its sides labelled. 29 Dec: a side can be ? or words (rectfig ? 5 cm, rectfig 3_×_width width -) */
+    const num = v => /^\d+(\.\d+)?$/.test(v), u = rest[2] === "-" ? "" : rest[2] || "cm", lab = v => v === "?" ? "?" : v + (u && (num(v) || /x/.test(v)) ? " " + u : "");
+    const both = num(rest[0]) && num(rest[1]), L = +rest[0], W = +rest[1], mx = 210, k = both ? mx / Math.max(L, W * 1.6) : 1;
+    const w = both ? Math.max(70, Math.min(mx, L * k)) : 200, h = both ? Math.max(46, Math.min(130, W * k * 1.6 > 130 ? 130 : W * k * 1.6)) : 84, x0 = both ? 50 : 96, y0 = 30;
+    return `<svg viewBox="0 0 ${both ? 320 : 330} ${y0 + h + 40}" width="${both ? 320 : 330}" style="max-width:100%" role="img" aria-label="Rectangle ${esc(lab(rest[0]))} by ${esc(lab(rest[1]))}"><rect x="${x0}" y="${y0}" width="${w}" height="${h}" ${ink}/>
+      ${T(x0 + w / 2, y0 - 10, lab(rest[0]), { f: 15, b: 1 })}${T(x0 - 8, y0 + h / 2 + 5, lab(rest[1]), { f: 15, b: 1, a: "end" })}</svg>`;
+  }
+  if (kind === "pctbar") {   /* pctbar 35 £80 [off] : the whole amount as a bar of ten equal parts, with the percentage shaded (29 Dec) */
+    const p = Math.max(0, Math.min(100, +rest[0])), whole = rest[1] || "", off = rest[2] === "off", W = 280, x0 = 20, y0 = 34, h = 34, sx = off ? x0 + W * (1 - p / 100) : x0, sw = W * p / 100; let g = "";
+    g += `<rect x="${sx}" y="${y0}" width="${sw}" height="${h}" fill="#4c6ef5" fill-opacity=".38"/>`;
+    for (let i = 0; i < 10; i++) g += `<rect x="${x0 + i * W / 10}" y="${y0}" width="${W / 10}" height="${h}" ${ink} stroke-width="1.5"/>`;
+    g += T(Math.max(x0 + 26, Math.min(x0 + W - 34, sx + sw / 2)), y0 - 10, p + "%" + (off ? " off" : ""), { f: 16, b: 1 });
+    g += T(x0, y0 + h + 18, "0%", { f: 13 }) + T(x0 + W, y0 + h + 18, "100%", { f: 13 }) + T(x0 + W / 2, y0 + h + 40, "The whole bar is " + whole, { f: 14, b: 1 });
+    return `<svg viewBox="0 0 ${W + 40} ${y0 + h + 50}" width="${W + 40}" style="max-width:100%" role="img" aria-label="A bar for ${esc(whole)} with ${p}% shaded">${g}</svg>`;
+  }
+  if (kind === "mapscale") {   /* mapscale 1 25 km : what a length on the map stands for (29 Dec) */
+    const [a, b, u] = rest, x1 = 70, x2 = 250, y = 46;
+    return `<svg viewBox="0 0 320 92" width="320" style="max-width:100%" role="img" aria-label="${a} cm on the map stands for ${b} ${u}"><line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="currentColor" stroke-width="3"/><line x1="${x1}" y1="${y - 9}" x2="${x1}" y2="${y + 9}" stroke="currentColor" stroke-width="3"/><line x1="${x2}" y1="${y - 9}" x2="${x2}" y2="${y + 9}" stroke="currentColor" stroke-width="3"/>
+      ${T(160, 28, a + " cm on the map", { f: 15, b: 1 })}${T(160, 76, b + " " + u + " in real life", { f: 15, b: 1 })}</svg>`;
   }
   if (kind === "dicenet") {
     const cells = arg.split(";").map(c => { const [xy, d] = c.split("="); const [x, y] = xy.split(",").map(Number); return [x, y, +d]; });
@@ -365,7 +380,7 @@ function picMore(kind, rest) {
     return `<svg viewBox="0 0 300 ${bars.length * (h + 16)}" width="300" role="img" aria-label="${bars.map(([d, n]) => `A bar in ${d} equal parts with ${n} shaded`).join(". ")}">${g}</svg>`;
   }
   if (kind === "balls") {   /* balls red=3,blue=4 : counters of each colour, mixed up (25 Dec) */
-    const COL = { red: "#e03131", blue: "#1971c2", green: "#2f9e44", yellow: "#f2c200", white: "#ffffff", black: "#212529", orange: "#f08c00", purple: "#ae3ec9", grey: "#adb5bd", pink: "#f783ac" };
+    const COL = { red: "#e03131", blue: "#1971c2", green: "#2f9e44", yellow: "#f2c200", white: "#ffffff", black: "#212529", orange: "#f08c00", purple: "#ae3ec9", grey: "#adb5bd", pink: "#f783ac", gold: "#e0a800", silver: "#ced4da" };
     const list = arg.split(",").flatMap(p => { const [c, n] = p.split("="); return Array(+n).fill(c); }), per = Math.min(8, Math.max(4, Math.ceil(Math.sqrt(list.length * 2)))), rows = Math.ceil(list.length / per);
     const order = list.map((c, i) => [c, (i * 7 + 3) % list.length, i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]);
     const g = order.map((c, i) => `<circle cx="${28 + (i % per) * 34}" cy="${26 + Math.floor(i / per) * 34}" r="13" fill="${COL[c] || "#ccc"}" stroke="currentColor" stroke-width="2"/>`).join("");
