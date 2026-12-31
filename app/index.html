@@ -455,6 +455,9 @@ select.year { font: inherit; font-weight: 700; border: 0; border-radius: 999px; 
 .starter-btn { display: grid; gap: 2px; width: 100%; text-align: left; background: var(--surface); color: var(--ink); border: 2px solid var(--accent); border-radius: 16px; padding: 14px 18px; margin-bottom: 12px; cursor: pointer; }
 .starter-btn .t1 { font-family: var(--display); font-size: 1.25rem; font-weight: 700; color: var(--accent); }
 .starter-btn .t2 { font-size: .92rem; color: var(--muted); }
+/* 31 Dec (audit): the Initial assessment is the one clear first step, so its tile is the filled one */
+.starter-btn { background: var(--accent); color: var(--accent-ink); } .starter-btn .t1 { color: var(--accent-ink); } .starter-btn .t2 { color: var(--accent-ink); opacity: .9; }
+.tabbar button { font-size: .9rem; }
 .st-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .st-timer { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 700; }
 .st-nav { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 16px; scrollbar-width: thin; }   /* 22 Dec (owner): room between the numbers and the scroll bar */
@@ -536,6 +539,7 @@ details.quiet > summary { cursor: pointer; color: var(--accent); font-weight: 60
 .tables-row svg { width: 26px; height: 26px; flex: none; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .tables-row span { display: grid; gap: 2px; } .tables-row small { color: var(--muted); font-weight: 400; font-size: .88rem; }
 /* 23 Dec (owner): one row on Home. The main box (Initial assessment, later Today's practice) beside Practice papers */
+#pPast { display: none !important; }
 .homerow { display: flex; gap: 10px; align-items: stretch; margin-bottom: 12px; } .homerow[hidden] { display: none; }
 .planlist { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
 .pcard { background: var(--surface); border: 2px solid var(--line); border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; display: grid; gap: 10px; } .pcard[hidden] { display: none; }
@@ -581,6 +585,7 @@ a { color: var(--accent); }   /* 28 Dec: links follow the theme; the browser's b
 /* heat map */
 .heat { display: grid; gap: 12px; }
 .heat .hrow { display: grid; gap: 6px; }
+.heat details.hfold { display: block; border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; } .heat details.hfold > summary { cursor: pointer; padding: 12px 0; min-height: 44px; } .heat details.hfold[open] { padding-bottom: 12px; }
 .heat .hrow > b { font-family: var(--display); font-weight: 600; }
 .heat .hcells { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
 .hcell { border: 0; border-radius: 10px; padding: 8px 10px; text-align: left; display: grid; gap: 2px; min-height: 62px; color: #13262d; font-weight: 700; font-size: .85rem; line-height: 1.25; }
@@ -751,7 +756,6 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
   <dialog id="meDlg" class="medlg" aria-labelledby="meTitle"><div id="meBox"></div></dialog>
   <div class="assigned" id="assigned" hidden><div><strong>A test has been set for you</strong><br><span id="assignedInfo" class="muted"></span></div><button class="primary" id="assignedGo" type="button">Start test</button></div>
   <div class="assigned gone" id="lookRow" hidden><div><strong>Looking around</strong><br><span class="muted">Add your child to keep progress.</span></div><button class="primary" id="lookAdd" type="button">Add your child</button></div>
-  <div class="pcard" id="parentCard" hidden></div>
   <div class="homerow" id="homeRow">
   <button class="starter-btn" id="starterBtn" type="button"><span class="t1" id="starterT1">Initial assessment</span><span class="t2" id="starterT2">Start here: one test shows what to practise</span></button>
   <button class="today-btn" id="todayBtn" type="button"><span class="t1" id="todayT1">Today's practice</span><span class="t2" id="todayT2">About 10 minutes · mixed topics</span></button>
@@ -760,6 +764,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
   <button class="checkup-btn" id="checkupBtn" type="button" hidden><span class="t1" id="checkupT1">Starting check-up</span><span class="t2" id="checkupT2">20 harder questions like a real test · finds your strong and weak topics</span></button>
   <p class="planline" id="planLine" hidden style="display:none"></p>
   <button class="linkbtn weeklink" id="weekLink" type="button" hidden>See this week's plan and topics to learn</button>
+  <div class="pcard" id="parentCard" hidden></div>
   <button class="linkbtn weeklink" id="fullLink" type="button" hidden>Next step: the Initial assessment, up to 30 minutes</button>
   <button class="checkup-btn" id="mistakesBtn" type="button" hidden><span class="t1">Review my mistakes</span><span class="t2" id="mistakesT2"></span></button>
   <button class="checkup-btn" id="plan2Btn" type="button" hidden><span class="t1" id="plan2T1"></span><span class="t2" id="plan2T2"></span></button>
@@ -854,7 +859,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
       <div id="pBill" hidden></div>
       <div id="pPlan" hidden></div>
       <div id="pPast" hidden><div class="pastrow"><span><b>Link to past CSSE papers</b></span><button class="ghost" id="pPastBtn" type="button">Open</button></div></div>
-      <p class="muted small" id="pFoot" style="margin-top:14px"><a href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></p>
+      <p class="muted small" id="pFoot" style="margin-top:14px"><a href="#" id="pPastLink">Past CSSE papers</a> · <a href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></p>
       <div id="pReports" hidden></div>
       <div id="pSet" hidden></div>
       <div id="pKids"></div>
@@ -2702,11 +2707,11 @@ function renderTopics() {
     const bk = "bestPct:" + t + (YEAR === 4 ? "" : ":Y" + YEAR), best = store.get(bk);
     const b = document.createElement("button");
     b.type = "button"; b.className = "topic" + (t === MIXED ? " mixed" : ""); b.setAttribute("aria-pressed", PICKS.has(t));
-    const hr = isSkill(t) || t === MIXED ? (HEAT || []).find(r => r.main === t) : null, tried = hr ? hr.cells.filter(c => c.pct != null) : [];
-    const avg = tried.length ? Math.round(tried.reduce((a, c) => a + c.pct, 0) / tried.length) : null, band = avg == null ? "hnone" : HEAT_BANDS.find(([m]) => avg >= m)[1];
+    const hr = isSkill(t) || t === MIXED ? (HEAT || []).find(r => r.main === t) : null, tried = hr ? hr.cells.filter(c => c.pct != null) : [], full = tried.filter(c => !c.few);
+    const avg = full.length ? Math.round(full.reduce((a, c) => a + c.pct, 0) / full.length) : null, band = avg == null ? "hnone" : HEAT_BANDS.find(([m]) => avg >= m)[1];
     b.innerHTML = `<h3></h3><div class="meta"><span class="parts"></span></div>`;
     b.querySelector("h3").textContent = t;
-    b.querySelector(".parts").textContent = hr ? (tried.length ? `${tried.length} of ${hr.cells.length} parts tried · ${avg}% right` : hr.cells.length + " part" + (hr.cells.length > 1 ? "s" : "")) : "";   /* 25 Dec: progress where the child chooses */
+    b.querySelector(".parts").textContent = hr ? (tried.length ? `${tried.length} of ${hr.cells.length} parts tried${avg == null ? "" : " · " + avg + "% right"}` : hr.cells.length + " part" + (hr.cells.length > 1 ? "s" : "")) : "";   /* 25 Dec: progress where the child chooses */
     b.onclick = () => {   /* tap to pick a topic, tap a picked topic to remove it */
       if (PICKS.has(t)) PICKS.delete(t); else PICKS.add(t);
       topic = PICKS.has(t) ? t : [...PICKS][0] || topic; type = "All"; PARTS.clear(); renderTopics(); renderSetup();
@@ -2839,10 +2844,17 @@ function pausedPaper(name) {   /* the saved copy of one paper, or with no name t
   return (store.get("pausedList") || []).map(n => ok(store.get("paused:" + n))).filter(Boolean).sort((a, b) => b.at - a.at)[0] || null;
 }
 function clearPaused(name) { store.set("paused:" + name, null); store.set("pausedList", (store.get("pausedList") || []).filter(n => n !== name)); }
-function pausePaper() { savePaper(); leaveSet(); openPapers("pt"); }
+/* 31 Dec (audit): a typed answer is kept when the child moves on without Submit. Returns true when it was stored (the paper has then moved to the next question). */
+function savePending() {
+  if (!run || !paperNav() || run.retake) return false;
+  const btn = $("checkTyped"), box = $("options"); if (!btn || !box || !btn.offsetParent) return false;
+  if (![...box.querySelectorAll('input:not([type="hidden"])')].some(i => i.value.trim())) return false;
+  const i0 = run.i; btn.click(); return run.i !== i0;
+}
+function pausePaper() { if (run) { const i0 = run.i; if (savePending()) run.i = i0; } savePaper(); leaveSet(); openPapers("pt"); }
 function mockTick() {
   clearInterval(window.__tick);
-  const tick = () => { if (!run || !run.mock) return; if (!run.deadline) { $("qtime").textContent = fmtTime((Date.now() - run.startedAt) / 1000); return; } const left = Math.max(0, (run.deadline - Date.now()) / 1000); $("qtime").textContent = fmtTime(left) + " left"; if (left <= 0) { clearInterval(window.__tick); finish(); } };
+  const tick = () => { if (!run || !run.mock) return; if (!run.deadline) { $("qtime").textContent = fmtTime((Date.now() - run.startedAt) / 1000); return; } const left = Math.max(0, (run.deadline - Date.now()) / 1000); $("qtime").textContent = fmtTime(left) + " left"; if (left <= 0) { clearInterval(window.__tick); savePending(); finish(); } };
   window.__tick = setInterval(tick, 1000); tick();
 }
 function resumePaper(p) {
@@ -2868,8 +2880,7 @@ function addItems(list) { list.forEach(q => run.items.push({ q, built: buildQues
 function newRun(fromMistakes) {
   run = { items: [], i: 0, score: 0, marks: 0, totalMarks: 0, answered: 0, missed: [], fromMistakes, times: [], startedAt: Date.now() };
   clearInterval(window.__tick);
-  window.__tick = setInterval(() => { if (run && !$("quiz").hidden) $("qtime").textContent = fmtTime((Date.now() - run.startedAt) / 1000); }, 1000);
-  $("qtime").textContent = "0:00";
+  $("qtime").textContent = "";   /* 31 Dec (audit): no clock in topic practice; a paper starts its own clock */
 }
 const fmtTime = s => Math.floor(s / 60) + ":" + String(Math.round(s % 60)).padStart(2, "0");
 const PAPER = {
@@ -3397,13 +3408,13 @@ function finish() {
   const pct = run.totalMarks ? run.marks / run.totalMarks : 0;
   clearInterval(window.__tick);
   const total = run.times.reduce((a, b) => a + b, 0), avg = run.times.length ? total / run.times.length : 0;
-  let timeMsg = paperNav() ? `Time: ${fmtTime(runSecs())}.` : run.times.length ? `Time: ${fmtTime(total)}, about ${Math.round(avg)} second${Math.round(avg) === 1 ? "" : "s"} a question.` : "";
+  let timeMsg = paperNav() ? `Time: ${fmtTime(runSecs())}.` : "";
   if (!run.fromMistakes && answered >= MIN_FOR_BEST) {
     const prev = store.get("avgTime:" + topic);
     if (prev) timeMsg += avg < prev - 1 ? ` That's faster than your last set (${Math.round(prev)} s).` : avg > prev + 1 ? ` Your last set was ${Math.round(prev)} s a question.` : " About the same pace as last time.";
     store.set("avgTime:" + topic, avg);
   }
-  $("doneTime").textContent = `${run.score} of ${answered} questions right. ` + timeMsg;
+  $("doneTime").textContent = `${run.score} of ${answered} question${answered === 1 ? "" : "s"} right. ` + timeMsg;
   $("doneMsg").textContent = pct === 1 ? "Full marks." : pct >= .8 ? "Great work. Have a look at the ones you missed." : pct >= .5 ? "Good effort. Practising your mistakes will help most." : (run.paperName ? "Keep going." : "Keep going. Read the working for each one you missed, then practise your mistakes.");
   if (run.fixFor) $("doneMsg").textContent = fixedPapers().includes(run.fixFor) ? "Well done. The next paper is now open." : "Answer at least most of the questions to open the next paper.";
   $("retryMissed").hidden = run.missed.length === 0;
@@ -3448,12 +3459,13 @@ function readCount() {
 const savedCount = store.get("count"); if (savedCount) $("count").value = savedCount;
 $("start").onclick = () => { FROM_SETUP = true; try { start(); } finally { FROM_SETUP = false; } };
 $("count").onkeydown = e => { if (e.key === "Enter") $("start").onclick(); };
-$("skip").onclick = () => { if (paperNav()) { run.i++; renderQ(); return; } if (run.i >= run.items.length - 1) return; const it = run.items.splice(run.i, 1)[0]; it.skipped = (it.skipped || 0) + 1; run.items.push(it); renderQ(); };
+$("skip").onclick = () => { if (paperNav()) { if (savePending()) return; run.i++; renderQ(); return; } if (run.i >= run.items.length - 1) return; const it = run.items.splice(run.i, 1)[0]; it.skipped = (it.skipped || 0) + 1; run.items.push(it); renderQ(); };
 $("next").onclick = () => { if (Date.now() - (run.answeredAt || 0) < 400) return; run.i++; renderQ(); };
-$("prev").onclick = () => { if (run.i > 0) { run.i--; renderQ(); } };
+$("prev").onclick = () => { if (run.i > 0) { const i0 = run.i; savePending(); run.i = i0 - 1; renderQ(); } };
 /* 23 Dec: Finish used to end a paper at once, even with 49 parts not answered. It now asks first */
 function askFinish() {
   if (!run) return;
+  { const i0 = run.i; if (savePending()) { run.i = i0; renderQ(); } }
   const n = run.items.length, done = paperNav() ? run.items.filter(x => run.given && run.given[x.q.id]).length : Math.min(n, run.answered || 0);
   if (done >= n || (!done && !isPaper())) return finish();
   window.__endAsk = true;
@@ -3592,7 +3604,7 @@ function startMock(set) {
   newRun(false); run.mock = true; run.deadline = set && !set.minutes ? 0 : Date.now() + ((set && set.minutes) || MOCK_MIN) * 60000;
   if (set) run.assignedAt = set.at;
   clearInterval(window.__tick);
-  const tick = () => { if (!run || !run.mock) return; if (!run.deadline) { $("qtime").textContent = fmtTime((Date.now() - run.startedAt) / 1000); return; } const left = Math.max(0, (run.deadline - Date.now()) / 1000); $("qtime").textContent = fmtTime(left) + " left"; if (left <= 0) { clearInterval(window.__tick); finish(); } };
+  const tick = () => { if (!run || !run.mock) return; if (!run.deadline) { $("qtime").textContent = fmtTime((Date.now() - run.startedAt) / 1000); return; } const left = Math.max(0, (run.deadline - Date.now()) / 1000); $("qtime").textContent = fmtTime(left) + " left"; if (left <= 0) { clearInterval(window.__tick); savePending(); finish(); } };
   window.__tick = setInterval(tick, 1000); tick();
   addItems(set ? set.items.map(q => ({ ...q })) : mixedSet(MOCK_N));
   show("quiz"); renderQ();
@@ -3680,8 +3692,12 @@ function checkPin() {
 /* 2 Dec (owner): one simple page. All children at the top; the chosen child's progress; then Account (only needed to pay or to use
    another device) and app settings. The Tests, Questions and Reported problems tabs are gone. */
 function pStripHTML(sel) {
-  const line = k => asChild(k.id, () => { const p = store.get("plan") || {}; if (!p.testDate) return "No test date yet";
-    const w = Math.max(0, Math.ceil((new Date(p.testDate) - Date.now()) / (7 * 864e5))); return "Test in " + w + " week" + (w === 1 ? "" : "s"); });
+  /* 31 Dec (audit): the child's row tells a parent where the child is: last practised, the assessment, papers done, and the test date if one is set */
+  const line = k => asChild(k.id, () => { const p = store.get("plan") || {}, res = profResults(), a = res.find(r => r.att), papers = new Set(res.filter(r => r.exam && !r.again).map(r => r.name)).size;
+    const last = Math.max(0, ...getHistory().slice(-50).map(x => x.at || 0), ...res.slice(0, 5).map(r => r.at || 0));
+    const bits = [last ? "Last practised " + new Date(last).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "Not started yet", a ? `Initial assessment ${a.marks} / ${a.total}` : "", papers ? `${papers} paper${papers === 1 ? "" : "s"} done` : ""];
+    if (p.testDate) { const w = Math.max(0, Math.ceil((new Date(p.testDate) - Date.now()) / (7 * 864e5))); bits.push("Test in " + w + " week" + (w === 1 ? "" : "s")); }
+    return bits.filter(Boolean).join(" · "); });
   /* 2 Dec (owner): this week in one line, and the estimated score with its change since the paper before */
   const week = k => asChild(k.id, () => { const h = getHistory().filter(x => x.answered > 0 && x.at > Date.now() - 7 * 864e5);
     const m = Math.round(h.reduce((a, x) => a + (x.secs || 0), 0) / 60); return h.length ? `This week: ${m} min · ${h.length} set${h.length === 1 ? "" : "s"}` : "Nothing practised this week"; });
@@ -3971,7 +3987,7 @@ function renderPracticeTests() {
 $("examMode").onchange = e => store.set("examMode", !!e.target.checked);
 function openPapers(mode) { $("examMode").checked = examMode(); $("pvPT").hidden = mode !== "pt"; $("pvPast").hidden = mode !== "past"; renderPast(); renderPracticeTests(); showPanel("pastView"); }
 $("pastBtn").onclick = () => openPapers("past");
-$("pPastBtn").onclick = () => openPapers("past");   /* past papers live on the Parents page (owner, 6 Dec) */
+$("pPastBtn").onclick = () => openPapers("past"); $("pPastLink").onclick = e => { e.preventDefault(); openPapers("past"); };   /* 31 Dec: the link sits at the foot of Parents, the row is not shown */   /* past papers live on the Parents page (owner, 6 Dec) */
 $("ptBtn").onclick = () => openPapers("pt");
 $("backPast").onclick = () => showPanel("home");
 $("ppSave").onclick = () => {
@@ -4882,7 +4898,7 @@ function planMarkDone() {
 function planTimer(mins) {   /* practice ends when the parent's minutes a day are up (owner, 2 Dec) */
   if (!run || !mins) return; run.timeUp = Date.now() + mins * 60000; clearInterval(window.__tick);
   window.__tick = setInterval(() => { if (!run || !run.timeUp || $("quiz").hidden) return; const left = Math.max(0, (run.timeUp - Date.now()) / 1000);
-    $("qtime").textContent = fmtTime(left) + " left"; if (left <= 0) { clearInterval(window.__tick); run.timeUp = 0; finish(); } }, 1000);
+    $("qtime").textContent = fmtTime(left) + " left"; if (left <= 0) { clearInterval(window.__tick); run.timeUp = 0; savePending(); finish(); } }, 1000);
 }
 function startPlanDay(day) {
   window.__planIdx = day && day.i != null ? day.i : null;
@@ -4935,15 +4951,12 @@ function profResults() {
 /* estimate like a school predicted grade: exam-level results give a score out of 60; otherwise use year-level work */
 function profPredict(res) {
   const pc = r => r.marks / r.total * 100, avg = a => Math.round(a.reduce((x, r) => x + pc(r), 0) / a.length);
-  /* 28 Dec: a paper given up before half of it was answered is not a measure of the child, so it is left out of the estimate */
-  const exam = res.filter(r => r.total && (r.exam || (r.att && r.att.level === "y56" && r.att.sit !== "Q")) && !(r.exam && r.answered != null && r.answered < 25) && !r.again).slice(0, 3);   /* 31 Dec: another go at the same paper is not counted, as the app says */
-  const gentle = exam.length && exam.every(r => /^Paper [1-4]$/.test(r.name));
-  const year = res.filter(r => r.total && r.att && r.att.level === "y4").slice(0, 2);
-  const src = exam.length ? exam : year; if (!src.length) return "";
-  const p = avg(src), band = p >= 85 ? "Ahead" : p >= 70 ? "On track" : "Working towards";
-  const est = exam.length ? `<span>Estimated CSSE score today: <b class="big">${Math.round(p * 0.6)} / 60</b> (${p}%)</span><span class="muted">From ${exam.map(r => stEsc(r.name)).join(", ")}.${gentle ? " Papers 1 to 4 are easier than the exam, so this is a first guide." : exam.every(r => (r.att && r.att.total <= 40) || /^Paper [1-4]$/.test(r.name)) ? " The Initial assessment is shorter than the exam, so this is a first guide." : ""}</span>`
-    : `<span>Working at <b>${p}%</b> on Year 4 questions.</span><span class="muted">Do an exam-like or past paper for an estimated score out of 60.</span>`;
-  return `<div class="pred"><span class="muted">Predicted, like a school grade (if progress carries on at this rate)</span><b class="big">${band}</b>${est}</div>`;
+  /* 31 Dec (audit): only full papers give an estimate. The 23-mark Initial assessment does not (its score is under Results), and there are no band words:
+     the real result is standardised by age and joined with the English paper. A paper given up before half of it, and another go at the same paper, are left out. */
+  const exam = res.filter(r => r.total && (r.exam || (r.att && r.att.level === "y56" && r.att.sit !== "Q" && r.att.total > 40)) && !(r.exam && r.answered != null && r.answered < 25) && !r.again).slice(0, 3);
+  if (!exam.length) return "";
+  const gentle = exam.every(r => /^Paper [1-4]$/.test(r.name)), p = avg(exam);
+  return `<div class="pred"><span class="muted">Estimated CSSE maths mark</span><span><b class="big">${Math.round(p * 0.6)} / 60</b> (${p}%)</span><span class="muted">The average of ${exam.map(r => stEsc(r.name)).join(", ")}.${gentle ? " Papers 1 to 4 are easier than the exam, so this is a first guide." : ""} The real CSSE result is standardised by age and joined with the English paper, so this is a guide only.</span></div>`;
 }
 function profTrendSVG(rows) {
   const pts = rows.slice().reverse().filter(r => r.total).slice(-12); if (pts.length < 2) return "";
@@ -4971,13 +4984,14 @@ function heatData() {
     const a = byId[id] || [0, 0], b = prac[id] || [0, 0], t = a[1] + b[1];
     /* the assessment counts double: it is exam conditions with no second go */
     const pct = t ? Math.round((2 * a[0] + b[0]) / (2 * a[1] + b[1]) * 100) : null;
-    return { id, name: SKILL_NAME[id], main, pct, n: t, band: pct == null ? "hnone" : HEAT_BANDS.find(([m]) => pct >= m)[1] };
+    const few = t > 0 && t < 3;   /* 31 Dec (audit): one or two questions do not make a score, so the square is not coloured yet */
+    return { id, name: SKILL_NAME[id], main, pct, n: t, few, right: a[0] + b[0], band: pct == null || few ? "hnone" : HEAT_BANDS.find(([m]) => pct >= m)[1] };
   }) }));
 }
-function heatHTML(rows, small) {
-  const sum = r => { const t = r.cells.filter(c => c.pct != null); return small || !t.length ? "" : ` <span class="muted small">· ${Math.round(t.reduce((a, c) => a + c.pct, 0) / t.length)}% right · ${t.length} of ${r.cells.length} part${r.cells.length > 1 ? "s" : ""} tried</span>`; };
-  return `<div class="heat${small ? " small" : ""}">${rows.map(r => `<div class="hrow"><b>${stEsc(r.main)}${sum(r)}</b><div class="hcells">${r.cells.map(c =>
-    `<button type="button" class="hcell ${c.band}" data-topic="${stEsc(c.main)}" data-type="${stEsc(c.name)}" title="${stEsc(c.name)}: ${c.pct == null ? "not tried yet" : c.pct + "%"}"${small ? " tabindex=\"-1\"" : ""}><span>${stEsc(c.name)}</span><span class="p">${c.pct == null ? "–" : c.pct + "%"}</span><span class="q">${c.n ? c.n + " question" + (c.n > 1 ? "s" : "") : "not tried yet"}</span></button>`).join("")}</div></div>`).join("")}</div>`;
+function heatHTML(rows, small, fold) {   /* fold: each topic is one line that opens (the Progress page) */
+  const sum = r => { const t = r.cells.filter(c => c.pct != null), full = t.filter(c => !c.few); return small || !t.length ? "" : ` <span class="muted small">· ${full.length ? Math.round(full.reduce((a, c) => a + c.pct, 0) / full.length) + "% right · " : ""}${t.length} of ${r.cells.length} part${r.cells.length > 1 ? "s" : ""} tried</span>`; };
+  return `<div class="heat${small ? " small" : ""}">${rows.map(r => `${fold ? '<details class="hrow hfold"><summary>' : '<div class="hrow">'}<b>${stEsc(r.main)}${sum(r)}</b>${fold ? "</summary>" : ""}<div class="hcells">${r.cells.map(c =>
+    `<button type="button" class="hcell ${c.band}" data-topic="${stEsc(c.main)}" data-type="${stEsc(c.name)}" title="${stEsc(c.name)}: ${c.pct == null ? "not tried yet" : c.few ? c.right + " of " + c.n + " right so far" : c.pct + "%"}"${small ? " tabindex=\"-1\"" : ""}><span>${stEsc(c.name)}</span><span class="p">${c.pct == null ? "–" : c.few ? c.right + " of " + c.n : c.pct + "%"}</span><span class="q">${c.few ? "right so far" : c.n ? c.n + " questions" : "not tried yet"}</span></button>`).join("")}</div>${fold ? "</details>" : "</div>"}`).join("")}</div>`;
 }
 const HEAT_LEGEND = `<div class="hlegend"><span><i class="h0"></i>under 30%</span><span><i class="h1"></i>30–49%</span><span><i class="h2"></i>50–69%</span><span><i class="h3"></i>70–84%</span><span><i class="h4"></i>85% and over</span><span><i class="hnone"></i>not tried</span></div>`;
 function weakSkills(n) {
@@ -5125,27 +5139,27 @@ function renderProfile(into, parent) {   /* parent = { id }: shown inside Parent
   box.innerHTML = `<div class="prof" style="display:grid;gap:12px">
     ${kids.length > 1 && !parent ? `<div class="kids" role="group" aria-label="Choose a child">${kids.map(c => `<button type="button" class="ghost" data-kid="${stEsc(c.id)}" aria-pressed="${c.id === CHILD}">${avatarHTML(c, "kidav")}${stEsc(c.name || "Child 1")}</button>`).join("")}</div>` : ""}
     ${parent ? "" : `<h2>${stEsc(progName())}</h2>`}
-    ${parent ? "" : `<p class="muted small" style="margin:-6px 0 0">A parent can see this page too${Cloud.on ? ", and gets a short email about your week" : ""}.</p>`}
-    ${!parent && (() => { try { return Cloud.on && !Cloud.signedIn; } catch (e) { return false; } })() ? '<p class="muted small">Progress is kept on this device only. A parent can keep it safe in Parents → Parent\'s account.</p>' : ""}
     <p class="muted">${plan.testDate ? "Test on " + new Date(plan.testDate).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) + " (" + Math.max(0, Math.ceil((new Date(plan.testDate) - Date.now()) / (7 * 864e5))) + " weeks to go)" : ""}</p>
-    ${profPredict(res) || '<div class="pred"><span class="muted">Estimated CSSE score</span><span>Shows after the Initial assessment or a practice paper.</span></div>'}
-    <div class="stats"><div class="stat"><b>${sets}</b>set${sets === 1 ? "" : "s"} done</div><div class="stat"><b>${mins}</b>minutes this week</div><div class="stat"><b>${days}</b>day${days === 1 ? "" : "s"} practised</div><div class="stat"><b>${missed}</b>mistakes to review</div></div>
+    ${profPredict(res) || '<div class="pred"><span class="muted">Estimated CSSE maths mark</span><span>Shows after the first practice paper.</span></div>'}
+    <div class="stats"><div class="stat"><b>${sets}</b>set${sets === 1 ? "" : "s"} done</div><div class="stat"><b>${mins}</b>minutes this week</div><div class="stat"><b>${days}</b>day${days === 1 ? "" : "s"} practised</div><div class="stat"><b>${missed}</b>mistake${missed === 1 ? "" : "s"} to review</div></div>
     ${due && !parent ? `<button class="primary" id="profMistakes" type="button">Review my mistakes (${due} due)</button>` : ""}
-    ${(() => { const rows = heatData(), h = heatHTML(rows), all = (h.match(/class="hcell /g) || []).length, none = (h.match(/not tried yet<\/span>/g) || []).length;
-      if (parent) return fold("Topic scores", `${all - none} of ${all} parts tried`, `<p class="muted small">Every topic and part, from the Initial assessment and practice. Tap a square to practise it.</p>${h}${HEAT_LEGEND}`);
-      /* 23 Dec: the child's page shows the topics that have a score; the rest wait in one closed line */
-      if (none === all) return fold("Topic scores", "", `<p class="muted">No scores yet. They show here after the Initial assessment or some practice.</p>`);
-      const some = rows.filter(r => r.cells.some(c => c.pct != null)), rest = rows.filter(r => !r.cells.some(c => c.pct != null));
-      return fold("Topic scores", "", `<p class="muted small">Tap a square to practise it.</p>${heatHTML(some)}${HEAT_LEGEND}${rest.length ? `<details class="hrest"><summary class="muted">${rest.length} topic${rest.length > 1 ? "s" : ""} not tried yet</summary>${heatHTML(rest)}</details>` : ""}`); })()}
-    ${fold("This week's plan", "", planActive() ? weekPlanHTML(weekPlan()) : '<p class="muted">No plan yet. The plan starts after the Initial assessment.</p>')}   
-    ${map && !parent ? `<details><summary><strong>${map.parts[0].sit === "Q" ? "Quick assessment" : "Initial assessment"} results</strong></summary>` : ""}
-    ${map && !parent ? stMapHTML(map).replace(/<strong>([^<]+)<\/strong>/g, (m, nm) => { const sk = stSkills(lv).find(s => s.name === nm.replace(/&amp;/g, "&")); return m + (sk ? tr(sk.id) : ""); }) : parent ? "" : `<button class="primary" id="profStart" type="button">Start the Initial assessment</button>`}
-    ${map && !parent ? "</details>" : ""}
     ${parent ? `<details class="psec"><summary><b>Results</b> <span class="muted small">${[res.length ? res.length + " test" + (res.length > 1 ? "s" : "") : "", sets ? sets + " practice set" + (sets > 1 ? "s" : "") : ""].filter(Boolean).join(" · ") || "none yet"}</span></summary>` : "<h3>Results</h3>"}
     ${profTrendSVG(res)}
     ${res.length ? `<table><thead><tr><th>Date</th><th>Test</th><th>Score</th><th>Time</th><th></th></tr></thead><tbody>${res.slice(0, 30).map((r, i) => `<tr><td>${d(r.at)}</td><td>${stEsc(r.name)}</td><td>${r.marks} / ${r.total}${r.total ? " (" + Math.round(r.marks / r.total * 100) + "%)" : ""}</td><td>${r.secs ? fmtTime(r.secs) : ""}</td><td>${r.att || r.rev ? `<button class="ghost" type="button" data-rev="${i}">Answers</button>` : ""}</td></tr>`).join("")}</tbody></table>` : `<p class="muted">No tests yet. Results from the Initial assessment and the papers appear here.</p>`}
     ${parent ? '<div id="pMore"></div></details>' : ""}
     ${!parent && sets ? `<details class="hrest"><summary class="muted">Topic practice: ${sets} set${sets === 1 ? "" : "s"}</summary><table><thead><tr><th>Date</th><th>Topic</th><th>Score</th><th>Time</th></tr></thead><tbody>${hist.filter(h => h.answered > 0 && (!h.mock || h.retake)).slice(-12).reverse().map(x => `<tr><td>${d(x.at)}</td><td>${stEsc(x.topic)}</td><td>${x.marks} / ${x.total}</td><td>${x.secs ? fmtTime(x.secs) : ""}</td></tr>`).join("")}</tbody></table></details>` : ""}
+    ${fold("This week's plan", "", planActive() ? weekPlanHTML(weekPlan()) : '<p class="muted">No plan yet. The plan starts after the Initial assessment.</p>')}   
+    ${(() => { const rows = heatData(), h = heatHTML(rows), all = (h.match(/class="hcell /g) || []).length, none = (h.match(/not tried yet<\/span>/g) || []).length;
+      if (parent) return fold("Topic scores", `${all - none} of ${all} parts tried`, `<p class="muted small">Every topic and part, from the Initial assessment and practice. Tap a square to practise it.</p>${h}${HEAT_LEGEND}`);
+      /* 23 Dec: the child's page shows the topics that have a score; the rest wait in one closed line */
+      if (none === all) return fold("Topic scores", "", `<p class="muted">No scores yet. They show here after the Initial assessment or some practice.</p>`);
+      const some = rows.filter(r => r.cells.some(c => c.pct != null)), rest = rows.filter(r => !r.cells.some(c => c.pct != null));
+      return fold("Topic scores", "", `<p class="muted small">Tap a topic to open it. Tap a square to practise it.</p>${heatHTML(some, false, true)}${HEAT_LEGEND}${rest.length ? `<details class="hrest"><summary class="muted">${rest.length} topic${rest.length > 1 ? "s" : ""} not tried yet</summary>${heatHTML(rest)}</details>` : ""}`); })()}
+    ${map && !parent ? `<details><summary><strong>${map.parts[0].sit === "Q" ? "Quick assessment" : "Initial assessment"} results</strong></summary>` : ""}
+    ${map && !parent ? stMapHTML(map).replace(/<strong>([^<]+)<\/strong>/g, (m, nm) => { const sk = stSkills(lv).find(s => s.name === nm.replace(/&amp;/g, "&")); return m + (sk ? tr(sk.id) : ""); }) : parent ? "" : `<button class="primary" id="profStart" type="button">Start the Initial assessment</button>`}
+    ${map && !parent ? "</details>" : ""}
+    ${parent ? "" : `<p class="muted small" style="margin:6px 0 0">A parent can see this page too${Cloud.on ? ", and gets a short email about your week" : ""}.</p>`}
+    ${!parent && (() => { try { return Cloud.on && !Cloud.signedIn; } catch (e) { return false; } })() ? '<p class="muted small">Progress is kept on this device only. A parent can keep it safe in Parents → Parent\'s account.</p>' : ""}
     </div>`;
   box.querySelectorAll("[data-kid]").forEach(b => b.onclick = () => switchChild(b.dataset.kid));
   box.querySelectorAll("[data-rev]").forEach(b => b.onclick = () => { const r = res[+b.dataset.rev]; if (!r.att) { showPaperAnswers(r.rev); return; } ST.level = r.att.level; show("starterView"); stResult(r.att); });
@@ -5523,7 +5537,7 @@ const access = () => { const a = accessRaw(); return a && (a.kind !== "code" || 
 const cloudAccess = () => { try { const a = JSON.parse(localStorage.getItem("y4maths:cloudAccess")); return a && a.until && new Date(a.until) > new Date() ? a : null; } catch (e) { return null; } };
 const hasFull = () => !PAYWALL || !!access() || !!cloudAccess();
 /* 24 Dec (owner): the plans can always be read, on the About page and in Parent's account, also while everything is free */
-const plansInfoHTML = () => `${PAYWALL ? "" : '<p style="margin:0 0 6px">Everything is free while the app is being tested. After that:</p>'}<ul class="planlist">
+const plansInfoHTML = () => `${PAYWALL ? "" : '<p style="margin:0 0 6px">Everything is free for the first families. Paid plans come later:</p>'}<ul class="planlist">
   <li><b>Free.</b> The Initial assessment, Papers 1 and ${FREE.papers}, and ${FREE.sessionsPerDay} topic sessions a day.</li>
   <li><b>Monthly, £6 a month.</b> Everything, for all your children. Cancel at any time.</li>
   <li><b>One year, £39.</b> Everything for 12 months, for all your children. One payment. It does not renew.</li></ul>`;

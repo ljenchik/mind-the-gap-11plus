@@ -3,6 +3,13 @@
 <title>Maths 11+ · CSSE 11+ maths practice</title>
 <meta name="description" content="CSSE 11+ maths practice: an Initial assessment, short daily sessions, 50 exam-like papers, questions with pictures as in the real papers, and a progress page that shows what to practise next.">
 <meta name="theme-color" content="#0f7c8c"><link rel="icon" href="app/icon-192.png">
+<link rel="canonical" href="https://maths11plus.co.uk/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Maths 11+"><meta property="og:url" content="https://maths11plus.co.uk/">
+<meta property="og:title" content="Maths 11+ · CSSE 11+ maths practice">
+<meta property="og:description" content="An Initial assessment, short daily practice and 50 exam-like papers for the Essex CSSE 11+ maths test. Free to start.">
+<meta property="og:image" content="https://maths11plus.co.uk/img/share.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Maths 11+. CSSE 11+ maths practice: an Initial assessment, short daily practice, 50 exam-like papers.">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 :root {
   --teal: #0f7c8c; --teal-deep: #0a5560; --ink: #16303a; --soft: #4d6670; --mist: #eaf3f3; --paper: #fbfdfd;
@@ -134,14 +141,14 @@ footer { margin-top: 64px; border-top: 1px solid var(--line); padding: 26px 0 44
 <section class="hero">
   <div>
     <h1>CSSE 11+ maths practice</h1>
-    <p class="lead">For children getting ready for the Essex CSSE 11+ test. A short session each day, on a phone, a tablet or a computer. Made by a former maths teacher.</p>
+    <p class="lead">For children getting ready for the Essex CSSE 11+ test. A short session each day, on a phone, a tablet or a computer. Made by Olena Pelagenko, a former maths teacher.</p>
     <ul class="why">
       <li><b>Made for the CSSE maths paper.</b> 50 exam-like papers with pictures, graphs and tables, as in the real papers.</li>
       <li><b>All the exam topics.</b> Over 10000 questions, from easy to challenge.</li>
       <li><b>A hint and a solution for every question.</b></li>
       <li><b>A plan for each child.</b> The Initial assessment finds the gaps, and each day has one clear task to close them.</li>
     </ul>
-    <div class="cta"><a class="btn" href="app/#start">Start free</a><small>Free to start. Then £6 a month or £39 a year for the whole family.</small></div>
+    <div class="cta"><a class="btn" href="app/#start">Start free</a><small id="heroPrice">Free to start. Then £6 a month or £39 a year for the whole family.</small></div>
   </div>
   <div class="try" aria-live="polite">
     <div class="bar"><span>Try a question</span><span id="tn">1 of 3</span></div>
@@ -214,18 +221,28 @@ footer { margin-top: 64px; border-top: 1px solid var(--line); padding: 26px 0 44
 
 <section class="sec" id="prices">
   <h2>Prices</h2>
-  <p class="intro">Start free. Pay only if it helps.</p>
+  <p class="intro" id="priceIntro">Start free. Pay only if it helps.</p>
   <div class="plans">
     <div class="plan"><h3>Free</h3><div class="price">£0</div><p>The Initial assessment, Papers 1 and 2, and 3 topic sessions a day.</p><a class="btn quiet" href="app/#start">Start free</a></div>
-    <div class="plan pick"><h3>One year</h3><div class="price">£39 a year</div><p>Everything for 12 months, for the whole family. One payment, no subscription.</p><a class="btn" href="app/#plans">Select</a></div>
-    <div class="plan"><h3>Monthly</h3><div class="price">£6 a month</div><p>Everything, for the whole family. Cancel at any time.</p><a class="btn quiet" href="app/#plans">Select</a></div>
+    <div class="plan pick"><h3>One year</h3><div class="price">£39 a year</div><p>Everything for 12 months, for the whole family. One payment, no subscription.</p><a class="btn paybtn" href="app/#plans">Select</a></div>
+    <div class="plan"><h3>Monthly</h3><div class="price">£6 a month</div><p>Everything, for the whole family. Cancel at any time.</p><a class="btn quiet paybtn" href="app/#plans">Select</a></div>
   </div>
   <p class="note">One plan covers all the children in your family. Full refund if you ask within 14 days of your first payment. <a href="terms.html">Terms and refunds</a></p>
 </section>
 </main>
 
-<footer><div class="wrap">Maths 11+ is independent and not connected with CSSE. · <a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms and refunds</a></div></footer>
+<footer><div class="wrap">Maths 11+ is independent and not connected with CSSE. · <a href="mailto:pelagenkolena@gmail.com">Contact</a> · <a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms and refunds</a></div></footer>
 
+<script src="app/config.js"></script>
+<script>
+/* While payments are switched off in the app's settings, the page says so and shows no Select buttons. */
+(() => {
+  const c = window.MTG_CONFIG; if (!c || c.paywall !== false) return;
+  document.getElementById("heroPrice").textContent = "Free for the first families.";
+  document.getElementById("priceIntro").textContent = "Everything is free for the first families. Paid plans come later.";
+  document.querySelectorAll(".paybtn").forEach(b => { b.hidden = true; });
+})();
+</script>
 <script>
 (() => {
   const Q = [
