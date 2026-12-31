@@ -74,12 +74,31 @@ h1, h2, h3 { font-family: var(--round); line-height: 1.12; letter-spacing: -.01e
 .sec > p.intro { color: var(--soft); margin: 0 0 26px; max-width: 40em; }
 .groups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
 .group h3 { font-size: 21px; margin: 0 0 10px; padding-bottom: 10px; border-bottom: 3px solid var(--teal); }
-.group details { border-bottom: 1px solid var(--line); }
-.group summary { list-style: none; cursor: pointer; padding: 12px 28px 12px 0; position: relative; font-weight: 700; }
-.group summary::-webkit-details-marker { display: none; }
-.group summary::after { content: "✓"; position: absolute; right: 2px; top: 10px; font: 700 19px var(--round); color: var(--teal); }
-.group summary span { display: block; font-weight: 400; color: var(--soft); font-size: 15px; }
-.group details p { margin: 0 0 14px; font-size: 16px; }
+.group .pt { border-bottom: 1px solid var(--line); padding: 12px 28px 2px 0; position: relative; }
+.group .pt b { display: block; }
+.group .pt::after { content: "✓"; position: absolute; right: 2px; top: 10px; font: 700 19px var(--round); color: var(--teal); }
+.group .pt p { margin: 4px 0 12px; font-size: 16px; color: var(--soft); }
+
+/* how it works: a flow chart of boxes and arrows, across on a wide screen and down on a phone */
+.flow { display: flex; align-items: center; margin-top: 22px; }
+.fbox { background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 12px 16px; font-size: 15px; line-height: 1.4; color: var(--soft); display: flex; flex-direction: column; justify-content: center; }
+.fbox b { font: 800 18px/1.25 var(--round); color: var(--ink); }
+.fbox.fmain { flex: 0 0 210px; border-color: var(--ink); box-shadow: 5px 5px 0 var(--sun); }
+.fbox.alt { border-style: dashed; border-color: var(--teal); }
+.froutes { flex: 1; display: grid; gap: 14px; }
+.froute { display: flex; align-items: center; }
+.froute .fbox { flex: 1 1 0; }
+.far { flex: 0 0 30px; height: 2px; background: var(--ink); position: relative; margin: 0 8px 0 6px; }
+.far::after { content: ""; position: absolute; right: -3px; top: -5px; border: 6px solid transparent; border-right-width: 0; border-left-color: var(--ink); }
+@media (max-width: 820px) {
+  .flow { flex-direction: column; align-items: stretch; }
+  .fbox.fmain { flex: none; }
+  .froutes { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .froute { flex-direction: column; align-items: stretch; }
+  .froute .fbox { flex: 1 1 auto; padding: 10px 12px; }
+  .far { flex: 0 0 22px; width: 2px; height: 22px; align-self: center; margin: 5px 0 8px; }
+  .far::after { right: -5px; top: auto; bottom: -3px; border: 6px solid transparent; border-bottom-width: 0; border-top-color: var(--ink); }
+}
 
 .rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px 32px; margin-top: 22px; }
 .rules p { margin: 0; } .rules b { display: block; font-family: var(--round); font-size: 18px; }
@@ -133,6 +152,19 @@ footer { margin-top: 64px; border-top: 1px solid var(--line); padding: 26px 0 44
   </div>
 </section>
 
+<section class="sec">
+  <h2>How it works</h2>
+  <p class="intro">Start with the Initial assessment. Then practise the weakest topics first, or go straight to the papers.</p>
+  <div class="flow">
+    <div class="fbox fmain"><b>Initial assessment</b>20 questions, up to 30 minutes</div>
+    <div class="froutes">
+      <div class="froute"><i class="far" aria-hidden="true"></i><div class="fbox"><b>Topics to practise</b>A short set each day, weakest topics first</div><i class="far" aria-hidden="true"></i><div class="fbox"><b>Topic scores</b>They show when a topic is strong</div><i class="far" aria-hidden="true"></i></div>
+      <div class="froute"><i class="far" aria-hidden="true"></i><div class="fbox alt"><b>Or straight to the papers</b>Papers 1 and 2 are open from the start</div><i class="far" aria-hidden="true"></i></div>
+    </div>
+    <div class="fbox fmain"><b>Paper 1</b>The next paper opens at 55% or more</div>
+  </div>
+</section>
+
 <section class="sec shots">
   <h2>Inside the app</h2>
   <p class="intro">The Initial assessment finds the gaps. After that, each day has one clear task.</p>
@@ -148,21 +180,21 @@ footer { margin-top: 64px; border-top: 1px solid var(--line); padding: 26px 0 44
   <div class="groups">
     <div class="group">
       <h3>For your child</h3>
-      <details><summary>The Initial assessment, then a plan<span>20 questions, then a task for each day.</span></summary><p>The Initial assessment has 20 questions in the order of the real exam and shows what to practise first. It takes up to an hour, and your child can stop and carry on later. After it, "Today's practice" is a short set from the topics your child finds hardest, so no time goes on what they already know. They can still choose any topic. 10 to 20 minutes a day is enough.</p></details>
-      <details><summary>Over 10000 questions<span>Every CSSE topic, many with a picture.</span></summary><p>8 topics in 38 smaller parts: number, fractions, ratio, money and time, algebra, geometry, data and problem solving. Each set starts easy, gets harder and mixes the kinds of question. Many questions come with a picture, as in the real exam papers: a graph or a timetable to read, a clock, a shape on a grid, a spinner, a number machine. A picture helps a child to see what the question is asking.</p></details>
-      <details><summary>Maths to enjoy<span>Patterns, puzzles and logic.</span></summary><p>The app is for the exam, and also for the pleasure of maths: number patterns to notice, logic puzzles, and short notes that show why a pattern works.</p></details>
+      <div class="pt"><b>The Initial assessment, then a plan</b><p>In up to 30 minutes, 20 questions show which exam topics your child already knows and which need work. After that the app sets short tasks each day on the weakest topics, so no time is spent on what they already know.</p></div>
+      <div class="pt"><b>Over 10000 questions</b><p>All the CSSE exam topics, from easy to challenge level, so a strong child always has harder questions to move on to.</p></div>
+      <div class="pt"><b>Maths to enjoy</b><p>Number patterns, logic puzzles and short notes that show how to solve them. Your child prepares for the exam and keeps enjoying maths.</p></div>
     </div>
     <div class="group">
       <h3>Learning from mistakes</h3>
-      <details><summary>A second try<span>A hint first, not the answer.</span></summary><p>A wrong answer gets "Not quite. Try again." and a short hint. In practice, a right answer on the second try still earns the mark.</p></details>
-      <details><summary>Help when stuck<span>Every question shows how to work it out.</span></summary><p>Worked answers use the methods taught at school: column addition and subtraction, short division, and fractions step by step. Every part of a topic also has a help card with the key rule and an example.</p></details>
-      <details><summary>Mistakes come back<span>Until they are right.</span></summary><p>A question your child gets wrong comes back in "Today's practice" after a day, then after a few days, until it is right twice. After a paper there is a retake with the same questions and new numbers, so they practise the method, not the answer.</p></details>
+      <div class="pt"><b>A second try</b><p>After a wrong answer in topic practice, a hint is shown, not the answer. After a second wrong answer, the solution is explained.</p></div>
+      <div class="pt"><b>Solutions and help cards</b><p>Every question has a solution in short steps, and every topic has a help card with the key rule and an example, so your child can work on their own.</p></div>
+      <div class="pt"><b>Mistakes are explained and tested again</b><p>Every mistake is explained with a solution and tested again in the following practice tasks, until it is right twice. After a paper there is a retake with the same questions and new numbers.</p></div>
     </div>
     <div class="group">
       <h3>For parents</h3>
-      <details><summary>Progress you can read<span>Estimated CSSE exam score.</span></summary><p>The Progress page shows an estimated CSSE exam score, a score for each topic, papers done, time spent and exactly what to practise next. The parents' area, behind a PIN, opens it for each child.</p></details>
-      <details><summary>A weekly email<span>Every Sunday.</span></summary><p>A few lines for each child: days practised, minutes, paper scores, what went well and what to practise next. You can turn it off at any time in the parents' area.</p></details>
-      <details><summary>Calm and clear<span>No adverts, no prizes, no chat.</span></summary><p>There are no adverts, no prizes to collect and no chat with other people, so nothing takes attention away from the maths. Each child has their own name, picture, colours and progress, and can choose bigger text, a dark screen or colour-blind friendly colours. One plan covers all the children in your family.</p></details>
+      <div class="pt"><b>Your child's progress</b><p>See an estimated CSSE exam score and a colour map of all the topics: green for strong, red for weak, grey for not tried yet. Open any finished paper to see the score, the time and every answer.</p></div>
+      <div class="pt"><b>A weekly email</b><p>Every Sunday, a few lines for each child: days practised, minutes, paper scores and what to practise next. You can turn it off at any time.</p></div>
+      <div class="pt"><b>Calm and clear</b><p>No adverts, no prizes and no chat. Nothing is sold to your child inside the app.</p></div>
     </div>
   </div>
 </section>
