@@ -1,6 +1,22 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Privacy policy · Maths 11+</title><meta name="theme-color" content="#0f7c8c"><link rel="stylesheet" href="style.css"></head>
+<title>Privacy policy · Maths 11+</title><meta name="theme-color" content="#0f7c8c"><style>
+:root{--ink:#17323a;--muted:#5b7079;--accent:#0f7c8c;--accent2:#ffd166;--bg:#f4f7f7;--card:#fff;--line:#d9e3e5}
+*{box-sizing:border-box}body{margin:0;font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+a{color:var(--accent)}.wrap{max-width:920px;margin:0 auto;padding:0 20px}
+header{background:var(--card);border-bottom:1px solid var(--line)}header .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.brand{font-weight:800;font-size:20px;color:var(--accent);text-decoration:none}
+.btn{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:14px}
+.btn.ghost{background:transparent;color:var(--accent);border:2px solid var(--accent)}
+.hero{padding:56px 0 40px}.hero h1{font-size:clamp(30px,6vw,46px);line-height:1.15;margin:0 0 14px}.hero p{font-size:19px;color:var(--muted);max-width:620px}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));margin:12px 0 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}.card h3{margin:0 0 6px;font-size:18px}.card p{margin:0;color:var(--muted)}
+h2{font-size:26px;margin:40px 0 8px}.price b{font-size:28px;display:block;color:var(--ink)}
+footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--muted);font-size:15px;margin-top:40px}
+.doc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px 28px;margin:28px 0}.doc h2{font-size:21px;margin:26px 0 6px}
+.card ul{margin:6px 0 10px;padding-left:22px;color:var(--muted)}.card p+p{margin-top:8px}
+</style></head>
 <body>
 <header><div class="wrap"><a class="brand" href="/">Maths 11+</a><a class="btn" href="app/">Open the app</a></div></header>
 <main class="wrap"><article class="doc">
@@ -13,6 +29,7 @@
 <h2>What we keep, and why</h2>
 <ul>
 <li><b>Practice results</b> (answers, scores, time spent, the name or username and drawn picture your child picks; there is no option to upload photos). These are kept on your device so the app can show progress. Nothing about your child's answers leaves the device until a parent signs in. When a parent signs in, the progress is saved to the parent's account so it appears on other devices, and each answer is recorded so that we can see which questions are too hard or unclear. Lawful basis: legitimate interests (giving your child the practice you asked for, and keeping the questions right). We weighed this against your child's interests in a data protection impact assessment.</li>
+<li><b>Messages from the Contact page</b>: your email address and what you write. They are sent to our inbox as an email so that we can answer, and are not kept anywhere else. We delete them within 12 months. Lawful basis: legitimate interests (answering you).</li>
 <li><b>Parent's email address</b>, only if a parent creates an account, to send sign-in emails and a short weekly summary of your child's practice. You can turn the weekly summary off in the app: Parents → Parent's account → Weekly email. Lawful basis: contract.</li>
 <li><b>Payment</b> is handled by Stripe. We never see card details; we keep only the plan and when it ends. Lawful basis: contract and legal duties for tax records.</li>
 <li><b>Messages you send us</b>: a "Report a problem" note or feedback from the Parents area, with the question it is about. We use these to correct mistakes. Lawful basis: legitimate interests (keeping the questions right).</li>
@@ -33,7 +50,7 @@
 <ul>
 <li><b>Netlify</b> hosts the website. Like every web host, it keeps a short technical log of visits (for example the IP address) to keep the site safe.</li>
 <li><b>Supabase</b> stores parent accounts and saved progress (London, UK).</li>
-<li><b>Resend</b> sends the sign-in emails and the weekly summary. It handles the parent's email address, and the text of the weekly summary, for this only (servers in Ireland, EU).</li>
+<li><b>Resend</b> sends the sign-in emails, the weekly summary and the messages written on our Contact page. It handles the parent's email address, the text of the weekly summary and the text of such a message, for this only (servers in Ireland, EU).</li>
 <li><b>Stripe</b> takes payments.</li>
 </ul>
 <p>Each acts on our instructions under a data processing agreement. Where data leaves the UK, it is protected by UK-approved safeguards.</p>

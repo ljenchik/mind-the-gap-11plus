@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contact · Maths 11+</title><meta name="theme-color" content="#0f7c8c"><link rel="icon" href="app/icon-192.png">
+<style>
+:root{--ink:#17323a;--muted:#5b7079;--accent:#0f7c8c;--accent2:#ffd166;--bg:#f4f7f7;--card:#fff;--line:#d9e3e5}
+*{box-sizing:border-box}body{margin:0;font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+a{color:var(--accent)}.wrap{max-width:920px;margin:0 auto;padding:0 20px}
+header{background:var(--card);border-bottom:1px solid var(--line)}header .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.brand{font-weight:800;font-size:20px;color:var(--accent);text-decoration:none}
+.btn{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:14px}
+.btn.ghost{background:transparent;color:var(--accent);border:2px solid var(--accent)}
+.hero{padding:56px 0 40px}.hero h1{font-size:clamp(30px,6vw,46px);line-height:1.15;margin:0 0 14px}.hero p{font-size:19px;color:var(--muted);max-width:620px}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));margin:12px 0 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}.card h3{margin:0 0 6px;font-size:18px}.card p{margin:0;color:var(--muted)}
+h2{font-size:26px;margin:40px 0 8px}.price b{font-size:28px;display:block;color:var(--ink)}
+footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--muted);font-size:15px;margin-top:40px}
+.doc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px 28px;margin:28px 0}.doc h2{font-size:21px;margin:26px 0 6px}
+.card ul{margin:6px 0 10px;padding-left:22px;color:var(--muted)}.card p+p{margin-top:8px}
+.cform{display:grid;gap:14px;max-width:34em;margin-top:14px}.cform[hidden]{display:none}.cform label{display:grid;gap:6px;font-weight:700}
+.cform input,.cform textarea{font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
+.cform textarea{min-height:11em;resize:vertical}.cform input:focus,.cform textarea:focus{outline:none;border-color:var(--accent)}
+.cform button{font:inherit;font-weight:700;color:#fff;background:var(--accent);border:0;border-radius:14px;padding:12px 26px;cursor:pointer;justify-self:start}
+.cform button[disabled]{opacity:.6;cursor:default}.cform .hp{position:absolute;left:-5000px;width:1px;height:1px;overflow:hidden}
+.cmsg{margin:0;font-weight:700}.cmsg.bad{color:#b3372b}.muted{color:var(--muted)}
+</style></head>
+<body>
+<header><div class="wrap"><a class="brand" href="/">Maths 11+</a><a class="btn" href="app/">Open the app</a></div></header>
+<main class="wrap"><article class="doc">
+<h1>Contact</h1>
+<p class="muted" id="cLead">Write to us about anything: a question, a problem, or how your child found the practice. We reply by email.</p>
+<form class="cform" id="cForm" novalidate>
+  <label>Your email address<input type="email" id="cEmail" name="email" autocomplete="email" inputmode="email" maxlength="200" required></label>
+  <label>Your message<textarea id="cText" name="message" maxlength="3000" required></textarea></label>
+  <div class="hp" aria-hidden="true"><label>Leave this box empty<input type="text" id="cWeb" name="website" tabindex="-1" autocomplete="off"></label></div>
+  <button type="submit" id="cSend">Send</button>
+  <p class="cmsg" id="cMsg" role="status"></p>
+</form>
+<p class="muted" style="margin-top:18px">Your email address and your message are used only to answer you. <a href="privacy.html">Privacy policy</a></p>
+</article></main>
+<footer><div class="wrap">Maths 11+ is independent and not connected with CSSE. · <a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms and refunds</a></div></footer>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), t0 = Date.now(), about = (new URLSearchParams(location.search).get("about") || "").replace(/[^a-z]/gi, "").slice(0, 20);
+  if (about === "practice") $("cText").value = "What was confusing?\n\n\nWhat did your child like?\n\n\nWere the questions too easy, about right or too hard?\n\n\nAny technical problem?\n";
+  const say = (t, bad) => { $("cMsg").textContent = t; $("cMsg").className = "cmsg" + (bad ? " bad" : ""); };
+  $("cForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const email = $("cEmail").value.trim(), message = $("cText").value.trim();
+    if (!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]{2,}$/.test(email)) { say("Please type your email address, so we can reply.", true); $("cEmail").focus(); return; }
+    if (message.length < 2) { say("Please write your message.", true); $("cText").focus(); return; }
+    $("cSend").disabled = true; say("Sending…");
+    try {
+      const r = await fetch("/.netlify/functions/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, message, about, website: $("cWeb").value, ms: Date.now() - t0 }) });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.ok) { $("cForm").hidden = true; $("cLead").innerHTML = "<b>Thank you. Your message is sent.</b> We reply by email to " + email.replace(/[&<>]/g, "") + "."; return; }
+      say(d.why === "check" ? "Please check your email address and your message." : "The message could not be sent. Please try again in a few minutes.", true);
+    } catch (err) { say("There is no internet connection. Please try again when you are online.", true); }
+    $("cSend").disabled = false;
+  });
+})();
+</script>
+</body></html>
