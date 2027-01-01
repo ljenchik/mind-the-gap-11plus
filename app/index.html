@@ -410,6 +410,9 @@ sup.pw { font-size: .7em; vertical-align: .6em; line-height: 0; }
 select.year { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 4px 30px 4px 12px; background: var(--sun) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7' viewBox='0 0 10 7'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%232b1d00' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center; color: #2b1d00; -webkit-appearance: none; appearance: none; cursor: pointer; }
 .badge-emoji { font-size: 1.25rem; vertical-align: -2px; }
 .retry-note { font-weight: 700; }
+/* 1 Jan: until the questions have arrived the page says so, and shows no button that cannot work yet */
+#loadMsg { display: none; margin: 18vh 0 0; text-align: center; color: var(--muted); font-size: 1.1rem; line-height: 1.6; } body.loading #loadMsg { display: block; }
+body.loading main > :not(.top):not(#loadMsg), body.loading .topright, body.loading .tabbar { display: none !important; }
 #hintBtn { justify-self: start; align-self: start; color: var(--accent); font-size: .95rem; font-weight: 600; min-height: 40px; padding: 4px 2px; }   /* 1 Jan: the hint before answering */
 .hintbox { background: var(--surface); border: 1.5px dashed var(--line); } .hintbox .hint { margin-top: 0; }
 .eform { display: grid; gap: 10px; background: var(--bg); border-radius: 12px; padding: 14px; margin: 12px 0; }
@@ -741,11 +744,12 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
   #quiz:has(#qpic:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 28px; align-items: start; }
   #quiz:has(#qpic:not([hidden])) > * { grid-column: 1 / -1; }
   #quiz:has(#qpic:not([hidden])) > #qpic { grid-column: 1; grid-row: span 4; }
-  #quiz:has(#qpic:not([hidden])) > #options, #quiz:has(#qpic:not([hidden])) > #feedback, #quiz:has(#qpic:not([hidden])) > #qpaper, #quiz:has(#qpic:not([hidden])) > .typed { grid-column: 2; }
+  /* 1 Jan (owner: "why is it on the right, not on the left??"): only the answers are beside the picture; the hint and the result are under both, from the left */
+  #quiz:has(#qpic:not([hidden])) > #options, #quiz:has(#qpic:not([hidden])) > #qpaper, #quiz:has(#qpic:not([hidden])) > .typed { grid-column: 2; }
 }
 </style>
 </head>
-<body>
+<body class="loading">
 <main>
   <header class="top">
     <h1>Maths 11+</h1>
@@ -757,6 +761,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
       <button class="ghost small" id="parentsBtn" type="button">Parents</button>
     </div>
   </header>
+  <p id="loadMsg" role="status">Loading the questions…<br><span class="small">This takes a few seconds the first time.</span></p>
   <dialog id="meDlg" class="medlg" aria-labelledby="meTitle"><div id="meBox"></div></dialog>
   <div class="assigned" id="assigned" hidden><div><strong>A test has been set for you</strong><br><span id="assignedInfo" class="muted"></span></div><button class="primary" id="assignedGo" type="button">Start test</button></div>
   <div class="assigned gone" id="lookRow" hidden><div><strong>Looking around</strong><br><span class="muted">Add your child to keep progress.</span></div><button class="primary" id="lookAdd" type="button">Add your child</button></div>
@@ -810,7 +815,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <div class="picbox" id="qpic" hidden></div>
     <p class="paper" id="qpaper" hidden></p>
     <div class="options" id="options"></div>
-    <button class="linkbtn" id="hintBtn" type="button" hidden>Need a hint?</button>
+    <button class="linkbtn" id="hintBtn" type="button" hidden>Do you need a hint?</button>
     <div id="hintBox" class="feedback hintbox" hidden></div>
     <div id="feedback" class="feedback" hidden></div>
     <div id="qreport"></div>   <!-- 21 Dec (owner): under the question, so the question comes first -->
@@ -1743,8 +1748,9 @@ const fpart = x => x === "___" ? '<span class="fbox"></span>' : x;
 /* How to work it out: one step per line (no full stop after a number), plus a written method for plain sums */
 const PLACE_NM = { "-3": "thousandths", "-2": "hundredths", "-1": "tenths", 0: "ones", 1: "tens", 2: "hundreds", 3: "thousands", 4: "ten thousands", 5: "hundred thousands", 6: "millions" };
 function solSteps(t) {
-  const parts = String(t || "").replace(/\s+/g, " ").trim().split(/(?<!\b[ap]\.m)\.\s+(?=\S)/);
-  return parts.map(p => p.replace(/(?<![ap]\.m)\.$/, "").trim()).filter(Boolean);
+  /* 1 Jan: no look-behind (old iPhones and iPads stop on it). The last point of "a.m." and "p.m." is put aside while the text is cut into sentences. */
+  const parts = String(t || "").replace(/\s+/g, " ").trim().replace(/\b([ap]\.m)\./g, "$1\u0001").split(/\.\s+(?=\S)/);
+  return parts.map(p => p.replace(/\.$/, "").replace(/\u0001/g, ".").trim()).filter(Boolean);
 }
 function columnMethod(qt, ans = "") {
   let line = String(qt).split("\n").pop().replace(/^[a-h]\)\s*/, "").replace(/^(Work out|Calculate)\s+/i, "").replace(/\s*(=\s*(___|\?|□)?)?\s*\.?$/, "").trim();
@@ -3097,7 +3103,8 @@ function renderQ0() {
   /* 1 Jan (owner): "Need a hint?" before answering, in practice only. One hint; after it a wrong answer shows the solution. */
   { const it0 = run.items[run.i], hb = $("hintBtn"), hx = $("hintBox"), h0 = !run.mock && !paperNav() && S().hints !== false && !it0.snap && !it0.tried ? hintFor(it0.q) : "";
     hb.hidden = !h0 || !!it0.clue; hx.hidden = !(h0 && it0.clue); hx.innerHTML = h0 && it0.clue ? h0 : "";
-    hb.onclick = () => { it0.clue = true; hb.hidden = true; hx.innerHTML = h0; hx.hidden = false; }; }
+    hb.onclick = () => { it0.clue = true; hb.hidden = true; hx.innerHTML = h0; hx.hidden = false;
+      const fi = matchMedia("(pointer: fine)").matches && $("options").querySelector("input:not([type=hidden]):not([disabled])"); if (fi) fi.focus({ preventScroll: true }); }; }
   $("qreport").innerHTML = reportUI(run.items[run.i].q.id); wireReport($("qreport"));
   $("skip").hidden = !run.mock || run.i >= run.items.length - 1;
   if (!run.mock) {   /* topics: move back and forward freely; Next before answering leaves the question for later */
@@ -3319,7 +3326,7 @@ function answer(btn, choice) {
     if (ok) { run.i++; renderQ(); return; }
     [...$("options").children].forEach(b => { b.disabled = true; if ((b.dataset.value || b.textContent) === q.a) b.classList.add("right"); });
     const fb = $("feedback"); fb.hidden = false; fb.className = "feedback bad";
-    fb.innerHTML = `<strong>Not quite.</strong><div>Answer: <b>${fracHTML(String(q.a).split(" · ").join(", "))}</b></div>${workDetails(q, true)}<p><button type="button" class="primary" id="rtNext">Next question</button></p>`;
+    fb.innerHTML = `<strong>Not quite.</strong><div>Answer: <b>${fracHTML(String(q.a).split(" · ").join(", "))}</b></div>${workDetails(q, false)}<p><button type="button" class="primary" id="rtNext">Next question</button></p>`;
     $("rtNext").onclick = () => { run.i++; renderQ(); };
     return;
   }
@@ -3359,7 +3366,7 @@ function answer(btn, choice) {
     fb.className = "feedback bad";
     fb.innerHTML = `<strong></strong><div class="sol"></div>`;
     fb.querySelector("strong").innerHTML = fracHTML("Not quite. " + (q.parts ? "The answers are " + q.parts.map((p, k) => "abcdef"[k] + ") " + p.a).join(", ") : "The answer is " + q.a.split(" · ").join(/order/i.test(q.q) ? ", " : " and ")) + ".");
-    fb.querySelector(".sol").innerHTML = workDetails(q, true);   /* 21 Dec: the working for this question, open; no general help card under it */
+    fb.querySelector(".sol").innerHTML = workDetails(q, false);   /* 21 Dec: the working for this question; no general help card under it. 1 Jan (owner): closed, the child opens it */
     const hc = !q.s && helpFor(q);
     if (hc) fb.insertAdjacentHTML("beforeend", `<div class="helpbox">${helpSteps(hc, q)}</div>`);
   }
@@ -3375,6 +3382,15 @@ function answer(btn, choice) {
   setTimeout(() => $("next").focus({ preventScroll: true }), 0);
 }
 
+/* 1 Jan (owner: "submit and enter should be the same for submitting answer"): Enter does what Submit or Check does wherever the cursor is
+   on the question screen; after the answer it does what Next does. Boxes, buttons and links keep their own Enter. */
+document.addEventListener("keydown", e => {
+  if (e.key !== "Enter" || e.repeat || e.defaultPrevented || e.isComposing || $("quiz").hidden || document.querySelector("dialog[open]")) return;
+  if (/^(INPUT|TEXTAREA|SELECT|BUTTON|A|SUMMARY)$/.test((e.target && e.target.tagName) || "")) return;
+  const seen = b => b && !b.hidden && !b.disabled && b.offsetParent !== null, go = [$("checkTyped"), $("orderCheck")].find(seen);
+  if (go) { e.preventDefault(); go.click(); return; }
+  const nx = $("next"); if (seen(nx) && nx.classList.contains("primary")) { e.preventDefault(); nx.click(); }
+});
 const paperNav = () => !!(run && run.mock && run.paperName && !run.checkup);
 function tallyPaper() {   /* mark a paper from the answers that were kept */
   if (!paperNav() || run.tallied) return;
@@ -4240,22 +4256,22 @@ function hintForBase(q) {
   const fr = flat.match(/(\d+)\/(\d+)/);
   if (q.t === "Short division") return say("", "Start on the left. Divide one digit at a time, and carry anything left over to the next digit.");
   if (q.t === "Column multiplication" && !/□|___/.test(flat)) return say("", /\b\d{3,}\s*×|×\s*\d{3,}|\b\d{3,} by/.test(flat) ? "Multiply the ones first, then the tens, then the hundreds. Carry when an answer is 10 or more." : "Multiply the ones first, then the tens. Carry when an answer is 10 or more.");
-  const mul = flat.match(/(?<![\d./])(\d+) × (\d+)(?![\d./])/);   /* whole numbers only: 1.6 × 0.8 is not a times-table fact */
+  const mul = flat.match(/(?:^|[^\d./])(\d+) × (\d+)(?![\d./])/);   /* whole numbers only: 1.6 × 0.8 is not a times-table fact */
   if (pure && mul && +mul[1] <= 12 && +mul[2] <= 12) { const a = +mul[1], b = +mul[2], from = Math.max(1, b - 3), rows = []; for (let k = from; k < b; k++) rows.push(`${k}=${a * k}`); rows.push(`${b}=?`); return say(drawPic(`times ${a} ${rows.join(" ")}`), `Count on in ${a}s from a fact you know.`); }
-  const dv = flat.match(/(?<![\d./])(\d+) ÷ (\d+)(?![\d./])/);
+  const dv = flat.match(/(?:^|[^\d./])(\d+) ÷ (\d+)(?![\d./])/);
   if (pure && dv && +dv[2] <= 12 && +dv[1] <= 144 && +dv[1] >= +dv[2]) return say("", `Use your ${dv[2]} times table: which number times ${dv[2]} makes ${dv[1]}?`);
   if (q.skill === "md" && pure && !/□|___/.test(flat)) {
     if (mul) return say("", "Work it out one digit at a time in columns.");
     if (dv) return say("", "Use the short or long division method in columns.");
   }
-  const add = flat.match(/(?<![\d./])(\d{2,4}) \+ (\d{2,4})(?: \+ (\d{2,4}))?(?!\d|[./]\d)/);
+  const add = flat.match(/(?:^|[^\d./])(\d{2,4}) \+ (\d{2,4})(?: \+ (\d{2,4}))?(?!\d|[./]\d)/);
   /* add and take away in parts, not in columns (owner, 30 Nov) */
   const parts = n => { const d = String(n), out = []; for (let i = 0; i < d.length; i++) if (d[i] !== "0") out.push(d[i] + "0".repeat(d.length - 1 - i)); return out; };
   const col = (A, B) => Math.max(A, B) >= 100 ? " Or use the column method." : "";
   if (add && !/□|___/.test(flat)) { const A = +add[1], B = +add[2], ps = parts(B);
     if (add[3]) return say("", `Add two numbers first: ${A} + ${B} = ?, then add ${add[3]} to that.`);
     return say("", ps.length > 1 ? `Split ${B} into ${ps.join(" + ")}. Add one part at a time: ${A} + ${ps[0]} = ${A + +ps[0]}, then add ${ps.slice(1).join(", then ")}.${col(A, B)}` : `Count on ${B} from ${A}${Math.max(A, B) >= 100 ? ", or use the column method" : ""}.`); }
-  const sub = flat.match(/(?<![\d./])(\d{2,4}) − (\d{2,4})(?!\d|[./]\d)/);
+  const sub = flat.match(/(?:^|[^\d./])(\d{2,4}) − (\d{2,4})(?!\d|[./]\d)/);
   if (sub && !/□|___/.test(flat) && +sub[1] > +sub[2]) { const A = +sub[1], B = +sub[2], ps = parts(B);
     return say("", ps.length > 1 ? `Split ${B} into ${ps.join(" + ")}. Take away one part at a time: ${A} − ${ps[0]} = ${A - +ps[0]}, then take away ${ps.slice(1).join(", then ")}.${col(A, B)}` : `Count back ${B} from ${A}, or use the column method.`); }
   if (/[IVXLC]{2,}|Roman/.test(flat)) return say("", (/I = 1/.test(flat) ? "" : "I = 1, V = 5, X = 10, L = 50, C = 100, D = 500, M = 1000. ") + "Work from left to right. A smaller letter before a bigger one means take it away: IV = 4.");
@@ -4269,10 +4285,10 @@ function hintForBase(q) {
   if (q.skill === "fmd") {
     if (/÷ \d+(?!\/)/.test(flat) && !/÷ \d+\//.test(flat)) return say("", "Dividing by a whole number is the same as multiplying by 1 over that number: ÷ 2 is the same as × 1/2.");
     if (/÷/.test(flat)) return say("", "To divide by a fraction, turn it upside down and multiply.");
-    { const fw = lastLine.match(/(?<![\d\/] ?)\b\d+\/\d+ × (\d+)(?![\d\/])|(?<![\d\/])\b(\d+) × \d+\/\d+/), n = fw && (fw[1] || fw[2]);
+    { const fw = lastLine.match(/(?:^|[^\d\/ ]|(?:^|[^\d\/]) )\b\d+\/\d+ × (\d+)(?![\d\/])|(?:^|[^\d\/])\b(\d+) × \d+\/\d+/), n = fw && (fw[1] || fw[2]);
       return say("", "Multiply the tops and multiply the bottoms." + (n ? ` ${n} = ${n}/1.` : " A whole number is the same as that number over 1.")); }
   }
-  { const tt = flat.match(/(?<![\d./])(\d+) ([×÷]) (\d+)(?![\d./])|(?:___|□) ([×÷]) (\d+)|How many (\d+)s are there/);
+  { const tt = flat.match(/(?:^|[^\d./])(\d+) ([×÷]) (\d+)(?![\d./])|(?:___|□) ([×÷]) (\d+)|How many (\d+)s are there/);
     if (tt && (q.t === "Times table facts" || q.t === "Dividing by 6, 7, 9, 11, 12" || q.skill === "tt")) { const n = tt[6] || tt[5] || (tt[2] === "÷" ? tt[3] : Math.min(+tt[1], +tt[3])); if (+n <= 12) return say("", `Use your ${n} times table.`); } }
   /* 21 Dec: hints that fit these kinds */
   if (/ribbon is tied round the box/i.test(flat)) return say("", "The ribbon goes round two different faces of the box. Add the four sides of each face, then add the bow.");
@@ -5481,7 +5497,7 @@ function welcome(step, o = {}) {
 /* 2 Dec (owner): "Switch child" on Home when there are two or more children; a child may have a profile PIN that parents set */
 function kidDialog(html) {
   let d = $("kidDlg"); if (!d) { document.body.insertAdjacentHTML("beforeend", '<dialog id="kidDlg" class="kiddlg"><div id="kidDlgBox"></div></dialog>'); d = $("kidDlg"); }
-  $("kidDlgBox").innerHTML = html; if (!d.open) d.showModal(); return d;
+  $("kidDlgBox").innerHTML = html; if (!d.open) { if (d.showModal) d.showModal(); else d.setAttribute("open", ""); } return d;
 }
 function askKidPin(id, go) {
   const k = children().find(c => c.id === id) || {};
@@ -5797,7 +5813,7 @@ function openMe() {
   $("meName").onchange = () => saveKid({ name: $("meName").value.trim().slice(0, 20) });
   const rt = () => { $("meTheme").innerHTML = themeHTML(); wireTheme($("meTheme"), rt); }; wireTheme($("meTheme"), rt);
   $("meDone").onclick = $("meClose").onclick = () => { saveKid({ name: $("meName").value.trim().slice(0, 20) }); $("meDlg").close(); };
-  if (!$("meDlg").open) $("meDlg").showModal();
+  if (!$("meDlg").open) { if ($("meDlg").showModal) $("meDlg").showModal(); else $("meDlg").setAttribute("open", ""); }
 }
 $("meBtn").onclick = () => { if (children().some(c => c.name)) { meSetOpen = false; openMe(); } else welcome("form", { mode: "first", from: "look" }); };
 renderMeBtn();
@@ -5845,6 +5861,10 @@ if (window.__CHECK) addEventListener("load", () => setTimeout(() => {
   if (!q) { document.body.innerHTML = "<p style='padding:20px;font-family:sans-serif'>Question " + id + " not found.</p>"; return; }
   newRun(false); run.mock = !!q.paper; addItems([q]); show("quiz"); renderQ();
 }, 50));
+</script>
+<script>/* 1 Jan: the app is ready. If its script could not start (a very old browser), the page says so and keeps its buttons away */
+if (typeof renderToday === "function") document.body.classList.remove("loading");
+else document.getElementById("loadMsg").innerHTML = "The app could not start in this browser.<br><span class=\"small\">Please update this phone or tablet, or open the page in another browser.</span>";
 </script>
 </body>
 </html>
