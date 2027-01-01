@@ -949,7 +949,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <div class="row"><button class="ghost" type="button" id="aboutPlans" hidden>Select a plan</button><a class="ghost linkbtn" href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a><a class="ghost linkbtn" href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></div>
     <h3>What the app keeps</h3>
     <p>Your answers and scores, and the name and picture you chose. That is all. A parent can see them. The app does not show them to anyone else, and there are no adverts and no chat.</p>
-    <p>To have everything deleted, a parent opens Parents, then Parent's account, then Delete account. To delete one child, a parent opens Parents, then Manage your child's work, then Delete and the child's name. That works without an account too. If something in the app worries you, tell a grown-up. A parent can write to us at <a href="mailto:pelagenkolena@gmail.com">pelagenkolena@gmail.com</a>.</p>
+    <p>To have everything deleted, a parent opens Parents, then Parent's account, then Delete account. To delete one child, a parent opens Parents, taps the child, then Delete and the child's name. That works without an account too. If something in the app worries you, tell a grown-up. A parent can write to us at <a href="mailto:pelagenkolena@gmail.com">pelagenkolena@gmail.com</a>.</p>
     <p class="muted small">Maths 11+ is independent and not connected with CSSE.</p>
     <details class="quiet"><summary>Credits</summary><p class="muted small">Some word problems are adapted from Oak National Academy resources, © Oak National Academy Limited, licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener">Open Government Licence v3.0</a>.
     Contains material developed by the Department for Education (reference DfE-00100-2020) and by the Standards and Testing Agency for 2024 national curriculum assessments, licensed under the Open Government Licence v3.0.</p></details>
@@ -3797,8 +3797,10 @@ function renderKidProgress(id) {
   const nm = (k.name || "").trim(), title = nm ? stEsc(nm) + (/s$/i.test(nm) ? "'" : "'s") + " progress" : "Progress";
   const any = asChild(id, () => getHistory().some(x => x.answered > 0));
   box.innerHTML = `<div class="pastrow"><span><b>${title}</b></span><button class="ghost" id="kProg" type="button">Open</button></div>
-    ${any ? `<p class="knote"><button class="textlink" type="button" id="kShare">Share this week's note</button><a class="textlink" href="mailto:?subject=${encodeURIComponent("This week in Maths 11+")}&body=${encodeURIComponent(asChild(id, () => weeklyNote(k)))}">Email it</a></p>` : ""}`;   /* 24 Dec: no note to share before anything has been practised */
+    ${any ? `<p class="knote"><button class="textlink" type="button" id="kShare">Share this week's note</button><a class="textlink" href="mailto:?subject=${encodeURIComponent("This week in Maths 11+")}&body=${encodeURIComponent(asChild(id, () => weeklyNote(k)))}">Email it</a></p>` : ""}
+    ${nm ? `<p class="knote"><button class="textlink delred" type="button" id="kDel">Delete ${stEsc(nm)}</button></p>` : ""}`;   /* 24 Dec: no note to share before anything has been practised */
   $("kProg").onclick = () => { if (id === CHILD) { renderProfile(); show("profileView"); } else switchChild(id); };
+  if ($("kDel")) $("kDel").onclick = () => askDeleteChild(id);   /* 1 Jan (owner): deleting a child is in sight, under the child's progress line */
   const sh = box.querySelector("#kShare"), text = asChild(id, () => weeklyNote(k));
   if (sh) sh.onclick = async () => {
     try { if (navigator.share) { await navigator.share({ title: "This week in Maths 11+", text }); return; } } catch (e) { return; }
@@ -5161,8 +5163,7 @@ function renderKids(only) {   /* Parents: the chosen child's test date, plan and
       <label>Profile PIN <input data-pin type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 digits (optional)" value="${stEsc(k.pin || "")}"></label>
       <p class="muted small" style="margin:-6px 0 0">Asked when someone switches to ${stEsc(k.name || "this child")} on this device. Your parent PIN also opens it.</p>
       <label>Minutes a day <select data-f="mins">${[10, 15, 20, 30].map(m => `<option ${(plan.mins || 10) === m ? "selected" : ""}>${m}</option>`).join("")}</select></label>
-      <div class="row"><button class="ghost" type="button" data-kedit="${stEsc(k.id)}">Change name or picture</button><span class="muted small" data-kmsg></span></div>
-      <div><button class="textlink quietdel" type="button" data-kdel="${stEsc(k.id)}">Delete ${stEsc(k.name || "this child")}</button></div></div></div>`; })).join("");
+      <div class="row"><button class="ghost" type="button" data-kedit="${stEsc(k.id)}">Change name or picture</button><span class="muted small" data-kmsg></span></div></div></div>`; })).join("");
   box.querySelectorAll("[data-k]").forEach(card => card.querySelectorAll("[data-f]").forEach(el => el.onchange = () => asChild(card.dataset.k, () => {
     const plan = store.get("plan") || {}, f = n => card.querySelector(`[data-f="${n}"]`).value;
     store.set("plan", { ...plan, testDate: f("date") || null, mins: +f("mins"), group: f("plan") || null });
@@ -5177,8 +5178,10 @@ function renderKids(only) {   /* Parents: the chosen child's test date, plan and
   if ($("kidAdd")) $("kidAdd").onclick = () => welcome("form", { mode: "add", from: "parents" });
   box.querySelectorAll("[data-kedit]").forEach(b => b.onclick = () => welcome("form", { mode: "edit", id: b.dataset.kedit, from: "parents" }));
   /* 29 Dec (owner): delete one child, with or without an account. It asks first and says what will be lost. */
-  box.querySelectorAll("[data-kdel]").forEach(b => b.onclick = () => {
-    const id = b.dataset.kdel, raw = (children().find(c => c.id === id) || {}).name || "This child", name = stEsc(raw), acc = typeof Cloud !== "undefined" && Cloud.signedIn;
+}
+function askDeleteChild(id) {
+  {
+    const raw = (children().find(c => c.id === id) || {}).name || "This child", name = stEsc(raw), acc = typeof Cloud !== "undefined" && Cloud.signedIn;
     const d = kidDialog(`<h3 style="margin:0 0 12px">Delete ${name}?</h3>
       <p style="margin:0 0 10px">This deletes <b>${name}'s name, picture and all progress</b>: every score, every paper and the plan.</p>
       <p class="muted" style="margin:0 0 16px">It is removed from this device${acc ? " and from your account" : ""}. It cannot be brought back.</p>
@@ -5188,7 +5191,7 @@ function renderKids(only) {   /* Parents: the chosen child's test date, plan and
       const r = await removeChild(id);
       try { sessionStorage.setItem("mtg:deleted", JSON.stringify({ child: raw, ok: r.ok })); } catch (e) {}
       location.hash = ""; location.reload(); };
-  });
+  }
 }
 function renderProfile(into, parent) {   /* parent = { id }: shown inside Parents for that child */
   const box = into || $("profBox"), kids = children(), me = kids.find(c => c.id === CHILD) || kids[0], plan = store.get("plan") || {};
