@@ -30,6 +30,7 @@
   .kind .acts a { font-size: 13px; color: var(--teal); }
   .more { display: block; margin: 14px auto; font: inherit; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--teal); color: var(--teal); background: #fff; cursor: pointer; }
   .rv-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  .hx { border-top: 1px dashed var(--line); margin-top: 10px; padding-top: 8px; } .hx .qq { font-size: 15px; } .hword { font-size: 17px; }
 </style>
 </head>
 <body>
@@ -41,6 +42,7 @@
     <option value="older">Older paper questions (Papers 5 to 60), each kind once</option>
     <option value="kinds">Topics, each kind of question once</option>
     <option value="list">Reading list (every question)</option>
+    <option value="hints">Hints, each wording once with the kinds that use it</option>
   </select>
   <select id="topic" title="Topic"></select>
   <select id="st" title="Which questions">
@@ -71,7 +73,26 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&am
 const sig = q => { const s = [q.stem || "", q.q, q.a, q.s || "", JSON.stringify(q.parts || ""), q.pic || ""].join("|"); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 /* 25 Dec (owner): a Problem that has been dealt with no longer waits in "Not checked". DONE_AT is the time of the newest note in the last file
    that was worked through; OPEN are the notes that were not followed and are being asked about. Both are updated with every round of fixes. */
-const DONE_AT = "2026-12-28T14:53:58Z", OPEN = new Set([]);
+const DONE_AT = "2026-12-31T19:31:51.844Z", OPEN = new Set([]);
+/* 1 Jan (owner: "i need to test clues again"): every hint wording once, with the kinds of question that use it */
+let HINTS = [];
+const hStrip = h => String(h == null ? "" : h).replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<span class="frac"[^>]*><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, "$1/$2").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+const hShape = t => t.replace(/[£]?\d+(\.\d+)?(st|nd|rd|th|p|%|°)?/g, "#");
+const hId = t => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return "hint:" + (h >>> 0).toString(36); };
+const hst = h => { const r = REV[h.id]; return !r ? "todo" : r.s === "bad" ? ((r.at || "") <= DONE_AT ? "fixed" : "bad") : r.sig && r.sig !== String(h.ex.length) ? "changed" : "ok"; };
+function hintCard(h) {
+  const st = hst(h), n = h.ex.length, pick = n <= 4 ? h.ex : [0, 1, 2, 3].map(j => h.ex[Math.floor(j * n / 4)]), note = (REV[h.id] && REV[h.id].note) || "";
+  return `<div class="kind ${st}" data-hid="${esc(h.id)}">
+    <div class="meta"><span><b>${n} kind${n === 1 ? "" : "s"} of question use${n === 1 ? "s" : ""} this hint</b></span><span>${h.qs} question${h.qs === 1 ? "" : "s"}</span>${n > pick.length ? `<span>${pick.length} kinds shown</span>` : ""}</div>
+    <div class="qq hword"><b>Hint:</b> ${esc(h.s)}</div>
+    ${pick.map(q => { let hh = ""; try { hh = W.hintFor(q) || ""; } catch (e) {} const first = (hStrip(Array.isArray(q.s) ? q.s.join(" ") : q.s).match(/^.*?[.?](\s|$)/) || [hStrip(q.s)])[0].trim();
+      return `<div class="hx"><div class="meta"><span>${q.paper ? "Paper " + esc(String(q.paper).slice(2)) + ", question " + esc(q.pq || "") : esc(topicOf(q))}</span><span>${esc(q.id)}</span></div>
+      <div class="qq">${W.fracHTML ? W.fracHTML(q.q) : esc(q.q)}</div><div class="pic">${picOf(q)}</div>
+      <div class="ans">Answer: <b>${W.fracHTML ? W.fracHTML(String(q.a)) : esc(q.a)}</b></div>${hh}
+      <div class="opts">The solution starts: ${W.fracHTML ? W.fracHTML(first) : esc(first)}</div></div>`; }).join("")}
+    <div class="acts"><button class="bok" data-ok>OK</button><button class="bbad" data-bad>Problem</button><input data-note placeholder="Which question it does not fit, and what the hint should say" value="${esc(note)}"></div>
+  </div>`;
+}
 const status = q => { const r = REV[q.id]; if (!r) return "todo"; if (r.s === "bad") return (r.at || "") <= DONE_AT && !OPEN.has(q.id) ? "fixed" : "bad"; if (r.sig && r.sig !== sig(q)) return "changed"; return r.s; };
 const kst = k => { const s = k.map(status); return s.includes("bad") ? "bad" : s.includes("fixed") ? "fixed" : s.every(x => x === "ok") ? "ok" : s.includes("changed") ? "changed" : s.includes("ok") ? "part" : "todo"; };
 const want = (k, st) => st === "all" || (st === "bad" ? kst(k) === "bad" : st === "fixed" ? /fixed|changed/.test(kst(k)) : /todo|part/.test(kst(k)));
@@ -111,6 +132,10 @@ function init() {
     TYPES = [...m.values()].sort((a, b) => a.name === b.name ? (a.rest - b.rest) || b.qs - a.qs : tot[b.name] - tot[a.name] || (a.name < b.name ? -1 : 1));
     const cnt = {}, seen = {}; TYPES.forEach(t => { cnt[t.name] = (cnt[t.name] || 0) + 1; });
     TYPES.forEach(t => { seen[t.name] = (seen[t.name] || 0) + 1; t.label = t.name + (cnt[t.name] > 1 ? ", type " + seen[t.name] + " of " + cnt[t.name] : ""); }); }
+  { const TWALL = (() => { try { const T = W.CEM_TWIN || {}; return Object.keys(T).flatMap(c => T[c].filter(t => t && !t.same && t.q).map(t => ({ ...t, paper: t.paper || c }))); } catch (e) { return []; } })(), m = new Map();
+    W.eval("QUESTIONS").concat(TWALL).forEach(q => { let h = ""; try { h = hStrip(W.hintFor(q)); } catch (e) {} if (!h) return; const t = hShape(h);
+      if (!m.has(t)) m.set(t, { s: t, id: hId(t), kinds: new Map(), qs: 0 }); const o = m.get(t), k = kindKey(q); if (!o.kinds.has(k)) o.kinds.set(k, q); o.qs++; });
+    HINTS = [...m.values()].map(o => ({ s: o.s, id: o.id, qs: o.qs, ex: [...o.kinds.values()] })).sort((a, b) => b.ex.length - a.ex.length || b.qs - a.qs || (a.s < b.s ? -1 : 1)); }
   const topics = [...new Set(ALL.map(topicOf))].sort();
   $("topic").innerHTML = `<option value="*">All topics (${ALL.length})</option>` + topics.map(t => `<option>${esc(t)}</option>`).join("");
   $("who").value = localStorage.getItem("mtg:reviewer") || ""; $("who").onchange = () => { try { localStorage.setItem("mtg:reviewer", $("who").value.trim()); } catch (e) {} };
@@ -140,12 +165,20 @@ function card(q, n, members) {
 }
 function typeState(t, r) { const q = t.kinds.length >= 10 ? 3 : 2, need = Math.min(q * r, t.kinds.length), seen = t.kinds.filter(k => kst(k) !== "todo"), todo = t.kinds.filter(k => kst(k) === "todo"), n = Math.max(0, need - seen.length);
   return { need, seen, left: n, picks: Array.from({ length: n }, (_, j) => todo[Math.floor(j * todo.length / n)]) }; }
-function count() { const r = roundNo(); $("rvCount").textContent = $("mode").value === "types" ? `Round ${r}: ${TYPES.filter(t => !typeState(t, r).left).length} of ${TYPES.length} types checked` : `Checked: topics ${ALL.filter(q => status(q) === "ok").length} of ${ALL.length} · Papers 5 to 60 ${PAPERQ.filter(q => status(q) === "ok").length} of ${PAPERQ.length}`; }
+function count() { const r = roundNo(); $("rvCount").textContent = $("mode").value === "hints" ? `${HINTS.filter(h => hst(h) !== "todo").length} of ${HINTS.length} hints checked` : $("mode").value === "types" ? `Round ${r}: ${TYPES.filter(t => !typeState(t, r).left).length} of ${TYPES.length} types checked` : `Checked: topics ${ALL.filter(q => status(q) === "ok").length} of ${ALL.length} · Papers 5 to 60 ${PAPERQ.filter(q => status(q) === "ok").length} of ${PAPERQ.length}`; }
 function render() {
   const mode = $("mode").value, tp = $("topic").value, st = $("st").value;
   const inTopic = q => tp === "*" || topicOf(q) === tp;
   let items, done = "";
   $("topic").style.display = mode === "kinds" || mode === "list" ? "" : "none";
+  if (mode === "hints") {
+    const L = HINTS.filter(h => { const x = hst(h); return st === "all" || (st === "bad" ? x === "bad" : st === "fixed" ? /fixed|changed/.test(x) : x === "todo"); });
+    $("help").textContent = `The app has ${HINTS.length} hint wordings (the same words with other numbers count as one). ${HINTS.filter(h => h.ex.length >= 3).length} of them are shared by 3 or more kinds of question. They come first, because a shared hint is the one most likely not to fit a question. Each card is one hint with up to 4 different kinds that use it: the question, the answer, the hint with its numbers and how the solution starts. A good hint is the first step of the solution. ${L.length} left here.`;
+    count(); window.__items = []; window.__hints = L;
+    $("out").innerHTML = L.slice(0, shownN).map(hintCard).join("") + (L.length > shownN ? `<button class="more" id="more">Show more (${L.length - shownN} left)</button>` : "") || "<p>Nothing here.</p>";
+    if ($("more")) $("more").onclick = () => { shownN += 40; render(); };
+    return;
+  }
   if (mode === "types") {
     const r = roundNo(); items = [];
     const head = (t, n) => `<div class="type-head">${esc(t.label)}<span>${t.kinds.length} kinds, ${t.qs} questions · ${n} shown</span></div>`;
@@ -180,6 +213,13 @@ function render() {
 $("out").addEventListener("click", e => {
   const c = e.target.closest(".kind"); if (!c) return;
   const ok = e.target.matches("[data-ok]"), bad = e.target.matches("[data-bad]"); if (!ok && !bad) return;
+  if (c.dataset.hid) {   /* a hint wording */
+    const h = (window.__hints || []).find(x => x.id === c.dataset.hid); if (!h) return;
+    const nt = c.querySelector("[data-note]").value.trim();
+    if (bad && !nt) { c.querySelector("[data-note]").focus(); c.querySelector("[data-note]").placeholder = "Please write what is wrong, then tap Problem"; return; }
+    REV[h.id] = { s: ok ? "ok" : "bad", who: $("who").value.trim(), at: new Date().toISOString(), sig: String(h.ex.length), note: nt, hint: h.s, ex: h.ex.slice(0, 6).map(q => q.id).join(" ") };
+    save(REV); c.className = "kind " + (ok ? "ok" : "bad"); count(); return;
+  }
   const item = window.__items.find(x => x.q.id === c.dataset.id); if (!item) return;
   const note = c.querySelector("[data-note]").value.trim(), who = $("who").value.trim(), at = new Date().toISOString();
   if (bad && !note) { c.querySelector("[data-note]").focus(); c.querySelector("[data-note]").placeholder = "Please write what is wrong, then tap Problem"; return; }
@@ -193,7 +233,7 @@ const csvCell = s => `"${String(s == null ? "" : s).replace(/"/g, '""').replace(
 $("exp").onclick = () => {
   const all = W.eval("QUESTIONS").concat(PAPERQ.filter(q => q.twin)), byId = new Map(all.map(q => [q.id, q]));
   const rows = [["id", "section", "status", "note", "checked_by", "checked_at", "sig", "question", "answer"]]
-    .concat(Object.entries(REV).filter(([id, r]) => r.s === "bad" || !/^checked as one kind/.test(r.note || "")).map(([id, r]) => { const q = byId.get(id) || {}; return [id, q.paper ? "Paper " + String(q.paper).slice(2) : topicOf(q), r.s, r.note || "", r.who || "", r.at || "", r.sig || "", q.q || "", q.a || ""]; }))
+    .concat(Object.entries(REV).filter(([id, r]) => r.s === "bad" || !/^checked as one kind/.test(r.note || "")).map(([id, r]) => { const q = byId.get(id) || {}; if (/^hint:/.test(id)) return [id, "Hint wording", r.s, r.note || "", r.who || "", r.at || "", r.sig || "", r.hint || "", "used by: " + (r.ex || "")]; return [id, q.paper ? "Paper " + String(q.paper).slice(2) : topicOf(q), r.s, r.note || "", r.who || "", r.at || "", r.sig || "", q.q || "", q.a || ""]; }))
     .concat((() => { try { return JSON.parse(localStorage.getItem("y4maths:reports")) || []; } catch (e) { return []; } })().map(x => { const q = byId.get(x.id) || {}; return [x.id || "", "", "reported in app", x.note || "", x.child || "", x.at ? new Date(x.at).toISOString() : "", x.screen || "", q.q || "", q.a || ""]; }));
   const blob = new Blob(["﻿" + rows.map(r => r.map(csvCell).join(",")).join("\r\n")], { type: "text/csv" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "question-checks-" + ($("who").value.trim() || "checker").replace(/\W+/g, "-") + "-" + new Date().toISOString().slice(0, 10) + ".csv"; a.click();

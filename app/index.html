@@ -410,6 +410,8 @@ sup.pw { font-size: .7em; vertical-align: .6em; line-height: 0; }
 select.year { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 4px 30px 4px 12px; background: var(--sun) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7' viewBox='0 0 10 7'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%232b1d00' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center; color: #2b1d00; -webkit-appearance: none; appearance: none; cursor: pointer; }
 .badge-emoji { font-size: 1.25rem; vertical-align: -2px; }
 .retry-note { font-weight: 700; }
+#hintBtn { justify-self: start; align-self: start; color: var(--accent); font-size: .95rem; font-weight: 600; min-height: 40px; padding: 4px 2px; }   /* 1 Jan: the hint before answering */
+.hintbox { background: var(--surface); border: 1.5px dashed var(--line); } .hintbox .hint { margin-top: 0; }
 .eform { display: grid; gap: 10px; background: var(--bg); border-radius: 12px; padding: 14px; margin: 12px 0; }
 .eform label { display: grid; gap: 4px; font-weight: 700; font-size: .95rem; }
 .eform textarea, .eform input, .eform select, .edit-filters select, .edit-filters input, #pin { font: inherit; padding: 8px 10px; border: 2px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); }
@@ -808,6 +810,8 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <div class="picbox" id="qpic" hidden></div>
     <p class="paper" id="qpaper" hidden></p>
     <div class="options" id="options"></div>
+    <button class="linkbtn" id="hintBtn" type="button" hidden>Need a hint?</button>
+    <div id="hintBox" class="feedback hintbox" hidden></div>
     <div id="feedback" class="feedback" hidden></div>
     <div id="qreport"></div>   <!-- 21 Dec (owner): under the question, so the question comes first -->
     <div class="row quizfoot"><button class="ghost navbtn" id="prev" type="button" hidden aria-label="Previous question">‹ Previous</button><button class="primary" id="next" type="button" hidden>Next</button><button class="ghost" id="skip" type="button" hidden>Next question</button><button class="ghost" id="pause" type="button" hidden>Pause</button><button class="ghost" id="quit" type="button">Finish</button><span class="total">Total: <strong id="qscore"></strong></span></div>
@@ -3090,6 +3094,10 @@ function renderQ0() {
     if (segs) { $("qline").innerHTML = run.items.map((x, k) => `<span data-k="${k}" class="${run.given && run.given[x.q.id] ? "done" : ""}${k === run.i ? " now" : ""}">${stEsc(x.q.pq || k + 1)}</span>`).join("");
       const now = $("qline").querySelector(".now"); if (now && $("qline").scrollWidth > $("qline").clientWidth) $("qline").scrollLeft = now.offsetLeft - $("qline").offsetLeft - $("qline").clientWidth / 2 + now.offsetWidth / 2; } }
   $("feedback").hidden = true; $("next").hidden = true;
+  /* 1 Jan (owner): "Need a hint?" before answering, in practice only. One hint; after it a wrong answer shows the solution. */
+  { const it0 = run.items[run.i], hb = $("hintBtn"), hx = $("hintBox"), h0 = !run.mock && !paperNav() && S().hints !== false && !it0.snap && !it0.tried ? hintFor(it0.q) : "";
+    hb.hidden = !h0 || !!it0.clue; hx.hidden = !(h0 && it0.clue); hx.innerHTML = h0 && it0.clue ? h0 : "";
+    hb.onclick = () => { it0.clue = true; hb.hidden = true; hx.innerHTML = h0; hx.hidden = false; }; }
   $("qreport").innerHTML = reportUI(run.items[run.i].q.id); wireReport($("qreport"));
   $("skip").hidden = !run.mock || run.i >= run.items.length - 1;
   if (!run.mock) {   /* topics: move back and forward freely; Next before answering leaves the question for later */
@@ -3321,7 +3329,7 @@ function answer(btn, choice) {
   }
   const item = run.items[run.i];
   { const said = String(choice == null ? "" : choice); if (!item.tried) item.first = said; item.last = said; }   /* kept for the review of today's practice */
-  if (!ok && !run.mock && !item.tried) {
+  if (!ok && !run.mock && !item.tried && !item.clue) {   /* 1 Jan: after "Need a hint?" the hint is used up, so a wrong answer goes to the solution */
     item.tried = true;
     renderQ();
     const fb = $("feedback"); fb.hidden = false; fb.className = "feedback bad retry-note"; fb.innerHTML = "<strong>Not quite. Try again.</strong>" + (S().hints === false ? "" : hintAfter(q, choice));
@@ -3358,7 +3366,7 @@ function answer(btn, choice) {
   if (levelMsg) fb.insertAdjacentHTML("beforeend", `<span class="levelmsg">${levelMsg}</span>`);
   $("qscore").textContent = `${run.marks} ${run.marks === 1 ? "mark" : "marks"}`;
   const last = run.i + 1 >= run.items.length;
-  $("skip").hidden = true;
+  $("skip").hidden = true; $("hintBtn").hidden = true;
   $("next").hidden = false;
   $("next").textContent = last ? "See my score" : "Next ›"; $("next").className = "primary";
   document.querySelectorAll("#options input").forEach(i => i.setAttribute("value", i.value));
@@ -4586,7 +4594,7 @@ function renderSettings() {
     <h3>Show to your child</h3>
     <div class="settings-list">${FEATURES.map(([id, name]) => `<label><input type="checkbox" data-id="${id}"${st.hide[id] ? "" : " checked"}> ${name}</label>`).join("")}</div>
     <h3>Help</h3>
-    <div class="settings-list"><label><input type="checkbox" id="sHints"${st.hints === false ? "" : " checked"}> Show a picture hint before the second try</label></div>
+    <div class="settings-list"><label><input type="checkbox" id="sHints"${st.hints === false ? "" : " checked"}> Show hints in practice</label></div>
     <p class="muted" id="sMsg" style="margin:0"></p></div></details>`;
   const save = () => { const n = S(); n.week = +$("sWeek").value; n.hints = $("sHints").checked; n.hide = {}; box.querySelectorAll("[data-id]").forEach(c => { if (!c.checked) n.hide[c.dataset.id] = true; }); saveSettings(n); $("sMsg").textContent = "Saved."; };
   box.querySelectorAll("select, input").forEach(el => el.onchange = save);

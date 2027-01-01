@@ -6,7 +6,7 @@ Not connected with or endorsed by CSSE.
 ## Folders (Netlify publishes the whole repository: `publish = "."`)
 - `index.html` – the website's front page; `privacy.html`, `style.css`
 - `app/` – the app: `index.html`, `config.js` (database and payment settings), `sw.js` (offline), `manifest.webmanifest`, icons,
-  and `app/source/questions-cem.js` + `app/source/figures-more.js` (the papers 1–60 and extra topic questions, and their pictures)
+  and `app/source/questions-cem.js` + `app/source/figures-more.js` (the papers 1–50 and extra topic questions, and their pictures)
 - `netlify/functions/stripe-webhook.js` records payments; `supabase/schema.sql` the database. See `SETUP.md`.
 - `source/` – what `app/index.html` is built from: `app-template.html.txt`, `questions.json`, `help.json`, `starter-data.json`,
   `questions-cem.js`, and the scripts that write and check questions.
