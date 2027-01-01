@@ -541,6 +541,7 @@ body.loading main > :not(.top):not(#loadMsg), body.loading .topright, body.loadi
 .kidform input, .kidform select { width: 100%; }
 @media (max-width: 520px) { .kidform label { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
 .textlink { background: none; border: 0; padding: 6px 0; font: inherit; font-size: .95rem; color: var(--accent); text-decoration: underline; cursor: pointer; min-height: 36px; }
+.afaq details.quiet { border-bottom: 1px solid var(--line); padding: 4px 0; } .afaq details.quiet > summary { color: var(--ink); } .afaq p { margin: 0 0 8px; color: var(--muted); }
 details.quiet > summary { cursor: pointer; color: var(--accent); font-weight: 600; padding: 6px 0; } details.quiet[open] > summary { margin-bottom: 8px; } details.quiet > * + * { margin-top: 8px; }
 .acctend { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 6px 24px; align-items: flex-start; } .acctend:empty { display: none; }
 .acctend details.quiet > summary { color: var(--muted); font-weight: 400; font-size: .95rem; } .textlink.quietdel { color: var(--muted); } .textlink.delred { color: var(--bad); }   /* 30 Dec (owner): Delete account in red */
@@ -949,7 +950,17 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <div class="row"><button class="ghost" type="button" id="aboutPlans" hidden>Select a plan</button><a class="ghost linkbtn" href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a><a class="ghost linkbtn" href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></div>
     <h3>What the app keeps</h3>
     <p>Your answers and scores, and the name and picture you chose. That is all. A parent can see them. The app does not show them to anyone else, and there are no adverts and no chat.</p>
-    <p>To have everything deleted, a parent opens Parents, then Parent's account, then Delete account. To delete one child, a parent opens Parents, taps the child, then Delete and the child's name. That works without an account too. If something in the app worries you, tell a grown-up. A parent can write to us on the <a href="/contact.html" target="_blank" rel="noopener">Contact page</a>.</p>
+    <p>To have everything deleted, a parent opens Parents, then Parent's account, then Delete account. To delete one child, a parent opens Parents, taps the child, then "Delete" with the child's name and "account". That works without an account too. If something in the app worries you, tell a grown-up. A parent can write to us on the <a href="/contact.html" target="_blank" rel="noopener">Contact page</a>.</p>
+    <h3>Questions parents ask</h3>
+    <div class="afaq">
+      <details class="quiet"><summary>Is it only maths?</summary><p>Yes. The CSSE test has a maths paper and an English paper. Maths 11+ covers the maths paper.</p></details>
+      <details class="quiet"><summary>Which school year is it for?</summary><p>Year 4 and Year 5. The questions go from easy to exam level. A younger child who enjoys maths can use it with a parent beside them.</p></details>
+      <details class="quiet"><summary>Do we need an account?</summary><p>No. Your child can start straight away, and progress is kept on that phone, tablet or computer only. When a parent signs in with an email, with no password, progress is saved to the account and shows on every device, so nothing is lost when you change device.</p></details>
+      <details class="quiet"><summary>Do we need to install anything?</summary><p>No. It opens in the browser. After the first visit, practice also works without internet: progress is kept on the device and, if a parent is signed in, saved to the account when the device is online again. You can add it to the Home screen of a phone or tablet.</p></details>
+      <details class="quiet"><summary>What does it cost?</summary><p id="faqCost"></p></details>
+      <details class="quiet"><summary>Is it connected with CSSE?</summary><p>No. Maths 11+ is independent and not connected with CSSE. The 50 papers are written for this app in the style of the CSSE maths paper. The real past papers are on the CSSE website.</p></details>
+      <details class="quiet"><summary>How do we ask a question?</summary><p>On the <a href="/contact.html" target="_blank" rel="noopener">Contact page</a>. We reply by email.</p></details>
+    </div>
     <p class="muted small">Maths 11+ is independent and not connected with CSSE.</p>
     <details class="quiet"><summary>Credits</summary><p class="muted small">Some word problems are adapted from Oak National Academy resources, © Oak National Academy Limited, licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener">Open Government Licence v3.0</a>.
     Contains material developed by the Department for Education (reference DfE-00100-2020) and by the Standards and Testing Agency for 2024 national curriculum assessments, licensed under the Open Government Licence v3.0.</p></details>
@@ -3797,15 +3808,10 @@ function renderKidProgress(id) {
   const nm = (k.name || "").trim(), title = nm ? stEsc(nm) + (/s$/i.test(nm) ? "'" : "'s") + " progress" : "Progress";
   const any = asChild(id, () => getHistory().some(x => x.answered > 0));
   box.innerHTML = `<div class="pastrow"><span><b>${title}</b></span><button class="ghost" id="kProg" type="button">Open</button></div>
-    ${any ? `<p class="knote"><button class="textlink" type="button" id="kShare">Share this week's note</button><a class="textlink" href="mailto:?subject=${encodeURIComponent("This week in Maths 11+")}&body=${encodeURIComponent(asChild(id, () => weeklyNote(k)))}">Email it</a></p>` : ""}
-    ${nm ? `<p class="knote"><button class="textlink delred" type="button" id="kDel">Delete ${stEsc(nm)}</button></p>` : ""}`;   /* 24 Dec: no note to share before anything has been practised */
+    ${nm ? `<p class="knote"><button class="textlink delred" type="button" id="kDel">Delete ${stEsc(nm) + (/s$/i.test(nm) ? "'" : "'s")} account</button></p>` : ""}`;   /* 24 Dec: no note to share before anything has been practised */
   $("kProg").onclick = () => { if (id === CHILD) { renderProfile(); show("profileView"); } else switchChild(id); };
   if ($("kDel")) $("kDel").onclick = () => askDeleteChild(id);   /* 1 Jan (owner): deleting a child is in sight, under the child's progress line */
-  const sh = box.querySelector("#kShare"), text = asChild(id, () => weeklyNote(k));
-  if (sh) sh.onclick = async () => {
-    try { if (navigator.share) { await navigator.share({ title: "This week in Maths 11+", text }); return; } } catch (e) { return; }
-    try { await navigator.clipboard.writeText(text); sh.textContent = "Copied"; } catch (e) { sh.textContent = "Select the note and copy it"; }
-  };
+
 }
 function renderProgress(into) {
   const h = getHistory().filter(x => x.answered > 0), box = into || $("pProgress");
@@ -5182,7 +5188,7 @@ function renderKids(only) {   /* Parents: the chosen child's test date, plan and
 function askDeleteChild(id) {
   {
     const raw = (children().find(c => c.id === id) || {}).name || "This child", name = stEsc(raw), acc = typeof Cloud !== "undefined" && Cloud.signedIn;
-    const d = kidDialog(`<h3 style="margin:0 0 12px">Delete ${name}?</h3>
+    const d = kidDialog(`<h3 style="margin:0 0 12px">Delete ${name + (/s$/i.test(raw) ? "'" : "'s")} account?</h3>
       <p style="margin:0 0 10px">This deletes <b>${name}'s name, picture and all progress</b>: every score, every paper and the plan.</p>
       <p class="muted" style="margin:0 0 16px">It is removed from this device${acc ? " and from your account" : ""}. It cannot be brought back.</p>
       <div class="row"><button class="primary" id="kdNo" type="button">Keep ${name}</button><button class="ghost danger" id="kdYes" type="button">Yes, delete</button></div><p class="muted small" id="kdMsg" role="status"></p>`);
@@ -5230,6 +5236,7 @@ function renderProfile(into, parent) {   /* parent = { id }: shown inside Parent
     ${map && !parent ? `<details><summary><strong>${map.parts[0].sit === "Q" ? "Quick assessment" : "Initial assessment"} results</strong></summary>` : ""}
     ${map && !parent ? stMapHTML(map).replace(/<strong>([^<]+)<\/strong>/g, (m, nm) => { const sk = stSkills(lv).find(s => s.name === nm.replace(/&amp;/g, "&")); return m + (sk ? tr(sk.id) : ""); }) : parent ? "" : `<button class="primary" id="profStart" type="button">Start the Initial assessment</button>`}
     ${map && !parent ? "</details>" : ""}
+    ${Cloud.on && hist.some(h => h.answered > 0) ? `<p style="margin:10px 0 0"><button class="textlink" type="button" id="profMail">Email ${stEsc(((parent && kids.find(c => c.id === parent.id)) || me || {}).name || "this") + (/s$/i.test(((parent && kids.find(c => c.id === parent.id)) || me || {}).name || "") ? "'" : "'s")} progress</button> <span class="muted small" id="profMailMsg" role="status"></span></p>` : ""}
     ${parent ? "" : `<p class="muted small" style="margin:6px 0 0">A parent can see this page too${Cloud.on && Cloud.signedIn && store.get("emailWeekly") !== false ? ", and gets a short email about your week" : ""}.</p>`}
     ${!parent && (() => { try { return Cloud.on && !Cloud.signedIn; } catch (e) { return false; } })() ? '<p class="muted small">Progress is kept on this device only. A parent can keep it safe in Parents → Parent\'s account.</p>' : ""}
     </div>`;
@@ -5238,6 +5245,14 @@ function renderProfile(into, parent) {   /* parent = { id }: shown inside Parent
   if (map) stWireMap(box);
   box.querySelectorAll(".hcell[data-topic]").forEach(b => b.onclick = parent && parent.id !== CHILD ? () => switchChild(parent.id) : () => { topic = b.dataset.topic; type = b.dataset.type; level = AUTO; start(); });
   const ps = box.querySelector("#profStart"); if (ps) ps.onclick = stOpen;
+  /* 1 Jan (owner): the week's note goes by email to the signed-in parent, at the parent's own address */
+  const pmail = box.querySelector("#profMail"); if (pmail) pmail.onclick = async () => {
+    const msg = box.querySelector("#profMailMsg"), k = (parent && kids.find(c => c.id === parent.id)) || me || { id: CHILD, name: "" };
+    if (!Cloud.signedIn) { msg.textContent = "A parent signs in first, in Parents. The email then goes to the parent's address."; return; }
+    pmail.disabled = true; msg.textContent = "Sending…";
+    const r = await Cloud.mailNote(k.name || "Your child", weeklyNote(k));
+    msg.textContent = r.ok ? "Sent to " + r.to + "." : r.why === "signin" ? "The sign-in has run out. A parent signs in again in Parents." : r.why === "busy" ? "It was sent a moment ago. Look in the inbox." : r.why === "offline" ? "There is no internet connection. Try again when you are online." : "It could not be sent. Try again in a few minutes.";
+    pmail.disabled = false; };
   const pm = box.querySelector("#profMistakes"); if (pm) pm.onclick = () => startMistakes(dueReviews().map(r => ({ ...r.q })));
 }
 
@@ -5385,7 +5400,13 @@ const Cloud = (() => {
     try { history.replaceState(null, "", location.pathname); } catch (e) {}
     return h.get("error_code");
   }
-  return { on, api, wipe, dropChild, fromLink, who, sendLink, verifyCode, linkError, pull, plan, push, bump, signOut, get saved() { return saved; }, get email() { return ses && ses.email; }, get signedIn() { return !!ses; }, get uid() { return ses && ses.uid; } };
+  async function mailNote(name, text) {   /* 1 Jan: the week's note by email; the server reads the address from the sign-in */
+    try { if (!ses) return { ok: false, why: "signin" }; if (ses.exp && ses.exp < Date.now() + 60000) await refresh(); if (!ses) return { ok: false, why: "signin" };
+      const r = await fetch("/.netlify/functions/progress-email", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + ses.access_token }, body: JSON.stringify({ name, text }) });
+      const d = await r.json().catch(() => ({})); return r.ok && d.ok ? { ok: true, to: d.to || ses.email || "your address" } : { ok: false, why: d.why || "" };
+    } catch (e) { return { ok: false, why: "offline" }; }
+  }
+  return { on, api, mailNote, wipe, dropChild, fromLink, who, sendLink, verifyCode, linkError, pull, plan, push, bump, signOut, get saved() { return saved; }, get email() { return ses && ses.email; }, get signedIn() { return !!ses; }, get uid() { return ses && ses.uid; } };
 })();
 /* ----- 30 Nov: every answer, every finished set and every report go to the database (tables attempts, sessions, feedback).
    They wait on the device until they are sent, so nothing is lost when offline. Children are known only by the app's short id. ----- */
@@ -5630,6 +5651,7 @@ function renderAboutPlans() {
   const box = $("aboutPlanBox"); if (!box) return;
   box.innerHTML = plansInfoHTML() + (cloudAccess() || access() ? '<p class="muted small" style="margin:6px 0 0">You have full access.</p>' : "");
   $("aboutPlans").hidden = !(PAYWALL && !cloudAccess() && !access());
+  if ($("faqCost")) $("faqCost").textContent = PAYWALL ? `Free to start: the Initial assessment, Papers 1 and ${FREE.papers}, and ${FREE.sessionsPerDay} topic sessions a day. Everything costs £6 a month or £39 for one year, for all the children in your family.` : "It is free during our initial launch: everything is currently free for the first families, and no payment details are needed. Paid plans come later: £6 a month or £39 for one year, for all the children in your family.";
 }
 /* 24 Dec: the plan is asked for again after a payment, and when Parent's account is opened without one */
 let planAsked = 0;
@@ -5673,7 +5695,7 @@ function renderPlan() {
       <p class="muted small"><b>Before you pay.</b> Monthly: £6 is taken each month until you cancel, and we remind you by email every six months. One year: £39 is taken once and does not renew. You can cancel on this page at any time. Ask within 14 days of your first payment and you get a full refund. Payment is taken by Stripe. Maths 11+ is independent and not connected with CSSE. <a href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></p>` : ""}
     ${cloudAccess() && PORTAL ? `<p><a class="ghost" style="display:inline-block;text-decoration:none;padding:10px 16px;border-radius:12px" href="${PORTAL + (Cloud.email ? (PORTAL.includes("?") ? "&" : "?") + "prefilled_email=" + encodeURIComponent(Cloud.email) : "")}" target="_blank" rel="noopener">Manage or cancel my plan</a></p>` : ""}
     <p class="muted" id="planMsg"></p>
-    <details class="quiet"><summary>Have an access code?</summary><div class="row"><input id="codeIn" type="text" autocomplete="off" autocapitalize="characters" placeholder="Access code" aria-label="Access code"><button class="ghost" id="codeGo" type="button">Use code</button></div></details>
+    ${PAYWALL ? `<details class="quiet"><summary>Have an access code?</summary><div class="row"><input id="codeIn" type="text" autocomplete="off" autocapitalize="characters" placeholder="Access code" aria-label="Access code" style="flex:1 1 160px;max-width:240px;min-width:0;font:inherit;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)"><button class="ghost" id="codeGo" type="button">Use code</button></div><p class="muted small" id="codeMsg" role="status" style="margin:0"></p></details>` : ""}
     </div>`;
   planCheck();
   $("pBill").querySelectorAll("[data-buy]").forEach(b => b.onclick = () => {
@@ -5723,15 +5745,15 @@ function renderPlan() {
     }
   }
   { const fs = $("fbSend"); if (fs) fs.onclick = () => { const t = $("fbText").value.trim(); if (!t) { $("fbText").focus(); return; } Log.add("feedback", { kind: "app", message: t.slice(0, 1000), screen: (innerWidth + "x" + innerHeight).slice(0, 40) }); $("fbText").value = ""; $("fbMsg").textContent = "Sent. Thank you."; }; }
-  $("codeGo").onclick = async () => {
+  if ($("codeGo")) $("codeGo").onclick = async () => {
     const c = $("codeIn").value.trim().toUpperCase(); if (!c) return;
     let ok = false, h = ""; try { h = await sha256(c); ok = CODE_HASHES.includes(h); } catch (e) {}
     const old = accessRaw();   /* a code already used on this device does not start again */
     const used = old && old.kind === "code" ? (old.used || [old.h || ""]) : [];
-    if (ok && access()) { $("planMsg").textContent = "This device already has full access."; return; }
-    if (ok && used.includes(h)) { $("planMsg").textContent = "This code has already been used on this device, and it has ended."; return; }
+    if (ok && access()) { $("codeMsg").textContent = "This device already has full access."; return; }
+    if (ok && used.includes(h)) { $("codeMsg").textContent = "This code has already been used on this device, and it has ended."; return; }
     if (ok) { try { localStorage.setItem("y4maths:access", JSON.stringify({ kind: "code", at: Date.now(), h, used: used.concat(h) })); } catch (e) {} renderPlan(); }
-    else $("planMsg").textContent = "That code didn't work. Check the spelling and try again.";
+    else $("codeMsg").textContent = "That code did not work. Check the spelling and try again.";
   };
 }
 /* ----- profile pictures: drawn characters (no emojis) or the child's own photo ----- */
