@@ -225,6 +225,10 @@ header.top { display: flex; align-items: center; justify-content: space-between;
 .examrow { display: flex; align-items: center; gap: 10px; margin: 4px 0 14px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 12px; cursor: pointer; }
 .examrow input { width: 22px; height: 22px; flex: none; accent-color: var(--accent, currentColor); }
 #typedAnswer.nudge, input.nudge { border-color: var(--sun) !important; }
+.st-opts.nudge .st-opt { border-color: var(--sun); }
+/* 1 Jan (owner): while the question "Finish?" is shown, the Finish button below is not */
+#endCheck:not([hidden]) ~ .quizfoot #quit { display: none; }
+.st-in.with-submit > .st-sub:has(.st-opts) { flex-basis: 100%; }
 #typedAnswer:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 #typedAnswer.right { border-color: var(--good); background: var(--good-bg); color: var(--good); }
 #typedAnswer.wrong { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); }
@@ -845,7 +849,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
       <div class="progress"><div id="stBar" style="width:0%"></div></div>
       <div class="st-nav" id="stNav" role="group" aria-label="Questions"></div>
       <div id="stQ"></div>
-      <div class="row st-foot"><button class="ghost" id="stPrev" type="button">‹ Previous</button><button class="primary" id="stNext" type="button">Next question</button></div>
+      <div class="row st-foot" id="stFoot"><button class="ghost" id="stPrev" type="button">‹ Previous</button><button class="primary" id="stNext" type="button">Next question</button></div>
       <div class="leave" id="stConfirm" hidden><p id="stConfirmMsg"></p><div class="row"><button class="primary" id="stConfirmYes" type="button"></button><button class="ghost" id="stConfirmNo" type="button">Keep going</button></div></div>
     </div>
     <div id="stResult" hidden></div>
@@ -3385,8 +3389,10 @@ function answer(btn, choice) {
 /* 1 Jan (owner: "submit and enter should be the same for submitting answer"): Enter does what Submit or Check does wherever the cursor is
    on the question screen; after the answer it does what Next does. Boxes, buttons and links keep their own Enter. */
 document.addEventListener("keydown", e => {
-  if (e.key !== "Enter" || e.repeat || e.defaultPrevented || e.isComposing || $("quiz").hidden || document.querySelector("dialog[open]")) return;
+  if (e.key !== "Enter" || e.repeat || e.defaultPrevented || e.isComposing || document.querySelector("dialog[open]")) return;
   if (/^(INPUT|TEXTAREA|SELECT|BUTTON|A|SUMMARY)$/.test((e.target && e.target.tagName) || "")) return;
+  { const sb = document.querySelector("#stParts .st-submit"); if (sb && sb.offsetParent !== null && $("stConfirm").hidden) { e.preventDefault(); sb.click(); return; } }
+  if ($("quiz").hidden) return;
   const seen = b => b && !b.hidden && !b.disabled && b.offsetParent !== null, go = [$("checkTyped"), $("orderCheck")].find(seen);
   if (go) { e.preventDefault(); go.click(); return; }
   const nx = $("next"); if (seen(nx) && nx.classList.contains("primary")) { e.preventDefault(); nx.click(); }
@@ -4404,8 +4410,8 @@ function renderToday() {
   const day = typeof planToday === "function" && planToday(), g = typeof planGroup === "function" && planGroup();
   if (day && !day.done && !(g === "papers" && paperDue(g))) {
     /* 1 Jan (owner): "Today's practice: Fractions and Decimals", not "Today: practise Fractions and Decimals" */
-    { const what = day.txt.replace(/ · \d+ min.*$/, ""); $("todayT1").textContent = day.kind === "rest" ? "Rest day" : "Today's practice: " + (day.kind === "practise" ? what.replace(/^Practise /, "") : day.kind === "mix" ? "mixed topics" : what[0].toLowerCase() + what.slice(1)); }
-    $("todayT2").textContent = day.kind === "rest" ? "Or practise anyway: about 10 minutes, mixed topics" : (day.carried ? "Missed on " + day.d.toLocaleDateString("en-GB", { weekday: "long" }) + ", so it comes first · " : "From this week's plan · ") + (day.txt.match(/(\d+ min)/) || ["", "about 10 minutes"])[1];
+    { const what = day.txt.replace(/ · \d+ min.*$/, ""); $("todayT1").textContent = "Today's practice: " + (day.kind === "practise" ? what.replace(/^Practise /, "") : day.kind === "mix" ? "mixed topics" : what[0].toLowerCase() + what.slice(1)); }
+    $("todayT2").textContent = (day.carried ? "Missed on " + day.d.toLocaleDateString("en-GB", { weekday: "long" }) + ", so it comes first · " : "From this week's plan · ") + (day.txt.match(/(\d+ min)/) || ["", "about 10 minutes"])[1];
   }
   if ($("weekLink")) $("weekLink").hidden = $("todayBtn").hidden || !(typeof planActive === "function" && planActive());
   if ($("fullLink")) $("fullLink").hidden = $("todayBtn").hidden || !(typeof stFullDue === "function" && stFullDue());
@@ -4732,7 +4738,7 @@ function stStart(sit) {
   sit = sit || stNextSit(ST.level, ST.form);
   const P = stPaper(ST.level, ST.form, sit), prog = store.get(stProgKey(P.id));
   ST.paper = P; ST.ans = prog && prog.ans ? prog.ans : {}; ST.secs = prog ? prog.secs || 0 : 0; ST.qi = prog ? Math.min(prog.qi || 0, P.qs.length - 1) : 0; ST.active = true;
-  $("stIntro").hidden = true; $("stResult").hidden = true; $("stExam").hidden = false; $("stConfirm").hidden = true;
+  $("stIntro").hidden = true; $("stResult").hidden = true; $("stExam").hidden = false; $("stConfirm").hidden = true; $("stFoot").hidden = false;
   $("stTitle").textContent = P.quick ? "Quick assessment" : "Initial assessment"; clearInterval(ST.tick);
   ST.tick = setInterval(() => { if (!document.hidden && !$("starterView").hidden && ST.active) { ST.secs++; stTimer(); } }, 1000);
   stNav(); stShowQ(); window.scrollTo(0, 0);
@@ -4754,6 +4760,8 @@ function stNavState() {
   $("stCount").textContent = `${answered} of ${all} ${P.quick ? "questions" : "parts"} answered`; $("stBar").style.width = Math.round(answered / all * 100) + "%"; stTimer();
 }
 function nudge(el) { el.classList.add("nudge"); setTimeout(() => el.classList.remove("nudge"), 400); }
+/* 1 Jan (owner): Enter in an assessment box goes to the next box of the question; in the last box it does what Submit does */
+function stEnter(el) { const all = [...document.querySelectorAll("#stParts input")].filter(x => !x.hidden && !x.disabled && x.offsetParent !== null), j = all.indexOf(el), sb = document.querySelector("#stParts .st-submit"); if (j >= 0 && all[j + 1]) all[j + 1].focus(); else if (sb) sb.click(); else el.blur(); }
 function stField(qi, pi, spec, idx, label, part) {
   const wrap = document.createElement("div"); wrap.className = "st-sub";
   if (label) { const l = document.createElement("span"); l.className = "st-sublab"; l.textContent = label; wrap.appendChild(l); }
@@ -4772,7 +4780,7 @@ function stField(qi, pi, spec, idx, label, part) {
     const [w, n, d] = f.querySelectorAll("input"), v0 = String(cur() || ""), m0 = /^\s*(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)\s*$/.exec(v0);
     if (m0) { w.value = m0[1] || ""; n.value = m0[2]; d.value = m0[3]; } else if (/^\s*\d+\s*$/.test(v0)) w.value = v0.trim();
     const upd = () => { const W = w.value.trim().replace(/^0+$/, ""), N = n.value.trim(), D = d.value.trim();   /* a whole part of 0 is no whole part */ put(N || D ? (W ? W + " " : "") + N + "/" + D : W); };
-    [w, n, d].forEach((el, i, all) => { el.oninput = () => { const v = el.value.replace(/[^0-9]/g, ""); if (v !== el.value) { el.value = v; nudge(el); } upd(); }; el.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); (all[i + 1] || el).focus(); } }; });
+    [w, n, d].forEach((el, i, all) => { el.oninput = () => { const v = el.value.replace(/[^0-9]/g, ""); if (v !== el.value) { el.value = v; nudge(el); } upd(); }; el.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); if (!e.repeat) stEnter(el); } }; });
     fracHop(whole ? [w, n, d] : [n, d], i => { const W = Math.floor(Math.abs(tn) / td), box = whole ? i : i + 1; return box === 0 ? (W ? String(W).length : 0) : String(w.value.trim() ? Math.abs(tn) % td : Math.abs(tn)).length; });
     wrap.appendChild(f);
     /* 22 Dec (owner): no line under the boxes; the layout shows what goes where */
@@ -4787,7 +4795,7 @@ function stField(qi, pi, spec, idx, label, part) {
     ins.forEach((el, i) => {
       el.addEventListener("input", e => { const sep = /[, ]/.test(e.data || ""), v = el.value.replace(/[^0-9\-−]/g, ""); if (v !== el.value) { el.value = v; if (!sep) nudge(el); } upd();
         if (i === 0 && !hopped && !ins[1].value && /\d/.test(v) && (sep || v.length >= String(spec.v[0]).length)) { hopped = true; ins[1].focus({ preventScroll: true }); } });
-      el.onkeydown = e => { if (e.key !== "Enter") return; e.preventDefault(); const all = [...$("stQ").querySelectorAll("input")], j = all.indexOf(el); if (all[j + 1]) all[j + 1].focus(); else el.blur(); };
+      el.onkeydown = e => { if (e.key !== "Enter") return; e.preventDefault(); if (!e.repeat) stEnter(el); };
     });
     wrap.appendChild(f); return wrap;
   }
@@ -4801,14 +4809,14 @@ function stField(qi, pi, spec, idx, label, part) {
   /* number answers take no letters: only the signs that answer can need */
   const bad = { n: /[^0-9.,\-− ]/g, t: spec.h12 ? /[^0-9:. apm]/gi : /[^0-9:.]/g, c: /[^0-9,\-−() ]/g, list: /[^0-9.,;\-− ]/g, dig: /[^0-9 ]/g }[spec.k];
   inp.oninput = () => { if (bad) { const v = inp.value.replace(bad, ""); if (v !== inp.value) { inp.value = v; nudge(inp); } } put(inp.value); };
-  inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); const all = [...$("stQ").querySelectorAll("input")], i = all.indexOf(inp); if (all[i + 1]) all[i + 1].focus(); else inp.blur(); } };
+  inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); if (!e.repeat) stEnter(inp); } };
   f.appendChild(inp);
   if (part.suf && idx == null) f.insertAdjacentHTML("beforeend", `<span class="suf">${stEsc(part.suf)}</span>`);
   wrap.appendChild(f); return wrap;
 }
 function stShowQ() {
   { const ae = document.activeElement; if (ae && ae.tagName === "INPUT" && ae.blur) ae.blur(); } setTimeout(() => dispatchEvent(new Event("kbcheck")), 0);
-  const P = ST.paper, q = P.qs[ST.qi], box = $("stQ"); $("stConfirm").hidden = true;
+  const P = ST.paper, q = P.qs[ST.qi], box = $("stQ"); $("stConfirm").hidden = true; $("stFoot").hidden = false;
   let h = `<h3 class="st-qh">Question ${q.n}${P.quick ? "" : ` <span class="muted">· ${q.parts.length} mark${q.parts.length > 1 ? "s" : ""}</span>`}</h3>`;
   q.intro.forEach(l => { h += l === "[pic]" ? (q.pic ? `<div class="picbox">${drawPic(q.pic)}</div>` : "") : `<p class="st-intro">${fracHTML(l)}</p>`; });   /* 30 Dec: a picture can stand between two opening lines */
   if (q.table) h += `<table class="st-table">${q.table.map(r => "<tr>" + r.map(c => `<td>${fracHTML(String(c))}</td>`).join("") + "</tr>").join("")}</table>`;
@@ -4822,11 +4830,12 @@ function stShowQ() {
     if (s.k === "multi") s.parts.forEach((sp, i) => inn.appendChild(stField(ST.qi, pi, sp, i, (part.labels || [])[i], part)));
     else if (s.k === "lin") [0, 1].forEach(i => inn.appendChild(stField(ST.qi, pi, { k: "n", v: "0" }, i, part.labels[i], part)));
     else inn.appendChild(stField(ST.qi, pi, s, null, null, part));
-    if (P.quick) {   /* 24 Dec (owner): Submit saves the answer and goes on, as in the papers */
+    if (pi === q.parts.length - 1) {   /* 24 Dec (owner): Submit saves the answer and goes on, as in the papers. 1 Jan: in every assessment, one for the question */
       const sb = document.createElement("button"); sb.type = "button"; sb.className = "primary st-submit"; sb.textContent = "Submit";
-      sb.onclick = () => { if (!stPartDone(part, stValue(ST.qi, pi))) { const i = d.querySelector("input"); if (i) { nudge(i); i.focus(); } return; } stSave(); $("stNext").click(); };
+      sb.onclick = () => { const k = q.parts.findIndex((p, j) => !stPartDone(p, stValue(ST.qi, j)));
+        if (k >= 0) { const row = $("stParts").children[k], i = row && [...row.querySelectorAll("input")].find(x => !x.hidden && x.offsetParent && !x.value) || row && row.querySelector("input:not([hidden])"), g = row && row.querySelector(".st-opts"); if (i) { nudge(i); i.focus(); } else if (g) nudge(g); return; }
+        stSave(); $("stNext").click(); };
       inn.appendChild(sb); inn.classList.add("with-submit");
-      inn.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); sb.click(); } });
     }
     $("stParts").appendChild(d);
   });
@@ -4843,14 +4852,14 @@ function stAskFinish() {
   const n = stUnanswered();
   const qk = ST.paper.quick, w = qk ? "question" : "part";
   $("stConfirmMsg").textContent = n ? `${n} ${w}${n > 1 ? "s are" : " is"} not answered yet. Finish anyway? Unanswered ${w}s score no marks.` : `All ${w}s are answered. Finish ${qk ? "the quick assessment" : "this assessment"}?`;
-  $("stConfirmYes").textContent = "Finish and mark"; $("stConfirmYes").onclick = stFinish; $("stConfirmNo").textContent = "Keep going"; $("stConfirmNo").onclick = () => { $("stConfirm").hidden = true; };
-  $("stConfirm").hidden = false; $("stConfirm").scrollIntoView({ block: "nearest" });
+  $("stConfirmYes").textContent = "Finish and mark"; $("stConfirmYes").onclick = stFinish; $("stConfirmNo").textContent = "Keep going"; $("stConfirmNo").onclick = () => { $("stConfirm").hidden = true; $("stFoot").hidden = false; };
+  $("stConfirm").hidden = false; $("stFoot").hidden = true; $("stConfirm").scrollIntoView({ block: "nearest" });
 }
 function stAskLeave() {
   $("stConfirmMsg").textContent = `Leave ${ST.paper && ST.paper.quick ? "the quick assessment" : "this assessment"}? Your answers are saved, so you can carry on later.`;
   $("stConfirmYes").textContent = "Leave"; $("stConfirmYes").onclick = () => { stSave(); ST.active = false; clearInterval(ST.tick); stOpen(); };
   $("stConfirmNo").textContent = "Keep going"; $("stConfirmNo").onclick = () => { $("stConfirm").hidden = true; };
-  $("stConfirm").hidden = false; $("stConfirm").scrollIntoView({ block: "nearest" });
+  $("stConfirm").hidden = false; $("stFoot").hidden = false; $("stConfirm").scrollIntoView({ block: "nearest" });
 }
 function stFinish() {
   const P = ST.paper, sc = stScore(P, ST.ans); ST.active = false; clearInterval(ST.tick); clearTimeout(ST.saveT);
@@ -4883,7 +4892,7 @@ function stResult(att) {
     <p style="margin:0">${weak.length ? "<b>Start with</b> " + stEsc(list(weak)) + ". Today's practice now leans towards " + (weak.length > 1 ? "these topics" : "this topic") + "." : "No weak topics here. Keep practising a mix."}</p>
     <div class="row"><button class="primary" id="stGo" type="button">Start today's practice</button><button class="ghost" id="stCheck" type="button">See my answers</button><button class="ghost" id="stHome" type="button">Home</button></div>
     ${quick ? '<p class="muted" style="margin:0">This was a first look. The Initial assessment has 20 questions and takes up to 30 minutes. It gives a fuller plan.</p>' : ""}
-    <div class="pnote"><b>Show this to a parent.</b> ${who} scored ${att.marks} out of ${att.total} in the ${quick ? "quick assessment" : "Initial assessment"}${weak.length ? (weak.length > 1 ? ". The topics to start with are " : ". The topic to start with is ") + stEsc(list(weak)) : ""}. The app now sets a short practice for each day. The week's plan is on the Progress page.${needSign ? '<br><button class="textlink" type="button" id="stSign">Sign in to keep this result on every device</button>' : ""}</div>
+    <div class="pnote">${who} scored ${att.marks} out of ${att.total} in the ${quick ? "quick assessment" : "Initial assessment"}${weak.length ? (weak.length > 1 ? ". The topics to start with are " : ". The topic to start with is ") + stEsc(list(weak)) : ""}. The app now sets a short practice for each day. The week's plan is on the Progress page.${needSign ? '<br><button class="textlink" type="button" id="stSign">Sign in to keep this result on every device</button>' : ""}</div>
     <details class="rvfold" style="margin-top:0"><summary>Your answers${lost ? ": " + missed + " question" + (missed > 1 ? "s" : "") + " to look at" : ""}</summary>${lost ? '<p class="muted small" style="margin:0 0 6px">Open a question to see how to work out what you missed.</p>' : ""}<div class="st-rev" id="stRev">${stReviewHTML(P, att)}</div></details>
     <div><button class="textlink" id="stAgain" type="button">${quick ? "See the full Initial assessment" : "Back to the Initial assessment page"}</button></div></div>`;
   $("stAgain").onclick = () => { if (quick) ST.wantFull = true; stOpen(); };
@@ -5064,14 +5073,14 @@ function weekPlan() {
   const weeks = plan.testDate ? Math.ceil((new Date(plan.testDate) - Date.now()) / (7 * 864e5)) : null, close = weeks != null && weeks <= 4 && weeks >= 0;
   const w = i => weak.length ? weak[((i % weak.length) + weak.length) % weak.length] : "a mix of topics", due = paperDue(g), wt = weakestTopic() || (weak[0] ? MAIN_OF[SKILL_BY_NAME[weak[0]]] : "your weakest topic");
   const T = { practise: (a, b) => ({ txt: `Practise ${a}${b && b !== a ? " and " + b : ""} · ${mins} min`, kind: "practise", sk: [a, b].filter(x => x && SKILL_BY_NAME[x]) }), mix: { txt: `Mixed practice · ${mins} min`, kind: "mix" },
-    paper: { txt: "Practice paper · 60 min, then mark it", kind: "paper" }, review: { txt: "Go over mistakes from the paper · 15 min", kind: "mistakes" }, rest: { txt: "Rest day", kind: "rest" }, assess: { txt: "Initial assessment · 60 min", kind: "assess" }, test: { txt: `Topic test: ${wt} · 20 min`, kind: "test", tp: wt }, mistakes: { txt: "Review my mistakes · 10 min", kind: "mistakes" } };
+    paper: { txt: "Practice paper · 60 min, then mark it", kind: "paper" }, review: { txt: "Go over mistakes from the paper · 15 min", kind: "mistakes" }, assess: { txt: "Initial assessment · 60 min", kind: "assess" }, test: { txt: `Topic test: ${wt} · 20 min`, kind: "test", tp: wt }, mistakes: { txt: "Review my mistakes · 10 min", kind: "mistakes" } };
   /* one task a day (owner, 2 Dec) */
   /* no mistakes day (owner, 2 Dec): mistakes due come first in each day's practice */
   const start = new Date(); start.setHours(0, 0, 0, 0); const dow = (start.getDay() + 6) % 7;   /* Monday = 0 */
   const done = store.get("planDone:" + dayKey(start.getTime() - dow * 864e5)) || [];
   const firstAt = Math.min(...stAttempts().map(a => a.at).filter(Boolean)), began = isFinite(firstAt) ? new Date(firstAt).setHours(0, 0, 0, 0) : 0;   /* 23 Dec: days before the child began are not "missed" */
   /* the week as slots: a number is "practise the n-th weakest topic" */
-  const S = g === "papers" || close ? ["mix", 0, 1, 2, "rest", "paper", 3] : g === "mixed" ? [0, 1, 2, 3, "rest", due ? "paper" : "test", 4] : [0, 1, 2, 3, 4, "test", "rest"];
+  const S = g === "papers" || close ? ["mix", 0, 1, 2, 3, "paper", 4] : g === "mixed" ? [0, 1, 2, 3, 4, due ? "paper" : "test", 5] : [0, 1, 2, 3, 4, "test", "mix"];   /* 1 Jan (owner): no rest day, a practice on every day */
   if (typeof stFullDue === "function" && stFullDue()) S[5] = "assess";   /* 24 Dec: after the quick assessment, Saturday's task is the full assessment */
   /* 24 Dec: in the week the child begins, the day they began gets the weakest topic, the one the result screen names */
   const bd = began ? Math.round((began - (start.getTime() - dow * 864e5)) / 864e5) : -1, shift = bd >= 0 && bd < 7 && typeof S[bd] === "number" ? S[bd] : 0;
