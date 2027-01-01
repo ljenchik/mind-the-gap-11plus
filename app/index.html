@@ -874,7 +874,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
       <div id="pBill" hidden></div>
       <div id="pPlan" hidden></div>
       <div id="pPast" hidden><div class="pastrow"><span><b>Link to past CSSE papers</b></span><button class="ghost" id="pPastBtn" type="button">Open</button></div></div>
-      <p class="muted small" id="pFoot" style="margin-top:14px"><a href="mailto:pelagenkolena@gmail.com?subject=Maths%2011%2B%20feedback&body=What%20was%20confusing%3F%0A%0AWhat%20did%20your%20child%20like%3F%0A%0AWere%20the%20questions%20too%20easy%2C%20about%20right%20or%20too%20hard%3F%0A%0AAny%20technical%20problem%3F%0A">Tell us how your child found the practice</a> · <a href="#" id="pPastLink">Past CSSE papers</a> · <a href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></p>
+      <p class="muted small" id="pFoot" style="margin-top:14px"><a href="mailto:pelagenkolena@gmail.com?subject=Maths%2011%2B%20feedback&body=What%20was%20confusing%3F%0A%0AWhat%20did%20your%20child%20like%3F%0A%0AWere%20the%20questions%20too%20easy%2C%20about%20right%20or%20too%20hard%3F%0A%0AAny%20technical%20problem%3F%0A">Tell us how your child found the practice</a>: pelagenkolena@gmail.com · <a href="#" id="pPastLink">Past CSSE papers</a> · <a href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></p>
       <div id="pReports" hidden></div>
       <div id="pSet" hidden></div>
       <div id="pKids"></div>
@@ -940,7 +940,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <ol>
       <li><b>Initial assessment.</b> 20 questions, each on a different topic, show what to practise first. It takes up to 30 minutes, and your child can stop and carry on later.</li>
       <li><b>Today's practice.</b> A short set each day from those topics. Mistakes come back until they are right.</li>
-      <li><b>Topics.</b> Over 10000 questions in 8 topics, from easy to challenge. Many have a picture, as in the real exam papers: a graph, a table, a clock, a shape or a number machine. Each one has a hint and shows how to work it out.</li>
+      <li><b>Topics.</b> Over 10000 questions in 8 topics, from introductory to challenging. Many have a picture, as in the real exam papers: a graph, a table, a clock, a shape or a number machine. Each one has a hint and shows how to work it out.</li>
       <li><b>Practice papers.</b> 50 CSSE-style papers. They follow the topics and the trends of the past CSSE papers. Papers 1 to 4 are a gentle start. From Paper 5 the papers are written to the level of the real exam, and more answers are typed, because the real test has no choices to pick from. A child who is ready can switch on Exam mode: number answers are then typed in every paper. The next paper opens at 55% or more, on the first try or on a retake with new numbers. This is the app's own rule, not a CSSE pass mark.</li>
     </ol>
     <p>Each child has their own name, picture and progress. Add children in Parents. To find the app again, add it to your phone's Home screen: on an iPhone tap Share, then Add to Home Screen; on Android tap ⋮, then Add to Home screen.</p>
@@ -964,7 +964,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     </div>
     <div id="pvPast">
     <h2>Past papers</h2>
-    <p class="muted">Real CSSE papers come from CSSE, the organisation that sets the Essex 11+. Print one, do it on paper in 60 minutes with no calculator, mark it with the answers, then record the score below. It then counts towards the mean paper score.</p>
+    <p class="muted">Real CSSE papers come from CSSE, the organisation that sets the Essex 11+. Print one, do it on paper in 60 minutes with no calculator, mark it with the answers, then record the score below. It then counts towards the average paper score.</p>
     <ul class="links">
       <li><a href="https://csse.org.uk/examination/" target="_blank" rel="noopener">CSSE 11+ Examination page</a> <span class="muted">– free familiarisation papers and guidance for parents</span></li>
       <li><a href="https://csse.org.uk/storage/2020/05/Familiarisation-CSSE-Maths-paper.pdf" target="_blank" rel="noopener">CSSE Maths familiarisation paper (PDF)</a> <span class="muted">– free, from the CSSE website</span></li>
@@ -3489,7 +3489,7 @@ function finish() {
     if (run.paperName) {
       const nm = run.paperName.replace(/ · retake$/, ""), f = firstTry(nm), passed = f && f.marks / f.total >= 0.55;
       $("retryMissed").hidden = true;   /* no "Fix my mistakes" after a paper: the answers and working are below (owner, 2 Dec) */
-      box.insertAdjacentHTML("afterbegin", `<p class="planline">${run.again ? "This was another go at the same paper, so it doesn't change your first-try score or the mean paper score." : paperPassed(nm) ? (run.retake ? "This retake doesn't change your first-try score. " : "") + "The next paper is now open. Read the working for any question you missed." : "Read the working for any question you missed. Then try the retake with new numbers, now or on another day: 55% or more opens the next paper."}</p>`);
+      box.insertAdjacentHTML("afterbegin", `<p class="planline">${run.again ? "This was another go at the same paper, so it doesn't change your first-try score or the average paper score." : paperPassed(nm) ? (run.retake ? "This retake doesn't change your first-try score. " : "") + "The next paper is now open. Read the working for any question you missed." : "Read the working for any question you missed. Then try the retake with new numbers, now or on another day: 55% or more opens the next paper."}</p>`);
     } else $("retryMissed").textContent = "Practise my mistakes";
   } else run.missed.forEach(q => {
     const a = document.createElement("article");
@@ -3768,7 +3768,7 @@ function pStripHTML(sel) {
   const est = k => asChild(k.id, () => { const ex = profResults().filter(r => r.total && (r.exam || (r.att && r.att.level === "y56" && r.att.sit !== "Q")));
     if (!ex.length) return ""; const sc = xs => Math.round(xs.reduce((a, r) => a + r.marks / r.total, 0) / xs.length * 60);
     const now = sc(ex.slice(0, 3)), before = ex.length > 1 ? sc(ex.slice(1, 4)) : null, d = before === null ? 0 : now - before;
-    return `Mean paper score ${now}/60` + (before === null || !d ? "" : d > 0 ? ` · up ${d}` : ` · down ${-d}`); });
+    return `Average paper score ${now}/60` + (before === null || !d ? "" : d > 0 ? ` · up ${d}` : ` · down ${-d}`); });
   const many = children().length > 1;   /* 22 Dec (owner): no repeats of what is shown just below */
   return `<div class="pkids" role="group" aria-label="Your children">${children().filter(k => k.name).map(k => `<button type="button" class="pkid" data-pk="${stEsc(k.id)}" aria-pressed="${k.id === sel}">${avatarHTML(k, "kidav")}<span><b>${stEsc(k.name || "Child")}</b>${many && est(k) ? `<small class="est">${stEsc(est(k))}</small>` : ""}<small>${stEsc(line(k))}</small></span></button>`).join("")}
     <button type="button" class="pkid add" id="pkAdd"><span class="plus" aria-hidden="true">+</span><span><b>Add a child</b><small>Each child has their own progress</small></span></button></div>`;
@@ -4038,7 +4038,7 @@ function renderPracticeTests() {
       $("pgNo").onclick = () => d.close();
     };
     else b.onclick = () => {   /* 2 Dec (owner): go back to the same paper with no answers filled in; it does not count towards the estimate */
-      const d = kidDialog(`<h3 style="margin-top:0">${stEsc(name.replace("Practice test", "Paper"))}</h3><p class="muted">First try: ${f.marks} / ${tot}. Another go does not change this score or the mean paper score.${paperPassed(name) ? "" : " 55% or more on the retake with new numbers opens the next paper."}</p>
+      const d = kidDialog(`<h3 style="margin-top:0">${stEsc(name.replace("Practice test", "Paper"))}</h3><p class="muted">First try: ${f.marks} / ${tot}. Another go does not change this score or the average paper score.${paperPassed(name) ? "" : " 55% or more on the retake with new numbers opens the next paper."}</p>
         <div style="display:grid;gap:8px">${paperPassed(name) ? '<button class="primary" id="pgSame" type="button">Do the same paper again</button><button class="ghost" id="pgNew" type="button">Retake with new numbers</button>' : '<button class="primary" id="pgNew" type="button">Retake with new numbers</button><button class="ghost" id="pgSame" type="button">Do the same paper again</button>'}<button class="ghost" id="pgNo" type="button">Cancel</button></div>`);
       $("pgSame").onclick = () => { d.close(); startMock({ items: items.map(q => ({ ...q })), minutes: 60 }); run.paperName = name; run.retake = true; run.again = true; renderQ(); };
       $("pgNew").onclick = () => { d.close(); startMock({ items: twinPaper(code), minutes: 60 }); run.paperName = name; run.retake = true; renderQ(); };
@@ -5027,7 +5027,7 @@ function profPredict(res) {
   const exam = res.filter(r => r.total && (r.exam || (r.att && r.att.level === "y56" && r.att.sit !== "Q" && r.att.total > 40)) && !(r.exam && r.answered != null && r.answered < 25) && !r.again).slice(0, 3);
   if (!exam.length) return "";
   const gentle = exam.every(r => /^Paper [1-4]$/.test(r.name)), p = avg(exam);
-  return `<div class="pred"><span class="muted">Mean score in the practice papers</span><span><b class="big">${Math.round(p * 0.6)} / 60</b> (${p}%)</span><span class="muted">The mean of ${exam.map(r => stEsc(r.name)).join(", ")}.${gentle ? " Papers 1 to 4 are easier than the exam, so this is a first guide." : ""} The real CSSE result is standardised by age and joined with the English paper, so this does not predict it.</span></div>`;
+  return `<div class="pred"><span class="muted">Average score in the practice papers</span><span><b class="big">${Math.round(p * 0.6)} / 60</b> (${p}%)</span><span class="muted">The average of ${exam.map(r => stEsc(r.name)).join(", ")}.${gentle ? " Papers 1 to 4 are easier than the exam, so this is a first guide." : ""} The real CSSE result is standardised by age and joined with the English paper, so this does not predict it.</span></div>`;
 }
 function profTrendSVG(rows) {
   const pts = rows.slice().reverse().filter(r => r.total).slice(-12); if (pts.length < 2) return "";
@@ -5212,7 +5212,7 @@ function renderProfile(into, parent) {   /* parent = { id }: shown inside Parent
     ${kids.length > 1 && !parent ? `<div class="kids" role="group" aria-label="Choose a child">${kids.map(c => `<button type="button" class="ghost" data-kid="${stEsc(c.id)}" aria-pressed="${c.id === CHILD}">${avatarHTML(c, "kidav")}${stEsc(c.name || "Child 1")}</button>`).join("")}</div>` : ""}
     ${parent ? "" : `<h2>${stEsc(progName())}</h2>`}
     <p class="muted">${plan.testDate ? "Test on " + new Date(plan.testDate).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) + " (" + Math.max(0, Math.ceil((new Date(plan.testDate) - Date.now()) / (7 * 864e5))) + " weeks to go)" : ""}</p>
-    ${profPredict(res) || '<div class="pred"><span class="muted">Mean score in the practice papers</span><span>Shows after the first practice paper.</span></div>'}
+    ${profPredict(res) || '<div class="pred"><span class="muted">Average score in the practice papers</span><span>Shows after the first practice paper.</span></div>'}
     <div class="stats"><div class="stat"><b>${sets}</b>set${sets === 1 ? "" : "s"} done</div><div class="stat"><b>${mins}</b>minutes this week</div><div class="stat"><b>${days}</b>day${days === 1 ? "" : "s"} practised</div><div class="stat"><b>${missed}</b>mistake${missed === 1 ? "" : "s"} to review</div></div>
     ${due && !parent ? `<button class="primary" id="profMistakes" type="button">Review my mistakes (${due} due)</button>` : ""}
     ${parent ? `<details class="psec"><summary><b>Results</b> <span class="muted small">${[res.length ? res.length + " test" + (res.length > 1 ? "s" : "") : "", sets ? sets + " practice set" + (sets > 1 ? "s" : "") : ""].filter(Boolean).join(" · ") || "none yet"}</span></summary>` : "<h3>Results</h3>"}
@@ -5457,7 +5457,7 @@ function welcome(step, o = {}) {
         <li><b>Calm and clear.</b> No adverts, no prizes, no chat.</li>
       </ul>
       <button class="primary big" type="button" id="wcLook">Start</button>
-      <p class="muted" style="margin:0">${CFG.paywall ? "Free to start." : "Free for the first families."} Made for short sessions: 10 to 20 minutes a day.</p>
+      <p class="muted" style="margin:0">${CFG.paywall ? "Free to start." : "Free during our initial launch."} Made for short sessions: 10 to 20 minutes a day.</p>
       ${Cloud.on ? (Cloud.signedIn ? `<p class="muted small" style="margin:0">Signed in as ${stEsc(Cloud.email || "")}.</p>` : `<button class="wclink" type="button" id="wcSign">I already have an account</button>`) : ""}</div>`;
     $("wcLook").onclick = () => { setLooked(); applyTheme(); renderMeBtn(); show("home"); };   /* 24 Dec (owner): one button, Start. It opens the app; "+ Add child" is at the top right */
     if ($("wcSign")) $("wcSign").onclick = () => welcome("signin");
@@ -5622,7 +5622,7 @@ const access = () => { const a = accessRaw(); return a && (a.kind !== "code" || 
 const cloudAccess = () => { try { const a = JSON.parse(localStorage.getItem("y4maths:cloudAccess")); return a && a.until && new Date(a.until) > new Date() ? a : null; } catch (e) { return null; } };
 const hasFull = () => !PAYWALL || !!access() || !!cloudAccess();
 /* 24 Dec (owner): the plans can always be read, on the About page and in Parent's account, also while everything is free */
-const plansInfoHTML = () => `${PAYWALL ? "" : '<p style="margin:0 0 6px">Everything is free for the first families. Paid plans come later:</p>'}<ul class="planlist">
+const plansInfoHTML = () => `${PAYWALL ? "" : '<p style="margin:0 0 6px">Free during our initial launch: everything is currently free for the first families. Paid plans come later:</p>'}<ul class="planlist">
   <li><b>Free.</b> The Initial assessment, Papers 1 and ${FREE.papers}, and ${FREE.sessionsPerDay} topic sessions a day.</li>
   <li><b>Monthly, £6 a month.</b> Everything, for all your children. Cancel at any time.</li>
   <li><b>One year, £39.</b> Everything for 12 months, for all your children. One payment. It does not renew.</li></ul>`;

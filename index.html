@@ -45,6 +45,8 @@ h1, h2, h3 { font-family: var(--round); line-height: 1.12; letter-spacing: -.01e
 .why li { border-left: 4px solid var(--sun); padding-left: 12px; }
 .cta { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
 .cta small { color: var(--soft); font-size: 15px; }
+.cta small.offer { flex-basis: 100%; max-width: 34em; color: var(--ink); font-size: 16px; background: #fff7dc; border-left: 4px solid var(--sun); border-radius: 0 12px 12px 0; padding: 10px 14px; }   /* 1 Jan: the free offer, in sight beside the first button */
+.cta small.offer b { display: block; }
 
 .try { background: #fff; border: 2px solid var(--ink); border-radius: 22px; padding: 22px; box-shadow: 8px 8px 0 var(--sun); }
 .try .bar { display: flex; justify-content: space-between; font-size: 14px; color: var(--soft); margin-bottom: 12px; }
@@ -147,13 +149,13 @@ footer { margin-top: 64px; border-top: 1px solid var(--line); padding: 26px 0 44
 <section class="hero">
   <div class="hintro">
     <h1>CSSE 11+ maths practice</h1>
-    <p class="lead">For children in Year 4 and Year 5 getting ready for the maths paper of the Essex CSSE 11+ test. A short session each day, on a phone, a tablet or a computer. Made by Olena Pelagenko, a former maths teacher.</p>
+    <p class="lead">For children in Year 4 and Year 5 preparing for the Essex CSSE maths paper. Start with a short assessment, get a plan based on your child's needs, and practise a little every day. On a phone, tablet or computer.</p>
   </div>
     <ul class="why">
       <li><b>Made for the CSSE maths paper.</b> 50 exam-like papers with pictures, graphs and tables, as in the real papers.</li>
-      <li><b>All the exam topics.</b> Over 10000 questions, from easy to challenge.</li>
-      <li><b>A hint and a solution for every question.</b></li>
       <li><b>A plan for each child.</b> The Initial assessment finds the gaps, and each day has one clear task to close them.</li>
+      <li><b>All the exam topics.</b> Over 10000 questions, from introductory to challenging.</li>
+      <li><b>A hint and a solution for every question.</b></li>
     </ul>
     <div class="cta"><a class="btn" href="app/#start">Start free</a><small id="heroPrice">Free to start. Then £6 a month or £39 a year for the whole family.</small></div>
   <div class="try" aria-live="polite">
@@ -178,9 +180,22 @@ footer { margin-top: 64px; border-top: 1px solid var(--line); padding: 26px 0 44
   </div>
 </section>
 
+<section class="sec">
+  <h2>50 exam-like papers, one step at a time</h2>
+  <p class="intro">CSSE-style papers with 20 or 21 questions in the exam's topic order. They follow the topics and the trends of the past CSSE papers. Papers 1 to 4 are a gentle start. From Paper 5 onwards, questions are closer to real exam difficulty. More answers must be typed rather than selected, preparing children for an exam with no answer choices.</p>
+  <div class="rules">
+    <p><b>Two papers open at the start</b>One more paper opens at 55% or more, on the first try or on a retake with new numbers. This is the app's own rule, not a CSSE pass mark.</p>
+    <p><b>Full review</b>When a paper is done, every answer is checked and explained.</p>
+    <p><b>Exam mode</b>For a child who is ready: number answers are typed in every paper, with no choices to pick from.</p>
+    <p><b>Topic practice</b>Practise any topic. Every question has a hint and a solution that shows how to work it out.</p>
+    <p><b>Help cards</b>Every topic explained in a few lines, with quick examples of how to solve exam questions.</p>
+    <p><b>Pictures</b>Clocks, shapes, grids, price tags and number machines help a child to see what a question asks.</p>
+  </div>
+</section>
+
 <section class="sec shots">
   <h2>Inside the app</h2>
-  <p class="intro">The Initial assessment finds the gaps. After that, each day has one clear task.</p>
+  <p class="intro">Three screens, as they look on a phone.</p>
   <div class="shotrow">
     <figure><img src="img/app-today.png" width="390" height="600" loading="lazy" alt="The Home screen. Today's practice: Rounding, 10 minutes, from this week's plan."><figcaption><b>One task for today.</b> About 10 minutes, from the topics your child finds hardest.</figcaption></figure>
     <figure><img src="img/app-topics.png" width="390" height="600" loading="lazy" alt="The topic scores. Each part of a topic is a coloured square with a percentage: green for strong, red for weak, grey for not tried."><figcaption><b>The gaps at a glance.</b> Every part of every topic has a colour. Practice goes to the red ones first.</figcaption></figure>
@@ -190,45 +205,31 @@ footer { margin-top: 64px; border-top: 1px solid var(--line); padding: 26px 0 44
 
 <section class="sec">
   <h2>Prepare smarter for the CSSE 11+ maths test</h2>
-  <p class="intro">The Initial assessment shows what your child knows and what needs work. Daily practice then goes to the topics that will make the biggest difference.</p>
   <div class="groups">
     <div class="group">
       <h3>For your child</h3>
       <div class="pt"><b>Start with an assessment. Follow a plan.</b><p>In up to 30 minutes, 20 questions show which exam topics your child already knows and which need work. After that the app sets short tasks each day on the weakest topics, so no time is spent on what they already know.</p></div>
-      <div class="pt"><b>Over 10000 questions</b><p>All the CSSE exam topics, from easy to challenge level, so a strong child always has harder questions to move on to.</p></div>
+      <div class="pt"><b>Over 10000 questions</b><p>All the CSSE exam topics, from introductory to challenging, so a strong child always has harder questions to move on to.</p></div>
       <div class="pt"><b>Build confidence and enjoy maths</b><p>Number patterns, logic puzzles and short notes that show how to solve them. Your child prepares for the exam and keeps enjoying maths.</p></div>
     </div>
     <div class="group">
       <h3>Learning from mistakes</h3>
       <div class="pt"><b>Hints before solutions</b><p>Your child is not just told right or wrong. After a wrong answer in topic practice, a hint is shown, not the answer. After a second wrong answer, the solution is explained. A child can also ask for the hint before answering.</p></div>
       <div class="pt"><b>Solutions and help cards</b><p>Every question has a solution in short steps, and every topic has a help card with the key rule and an example, so your child can work on their own.</p></div>
-      <div class="pt"><b>Mistakes become learning</b><p>Every mistake is explained with a solution and tested again in the following practice tasks, until it is right twice. After a paper there is a retake with the same questions and new numbers.</p></div>
+      <div class="pt"><b>Mistakes become learning</b><p>Every mistake is explained with a solution and practised again in the following tasks until it is answered correctly twice. After a paper there is a retake with the same questions and new numbers.</p></div>
     </div>
     <div class="group">
       <h3>For parents</h3>
-      <div class="pt"><b>Know exactly how your child is progressing</b><p>See the mean score in the practice papers and a colour map of all the topics: green for strong, red for weak, grey for not tried yet. Open any finished paper to see the score, the time and every answer.</p></div>
+      <div class="pt"><b>Know exactly how your child is progressing</b><p>See the average score in the practice papers and a colour map of all the topics: green for strong, red for weak, grey for not tried yet. Open any finished paper to see the score, the time and every answer.</p></div>
       <div class="pt"><b>A weekly email</b><p>Every Sunday, a few lines for each child: days practised, minutes, paper scores and what to practise next. You can turn it off at any time.</p></div>
-      <div class="pt"><b>A focused learning environment</b><p>No adverts, no distractions, no prizes and no chat. Just maths practice, clear explanations and measurable progress. Nothing is sold to your child inside the app.</p></div>
+      <div class="pt"><b>A focused learning environment</b><p>No adverts, no unnecessary distractions, no prizes and no chat. Just maths practice, clear explanations and measurable progress. No commercial messages or in-app purchases for children.</p></div>
     </div>
-  </div>
-</section>
-
-<section class="sec">
-  <h2>50 exam-like papers, one step at a time</h2>
-  <p class="intro">CSSE-style papers with 20 or 21 questions in the exam's topic order. They follow the topics and the trends of the past CSSE papers. Papers 1 to 4 are a gentle start. From Paper 5 the papers are written to the level of the real exam, and more answers are typed, because the real test has no choices to pick from.</p>
-  <div class="rules">
-    <p><b>Two papers open at the start</b>One more paper opens at 55% or more, on the first try or on a retake with new numbers. This is the app's own rule, not a CSSE pass mark.</p>
-    <p><b>Full review</b>When a paper is done, every answer is marked and every solution is explained.</p>
-    <p><b>Exam mode</b>For a child who is ready: number answers are typed in every paper, with no choices to pick from.</p>
-    <p><b>Topic practice</b>Practise any topic. Every question has a hint and a solution that shows how to work it out.</p>
-    <p><b>Help cards</b>Every topic explained in a few lines, with quick examples of how to solve exam questions.</p>
-    <p><b>Pictures</b>Clocks, shapes, grids, price tags and number machines help a child to see what a question asks.</p>
   </div>
 </section>
 
 <section class="sec" id="who">
-  <h2>Who made it</h2>
-  <p class="intro">Created by Olena Pelagenko, a former maths teacher, with a focus on clear explanations, carefully structured practice and the maths skills needed for the CSSE 11+. Tested with help from an eight-year-old, to make the app clear and comfortable for children to use.</p>
+  <h2>Made by a former maths teacher</h2>
+  <p class="intro">Created by Olena Pelagenko, a former maths teacher, with a focus on clear explanations and carefully structured preparation for the CSSE 11+. The app has also been tested with a child, to make the questions and the practice clear and easy to use.</p>
 </section>
 
 <section class="sec" id="prices">
@@ -247,24 +248,24 @@ footer { margin-top: 64px; border-top: 1px solid var(--line); padding: 26px 0 44
   <div class="faq">
     <details><summary>Is it only maths?</summary><p>Yes. The CSSE test has a maths paper and an English paper. Maths 11+ covers the maths paper.</p></details>
     <details><summary>Which school year is it for?</summary><p>Year 4 and Year 5. The questions go from easy to exam level. A younger child who enjoys maths can use it with a parent beside them.</p></details>
-    <details><summary>Do we need an account?</summary><p>No. Your child can start straight away, and progress is kept on that phone, tablet or computer. A parent can sign in with an email, with no password, to keep progress safe and see it on every device.</p></details>
-    <details><summary>Do we need to install anything?</summary><p>No. It opens in the browser. After the first visit, practice also works without internet. You can add it to the Home screen of a phone or tablet.</p></details>
+    <details><summary>Do we need an account?</summary><p>No. Your child can start straight away, and progress is kept on that phone, tablet or computer only. When a parent signs in with an email, with no password, progress is saved to the account and shows on every device, so nothing is lost when you change device.</p></details>
+    <details><summary>Do we need to install anything?</summary><p>No. It opens in the browser. After the first visit, practice also works without internet: progress is kept on the device and, if a parent is signed in, saved to the account when the device is online again. You can add it to the Home screen of a phone or tablet.</p></details>
     <details><summary>What does it cost?</summary><p id="faqPrice">Free to start: the Initial assessment, Papers 1 and 2, and 3 topic sessions a day. Everything costs £6 a month or £39 for one year, for all the children in your family.</p></details>
     <details><summary>Is it connected with CSSE?</summary><p>No. Maths 11+ is independent and not connected with CSSE. The 50 papers are written for this app in the style of the CSSE maths paper. The real past papers are on the CSSE website.</p></details>
   </div>
 </section>
 </main>
 
-<footer><div class="wrap">Maths 11+ is independent and not connected with CSSE. It covers maths only; the CSSE test also has an English paper. · <a href="mailto:pelagenkolena@gmail.com">Contact</a> · <a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms and refunds</a></div></footer>
+<footer><div class="wrap">Maths 11+ is independent and not connected with CSSE. It covers maths only; the CSSE test also has an English paper. · Contact: <a href="mailto:pelagenkolena@gmail.com">pelagenkolena@gmail.com</a> · <a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms and refunds</a></div></footer>
 
 <script src="app/config.js"></script>
 <script>
 /* While payments are switched off in the app's settings, the page says so and shows no Select buttons. */
 (() => {
   const c = window.MTG_CONFIG; if (!c || c.paywall !== false) return;
-  document.getElementById("heroPrice").textContent = "Free for the first families.";
-  document.getElementById("priceIntro").textContent = "Everything is free for the first families. Paid plans come later.";
-  document.getElementById("faqPrice").textContent = "Everything is free for the first families. Paid plans come later: £6 a month or £39 for one year, for all the children in your family.";
+  const hp = document.getElementById("heroPrice"); hp.className = "offer"; hp.innerHTML = "<b>Free during our initial launch</b>Everything is currently free for the first families. No payment details needed.";
+  document.getElementById("priceIntro").textContent = "Free during our initial launch. Everything is currently free for the first families. No payment details needed. Paid plans come later.";
+  document.getElementById("faqPrice").textContent = "It is free during our initial launch: everything is currently free for the first families, and no payment details are needed. Paid plans come later: £6 a month or £39 for one year, for all the children in your family.";
   document.querySelectorAll(".paybtn").forEach(b => { b.hidden = true; });
 })();
 </script>
