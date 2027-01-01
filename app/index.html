@@ -774,7 +774,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
   <button class="today-btn" id="todayBtn" type="button"><span class="t1" id="todayT1">Today's practice</span><span class="t2" id="todayT2">About 10 minutes · mixed topics</span></button>
   <button class="papers-tile" id="ptBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span><b>Practice papers</b><small>50 exam-like papers</small></span></button>
   </div>
-  <button class="checkup-btn" id="checkupBtn" type="button" hidden><span class="t1" id="checkupT1">Starting check-up</span><span class="t2" id="checkupT2">20 harder questions like a real test · finds your strong and weak topics</span></button>
+  <button class="checkup-btn" id="checkupBtn" type="button" hidden><span class="t1" id="checkupT1"></span><span class="t2" id="checkupT2"></span></button>
   <p class="planline" id="planLine" hidden style="display:none"></p>
   <button class="linkbtn weeklink" id="weekLink" type="button" hidden>See this week's plan and topics to learn</button>
   <div class="pcard" id="parentCard" hidden></div>
@@ -874,7 +874,7 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
       <div id="pBill" hidden></div>
       <div id="pPlan" hidden></div>
       <div id="pPast" hidden><div class="pastrow"><span><b>Link to past CSSE papers</b></span><button class="ghost" id="pPastBtn" type="button">Open</button></div></div>
-      <p class="muted small" id="pFoot" style="margin-top:14px"><a href="#" id="pPastLink">Past CSSE papers</a> · <a href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></p>
+      <p class="muted small" id="pFoot" style="margin-top:14px"><a href="mailto:pelagenkolena@gmail.com?subject=Maths%2011%2B%20feedback&body=What%20was%20confusing%3F%0A%0AWhat%20did%20your%20child%20like%3F%0A%0AWere%20the%20questions%20too%20easy%2C%20about%20right%20or%20too%20hard%3F%0A%0AAny%20technical%20problem%3F%0A">Tell us how your child found the practice</a> · <a href="#" id="pPastLink">Past CSSE papers</a> · <a href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></p>
       <div id="pReports" hidden></div>
       <div id="pSet" hidden></div>
       <div id="pKids"></div>
@@ -935,20 +935,20 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
   <section id="welcomeView" class="panel" hidden><div id="wcBox"></div></section>
   <section id="aboutView" class="panel about" hidden>
     <h1 style="margin:0">About Maths 11+</h1>
-    <p>Maths practice for the CSSE 11+ test in Essex, made by a former maths teacher. It is for the exam, and also for the pleasure of maths: patterns, puzzles and logic. 10 to 20 minutes on most days is enough.</p>
+    <p>Maths practice for the CSSE 11+ test in Essex, made by a former maths teacher. It is for the exam, and also for the pleasure of maths: patterns, puzzles and logic. It is made for short sessions: 10 to 20 minutes on most days.</p>
     <h2>How it works</h2>
     <ol>
       <li><b>Initial assessment.</b> 20 questions, each on a different topic, show what to practise first. It takes up to 30 minutes, and your child can stop and carry on later.</li>
       <li><b>Today's practice.</b> A short set each day from those topics. Mistakes come back until they are right.</li>
       <li><b>Topics.</b> Over 10000 questions in 8 topics, from easy to challenge. Many have a picture, as in the real exam papers: a graph, a table, a clock, a shape or a number machine. Each one has a hint and shows how to work it out.</li>
-      <li><b>Practice papers.</b> 50 CSSE-style papers. They follow the topics and the trends of the past CSSE papers. Papers 1 to 4 are a gentle start. From Paper 5 the papers are written to the level of the real exam, and more answers are typed, as in the real test. A child who is ready can switch on Exam mode: number answers are then typed in every paper, with no choices to pick from. The next paper opens at 55% or more, on the first try or on a retake with new numbers.</li>
+      <li><b>Practice papers.</b> 50 CSSE-style papers. They follow the topics and the trends of the past CSSE papers. Papers 1 to 4 are a gentle start. From Paper 5 the papers are written to the level of the real exam, and more answers are typed, because the real test has no choices to pick from. A child who is ready can switch on Exam mode: number answers are then typed in every paper. The next paper opens at 55% or more, on the first try or on a retake with new numbers. This is the app's own rule, not a CSSE pass mark.</li>
     </ol>
-    <p>Each child has their own name, picture and progress. Add children in Parents.</p>
+    <p>Each child has their own name, picture and progress. Add children in Parents. To find the app again, add it to your phone's Home screen: on an iPhone tap Share, then Add to Home Screen; on Android tap ⋮, then Add to Home screen.</p>
     <h3>Plans</h3>
     <div id="aboutPlanBox"></div>
     <div class="row"><button class="ghost" type="button" id="aboutPlans" hidden>Select a plan</button><a class="ghost linkbtn" href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a><a class="ghost linkbtn" href="/terms.html" target="_blank" rel="noopener">Terms and refunds</a></div>
     <h3>What the app keeps</h3>
-    <p>Your answers and scores, and the name and picture you chose. That is all. A parent can see them. Nobody else can, and there are no adverts and no chat.</p>
+    <p>Your answers and scores, and the name and picture you chose. That is all. A parent can see them. The app does not show them to anyone else, and there are no adverts and no chat.</p>
     <p>To have everything deleted, a parent opens Parents, then Parent's account, then Delete account. To delete one child, a parent opens Parents, then Manage your child's work, then Delete and the child's name. That works without an account too. If something in the app worries you, tell a grown-up. A parent can write to us at <a href="mailto:pelagenkolena@gmail.com">pelagenkolena@gmail.com</a>.</p>
     <p class="muted small">Maths 11+ is independent and not connected with CSSE.</p>
     <details class="quiet"><summary>Credits</summary><p class="muted small">Some word problems are adapted from Oak National Academy resources, © Oak National Academy Limited, licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener">Open Government Licence v3.0</a>.
@@ -959,12 +959,12 @@ body[data-view="quiz"] .tabbar, body[data-view="starterView"]:has(#stExam:not([h
     <div id="pvPT">
     <h2>Practice papers</h2>
     <p class="muted">CSSE-style papers: 20 or 21 questions, 60 marks, 60 minutes, no calculator. Have pencil and paper ready.</p>
-    <label class="examrow"><input type="checkbox" id="examMode"><span><b>Exam mode:</b> type your answers, as in the real test. Options stay only where the answer is a word. Papers 11 to 50 are always like this.</span></label>
+    <label class="examrow"><input type="checkbox" id="examMode"><span><b>Exam mode:</b> no choices to pick from. You work out each answer and type it. Options stay only where the answer is a word. Papers 11 to 50 are always like this.</span></label>
     <div class="row" id="ptList"></div>
     </div>
     <div id="pvPast">
     <h2>Past papers</h2>
-    <p class="muted">Real CSSE papers come from CSSE, the organisation that sets the Essex 11+. Print one, do it on paper in 60 minutes with no calculator, mark it with the answers, then record the score below. It then counts towards the estimated exam score.</p>
+    <p class="muted">Real CSSE papers come from CSSE, the organisation that sets the Essex 11+. Print one, do it on paper in 60 minutes with no calculator, mark it with the answers, then record the score below. It then counts towards the mean paper score.</p>
     <ul class="links">
       <li><a href="https://csse.org.uk/examination/" target="_blank" rel="noopener">CSSE 11+ Examination page</a> <span class="muted">– free familiarisation papers and guidance for parents</span></li>
       <li><a href="https://csse.org.uk/storage/2020/05/Familiarisation-CSSE-Maths-paper.pdf" target="_blank" rel="noopener">CSSE Maths familiarisation paper (PDF)</a> <span class="muted">– free, from the CSSE website</span></li>
@@ -3489,7 +3489,7 @@ function finish() {
     if (run.paperName) {
       const nm = run.paperName.replace(/ · retake$/, ""), f = firstTry(nm), passed = f && f.marks / f.total >= 0.55;
       $("retryMissed").hidden = true;   /* no "Fix my mistakes" after a paper: the answers and working are below (owner, 2 Dec) */
-      box.insertAdjacentHTML("afterbegin", `<p class="planline">${run.again ? "This was another go at the same paper, so it doesn't change your first-try score or the estimated CSSE score." : paperPassed(nm) ? (run.retake ? "This retake doesn't change your first-try score. " : "") + "The next paper is now open. Read the working for any question you missed." : "Read the working for any question you missed. Then try the retake with new numbers, now or on another day: 55% or more opens the next paper."}</p>`);
+      box.insertAdjacentHTML("afterbegin", `<p class="planline">${run.again ? "This was another go at the same paper, so it doesn't change your first-try score or the mean paper score." : paperPassed(nm) ? (run.retake ? "This retake doesn't change your first-try score. " : "") + "The next paper is now open. Read the working for any question you missed." : "Read the working for any question you missed. Then try the retake with new numbers, now or on another day: 55% or more opens the next paper."}</p>`);
     } else $("retryMissed").textContent = "Practise my mistakes";
   } else run.missed.forEach(q => {
     const a = document.createElement("article");
@@ -3521,8 +3521,8 @@ function readCount() {
 const savedCount = store.get("count"); if (savedCount) $("count").value = savedCount;
 $("start").onclick = () => { FROM_SETUP = true; try { start(); } finally { FROM_SETUP = false; } };
 $("count").onkeydown = e => { if (e.key === "Enter") $("start").onclick(); };
-$("skip").onclick = () => { if (paperNav()) { if (savePending()) return; run.i++; renderQ(); return; } if (run.i >= run.items.length - 1) return; const it = run.items.splice(run.i, 1)[0]; it.skipped = (it.skipped || 0) + 1; run.items.push(it); renderQ(); };
-$("next").onclick = () => { if (Date.now() - (run.answeredAt || 0) < 400) return; run.i++; renderQ(); };
+$("skip").onclick = () => { if (run && run.timeOver) { savePending(); return finish(); } if (paperNav()) { if (savePending()) return; run.i++; renderQ(); return; } if (run.i >= run.items.length - 1) return; const it = run.items.splice(run.i, 1)[0]; it.skipped = (it.skipped || 0) + 1; run.items.push(it); renderQ(); };
+$("next").onclick = () => { if (Date.now() - (run.answeredAt || 0) < 400) return; if (run.timeOver) { savePending(); return finish(); } run.i++; renderQ(); };
 $("prev").onclick = () => { if (run.i > 0) { const i0 = run.i; savePending(); run.i = i0 - 1; renderQ(); } };
 /* 23 Dec: Finish used to end a paper at once, even with 49 parts not answered. It now asks first */
 function askFinish() {
@@ -3768,7 +3768,7 @@ function pStripHTML(sel) {
   const est = k => asChild(k.id, () => { const ex = profResults().filter(r => r.total && (r.exam || (r.att && r.att.level === "y56" && r.att.sit !== "Q")));
     if (!ex.length) return ""; const sc = xs => Math.round(xs.reduce((a, r) => a + r.marks / r.total, 0) / xs.length * 60);
     const now = sc(ex.slice(0, 3)), before = ex.length > 1 ? sc(ex.slice(1, 4)) : null, d = before === null ? 0 : now - before;
-    return `Estimated score ${now}/60` + (before === null || !d ? "" : d > 0 ? ` · up ${d}` : ` · down ${-d}`); });
+    return `Mean paper score ${now}/60` + (before === null || !d ? "" : d > 0 ? ` · up ${d}` : ` · down ${-d}`); });
   const many = children().length > 1;   /* 22 Dec (owner): no repeats of what is shown just below */
   return `<div class="pkids" role="group" aria-label="Your children">${children().filter(k => k.name).map(k => `<button type="button" class="pkid" data-pk="${stEsc(k.id)}" aria-pressed="${k.id === sel}">${avatarHTML(k, "kidav")}<span><b>${stEsc(k.name || "Child")}</b>${many && est(k) ? `<small class="est">${stEsc(est(k))}</small>` : ""}<small>${stEsc(line(k))}</small></span></button>`).join("")}
     <button type="button" class="pkid add" id="pkAdd"><span class="plus" aria-hidden="true">+</span><span><b>Add a child</b><small>Each child has their own progress</small></span></button></div>`;
@@ -4036,7 +4036,7 @@ function renderPracticeTests() {
       $("pgNo").onclick = () => d.close();
     };
     else b.onclick = () => {   /* 2 Dec (owner): go back to the same paper with no answers filled in; it does not count towards the estimate */
-      const d = kidDialog(`<h3 style="margin-top:0">${stEsc(name.replace("Practice test", "Paper"))}</h3><p class="muted">First try: ${f.marks} / ${tot}. Another go does not change this score or the estimated CSSE score.${paperPassed(name) ? "" : " 55% or more on the retake with new numbers opens the next paper."}</p>
+      const d = kidDialog(`<h3 style="margin-top:0">${stEsc(name.replace("Practice test", "Paper"))}</h3><p class="muted">First try: ${f.marks} / ${tot}. Another go does not change this score or the mean paper score.${paperPassed(name) ? "" : " 55% or more on the retake with new numbers opens the next paper."}</p>
         <div style="display:grid;gap:8px">${paperPassed(name) ? '<button class="primary" id="pgSame" type="button">Do the same paper again</button><button class="ghost" id="pgNew" type="button">Retake with new numbers</button>' : '<button class="primary" id="pgNew" type="button">Retake with new numbers</button><button class="ghost" id="pgSame" type="button">Do the same paper again</button>'}<button class="ghost" id="pgNo" type="button">Cancel</button></div>`);
       $("pgSame").onclick = () => { d.close(); startMock({ items: items.map(q => ({ ...q })), minutes: 60 }); run.paperName = name; run.retake = true; run.again = true; renderQ(); };
       $("pgNew").onclick = () => { d.close(); startMock({ items: twinPaper(code), minutes: 60 }); run.paperName = name; run.retake = true; renderQ(); };
@@ -4477,7 +4477,7 @@ function renderCheckupHome() {
   const btn = $("checkupBtn"); if (!btn) return;
   btn.hidden = true;
   const res = store.get(cuKey());
-  if (!res) { $("checkupT1").textContent = "Starting check-up"; $("checkupT2").textContent = "20 harder questions like a real test · finds your strong and weak topics"; return; }
+  if (!res) { $("checkupT1").textContent = ""; $("checkupT2").textContent = ""; return; }
   const weak = Object.entries(res.topics).filter(([, [r, n]]) => bandOf(r, n)[1] === "weak").map(([t]) => t);
   const days = Math.floor((Date.now() - res.at) / 864e5);
   $("checkupT1").textContent = "Your check-up map";
@@ -4724,7 +4724,7 @@ function stRenderIntro() {
   };
   box.innerHTML = `<div style="display:grid;gap:14px"><h2>Initial assessment</h2>
     <ul class="st-facts"><li><b>${stPaper(lv, ST.form, "A").qs.length} questions</b>, each on a different topic.</li><li><b>Up to ${minutes} minutes.</b> The app never stops you.</li><li><b>Paper and pencil,</b> no calculator.</li><li><b>You can stop</b> and carry on later. Your answers are saved.</li></ul>
-    <p class="muted">The questions are at exam level, so some will feel hard the first time. That is normal. At the end you see how to work out each one you missed.</p>
+    <p class="muted">The questions are at exam level (Year 5), so some will feel hard the first time. That is normal: the assessment only shows where to start. A younger child may need a parent beside them. At the end you see how to work out each one you missed.</p>
     ${sit(stNextSit(lv, ST.form))}
     ${map ? `<h3>Your progress</h3><div id="stMapBox">${stMapHTML(map)}</div>` : ""}</div>`;
   box.querySelectorAll("[data-lv]").forEach(b => b.onclick = () => { ST.level = b.dataset.lv; store.set("starter:level:" + YEAR, ST.level); ST.form = stDefaultForm(ST.level); stRenderIntro(); });
@@ -4892,7 +4892,7 @@ function stResult(att) {
     <p style="margin:0">${weak.length ? "<b>Start with</b> " + stEsc(list(weak)) + ". Today's practice now leans towards " + (weak.length > 1 ? "these topics" : "this topic") + "." : "No weak topics here. Keep practising a mix."}</p>
     <div class="row"><button class="primary" id="stGo" type="button">Start today's practice</button><button class="ghost" id="stCheck" type="button">See my answers</button><button class="ghost" id="stHome" type="button">Home</button></div>
     ${quick ? '<p class="muted" style="margin:0">This was a first look. The Initial assessment has 20 questions and takes up to 30 minutes. It gives a fuller plan.</p>' : ""}
-    <div class="pnote">${who} scored ${att.marks} out of ${att.total} in the ${quick ? "quick assessment" : "Initial assessment"}${weak.length ? (weak.length > 1 ? ". The topics to start with are " : ". The topic to start with is ") + stEsc(list(weak)) : ""}. The app now sets a short practice for each day. The week's plan is on the Progress page.${needSign ? '<br><button class="textlink" type="button" id="stSign">Sign in to keep this result on every device</button>' : ""}</div>
+    <div class="pnote">The app now sets a short practice for each day. The week's plan is on the Progress page.${needSign ? '<br><button class="textlink" type="button" id="stSign">Sign in to keep this result on every device</button>' : ""}</div>
     <details class="rvfold" style="margin-top:0"><summary>Your answers${lost ? ": " + missed + " question" + (missed > 1 ? "s" : "") + " to look at" : ""}</summary>${lost ? '<p class="muted small" style="margin:0 0 6px">Open a question to see how to work out what you missed.</p>' : ""}<div class="st-rev" id="stRev">${stReviewHTML(P, att)}</div></details>
     <div><button class="textlink" id="stAgain" type="button">${quick ? "See the full Initial assessment" : "Back to the Initial assessment page"}</button></div></div>`;
   $("stAgain").onclick = () => { if (quick) ST.wantFull = true; stOpen(); };
@@ -4966,7 +4966,8 @@ function planMarkDone() {
 function planTimer(mins) {   /* practice ends when the parent's minutes a day are up (owner, 2 Dec) */
   if (!run || !mins) return; run.timeUp = Date.now() + mins * 60000; clearInterval(window.__tick);
   window.__tick = setInterval(() => { if (!run || !run.timeUp || $("quiz").hidden) return; const left = Math.max(0, (run.timeUp - Date.now()) / 1000);
-    $("qtime").textContent = fmtTime(left) + " left"; if (left <= 0) { clearInterval(window.__tick); run.timeUp = 0; savePending(); finish(); } }, 1000);
+    /* 1 Jan: the clock shows minutes, not seconds. When the minutes are up the child finishes the question in hand; Next then ends the set */
+    $("qtime").textContent = left > 0 ? Math.ceil(left / 60) + " min left" : "Time is up: this is the last question"; if (left <= 0) { clearInterval(window.__tick); run.timeUp = 0; run.timeOver = true; } }, 1000);
 }
 function startPlanDay(day) {
   window.__planIdx = day && day.i != null ? day.i : null;
@@ -5024,7 +5025,7 @@ function profPredict(res) {
   const exam = res.filter(r => r.total && (r.exam || (r.att && r.att.level === "y56" && r.att.sit !== "Q" && r.att.total > 40)) && !(r.exam && r.answered != null && r.answered < 25) && !r.again).slice(0, 3);
   if (!exam.length) return "";
   const gentle = exam.every(r => /^Paper [1-4]$/.test(r.name)), p = avg(exam);
-  return `<div class="pred"><span class="muted">Estimated CSSE maths mark</span><span><b class="big">${Math.round(p * 0.6)} / 60</b> (${p}%)</span><span class="muted">The average of ${exam.map(r => stEsc(r.name)).join(", ")}.${gentle ? " Papers 1 to 4 are easier than the exam, so this is a first guide." : ""} The real CSSE result is standardised by age and joined with the English paper, so this is a guide only.</span></div>`;
+  return `<div class="pred"><span class="muted">Mean score in the practice papers</span><span><b class="big">${Math.round(p * 0.6)} / 60</b> (${p}%)</span><span class="muted">The mean of ${exam.map(r => stEsc(r.name)).join(", ")}.${gentle ? " Papers 1 to 4 are easier than the exam, so this is a first guide." : ""} The real CSSE result is standardised by age and joined with the English paper, so this does not predict it.</span></div>`;
 }
 function profTrendSVG(rows) {
   const pts = rows.slice().reverse().filter(r => r.total).slice(-12); if (pts.length < 2) return "";
@@ -5208,7 +5209,7 @@ function renderProfile(into, parent) {   /* parent = { id }: shown inside Parent
     ${kids.length > 1 && !parent ? `<div class="kids" role="group" aria-label="Choose a child">${kids.map(c => `<button type="button" class="ghost" data-kid="${stEsc(c.id)}" aria-pressed="${c.id === CHILD}">${avatarHTML(c, "kidav")}${stEsc(c.name || "Child 1")}</button>`).join("")}</div>` : ""}
     ${parent ? "" : `<h2>${stEsc(progName())}</h2>`}
     <p class="muted">${plan.testDate ? "Test on " + new Date(plan.testDate).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) + " (" + Math.max(0, Math.ceil((new Date(plan.testDate) - Date.now()) / (7 * 864e5))) + " weeks to go)" : ""}</p>
-    ${profPredict(res) || '<div class="pred"><span class="muted">Estimated CSSE maths mark</span><span>Shows after the first practice paper.</span></div>'}
+    ${profPredict(res) || '<div class="pred"><span class="muted">Mean score in the practice papers</span><span>Shows after the first practice paper.</span></div>'}
     <div class="stats"><div class="stat"><b>${sets}</b>set${sets === 1 ? "" : "s"} done</div><div class="stat"><b>${mins}</b>minutes this week</div><div class="stat"><b>${days}</b>day${days === 1 ? "" : "s"} practised</div><div class="stat"><b>${missed}</b>mistake${missed === 1 ? "" : "s"} to review</div></div>
     ${due && !parent ? `<button class="primary" id="profMistakes" type="button">Review my mistakes (${due} due)</button>` : ""}
     ${parent ? `<details class="psec"><summary><b>Results</b> <span class="muted small">${[res.length ? res.length + " test" + (res.length > 1 ? "s" : "") : "", sets ? sets + " practice set" + (sets > 1 ? "s" : "") : ""].filter(Boolean).join(" · ") || "none yet"}</span></summary>` : "<h3>Results</h3>"}
@@ -5226,7 +5227,7 @@ function renderProfile(into, parent) {   /* parent = { id }: shown inside Parent
     ${map && !parent ? `<details><summary><strong>${map.parts[0].sit === "Q" ? "Quick assessment" : "Initial assessment"} results</strong></summary>` : ""}
     ${map && !parent ? stMapHTML(map).replace(/<strong>([^<]+)<\/strong>/g, (m, nm) => { const sk = stSkills(lv).find(s => s.name === nm.replace(/&amp;/g, "&")); return m + (sk ? tr(sk.id) : ""); }) : parent ? "" : `<button class="primary" id="profStart" type="button">Start the Initial assessment</button>`}
     ${map && !parent ? "</details>" : ""}
-    ${parent ? "" : `<p class="muted small" style="margin:6px 0 0">A parent can see this page too${Cloud.on ? ", and gets a short email about your week" : ""}.</p>`}
+    ${parent ? "" : `<p class="muted small" style="margin:6px 0 0">A parent can see this page too${Cloud.on && Cloud.signedIn && store.get("emailWeekly") !== false ? ", and gets a short email about your week" : ""}.</p>`}
     ${!parent && (() => { try { return Cloud.on && !Cloud.signedIn; } catch (e) { return false; } })() ? '<p class="muted small">Progress is kept on this device only. A parent can keep it safe in Parents → Parent\'s account.</p>' : ""}
     </div>`;
   box.querySelectorAll("[data-kid]").forEach(b => b.onclick = () => switchChild(b.dataset.kid));
@@ -5244,11 +5245,21 @@ const Cloud = (() => {
   const U = (CFG.supabaseUrl || "").replace(/\/$/, ""), K = CFG.supabaseKey || "", on = !!(U && K);
   let ses = null; try { ses = JSON.parse(localStorage.getItem("mtg:session")); } catch (e) {}
   const keep = x => { ses = x; try { x ? localStorage.setItem("mtg:session", JSON.stringify(x)) : localStorage.removeItem("mtg:session"); } catch (e) {} };
+  /* 1 Jan (owner): the data on a device belongs to one account. The note stays on the device */
+  const owner = () => { try { return localStorage.getItem("mtg:owner"); } catch (e) { return null; } }, setOwner = v => { try { v ? localStorage.setItem("mtg:owner", v) : localStorage.removeItem("mtg:owner"); } catch (e) {} };
+  try { if (!owner()) { if (ses && ses.uid) setOwner(ses.uid); else if (!ses && localStorage.getItem("y4maths:cloudAccess") != null) setOwner("?"); } } catch (e) {}   /* "?": signed in before this version, the sign-in has run out */
+  let gone = false; const goneBody = (st, t) => (st === 400 || st === 403 || st === 404) && /user_not_found|session_not_found|refresh_token_not_found|Refresh Token Not Found|does not exist/i.test(t || "");
+  function accountGone() {   /* the account was deleted on another device: this device removes its copy and says so once */
+    keep(null); try { wipeDevice(); } catch (e) {} setOwner(null);
+    try { sessionStorage.setItem("mtg:deleted", JSON.stringify({ elsewhere: true })); } catch (e) {}
+    location.hash = ""; location.reload(); return false;
+  }
+  function clearFamily() { try { const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^y4maths:/.test(k) && k !== "y4maths:access" || /^mtg:(outbox|pinReset)$/.test(k)) ks.push(k); } ks.forEach(k => localStorage.removeItem(k)); } catch (e) {} }
   const H = auth => ({ apikey: K, "Content-Type": "application/json", ...(auth && ses ? { Authorization: "Bearer " + ses.access_token } : {}) });   /* the new sb_publishable keys go in apikey only, never as a Bearer token */
   async function refresh() {
     if (!ses || !ses.refresh_token) return false;
     const r = await fetch(U + "/auth/v1/token?grant_type=refresh_token", { method: "POST", headers: H(false), body: JSON.stringify({ refresh_token: ses.refresh_token }) });
-    if (!r.ok) { keep(null); return false; }
+    if (!r.ok) { let t = ""; try { t = await r.text(); } catch (e) {} if (goneBody(r.status, t)) gone = true; keep(null); return false; }
     const d = await r.json(); keep({ access_token: d.access_token, refresh_token: d.refresh_token, exp: Date.now() + (d.expires_in || 3600) * 1000, uid: d.user && d.user.id, email: d.user && d.user.email }); return true;
   }
   async function api(path, opt = {}, again) {
@@ -5320,7 +5331,12 @@ const Cloud = (() => {
   async function pull() {
     const me = await who(); if (!me) return false;
     try {
-      const r = await api(`/rest/v1/family?user_id=eq.${me.uid}&select=data`); if (r.ok) { const rows = await r.json(); if (rows[0]) merge(rows[0].data); }
+      { const u = await api("/auth/v1/user"); let t = ""; if (!u.ok) { try { t = await u.text(); } catch (e) {} }
+        if (gone || (!u.ok && goneBody(u.status, t))) return accountGone();
+        if (!ses) return false; }
+      const r = await api(`/rest/v1/family?user_id=eq.${me.uid}&select=data`); if (r.ok) { const rows = await r.json(), was = owner();
+        if (was && was !== me.uid) { clearFamily(); setOwner(me.uid); if (rows[0]) merge(rows[0].data); location.hash = ""; location.reload(); return false; }   /* the data here was another account's: take this account's, do not mix */
+        setOwner(me.uid); if (rows[0]) merge(rows[0].data); }
       const a = await api(`/rest/v1/access?user_id=eq.${me.uid}&select=plan,until`); if (a.ok) { const rows = await a.json(); localStorage.setItem("y4maths:cloudAccess", JSON.stringify(rows[0] || null)); }
     } catch (e) { return false; }
     push(); return true;
@@ -5438,7 +5454,7 @@ function welcome(step, o = {}) {
         <li><b>Calm and clear.</b> No adverts, no prizes, no chat.</li>
       </ul>
       <button class="primary big" type="button" id="wcLook">Start</button>
-      <p class="muted" style="margin:0">Free to start. 10 to 20 minutes a day is enough.</p>
+      <p class="muted" style="margin:0">${CFG.paywall ? "Free to start." : "Free for the first families."} Made for short sessions: 10 to 20 minutes a day.</p>
       ${Cloud.on ? (Cloud.signedIn ? `<p class="muted small" style="margin:0">Signed in as ${stEsc(Cloud.email || "")}.</p>` : `<button class="wclink" type="button" id="wcSign">I already have an account</button>`) : ""}</div>`;
     $("wcLook").onclick = () => { setLooked(); applyTheme(); renderMeBtn(); show("home"); };   /* 24 Dec (owner): one button, Start. It opens the app; "+ Add child" is at the top right */
     if ($("wcSign")) $("wcSign").onclick = () => welcome("signin");
@@ -5548,7 +5564,7 @@ if (Cloud.on && !Cloud.signedIn && Cloud.linkError()) addEventListener("load", (
 }, 50));
 /* 23 Dec (owner): "delete everything" also clears this device: children, progress, settings and the parent PIN */
 function wipeDevice() {
-  try { const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(y4maths:|mtg:(session|outbox|pinReset)$)/.test(k)) ks.push(k); } ks.forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  try { const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(y4maths:|mtg:(session|outbox|pinReset|owner)$)/.test(k)) ks.push(k); } ks.forEach(k => localStorage.removeItem(k)); } catch (e) {}
 }
 /* one sign-in box, used in Parents and on the first screen */
 function signInBox(acc, after) {
@@ -5683,7 +5699,7 @@ function renderPlan() {
         const names = namedKids().map(k => stEsc(k.name) + "'s"), who = names.length ? (names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0]) + " progress" : "all saved progress";
         const d = kidDialog(`<h3 style="margin:0 0 12px">Delete your account?</h3>
           <p style="margin:0 0 10px">This deletes <b>${who}</b>: every score, every paper and the plan.</p>
-          <p class="muted" style="margin:0 0 16px">It is removed from your account and from this device. It cannot be brought back.</p>
+          <p class="muted" style="margin:0 0 16px">It is removed from your account and from this device. Your other phones and computers remove it the next time the app is opened on them. It cannot be brought back.</p>
           ${cloudAccess() ? '<p><b>You have a paid plan.</b> Deleting the account does not cancel it. Cancel it first with "Manage or cancel my plan".</p>' : ""}
           <div class="row"><button class="primary" id="delNo" type="button">Keep my account</button><button class="ghost danger" id="delYes" type="button">Yes, delete it</button></div><p class="muted small" id="delMsg" role="status"></p>`);
         $("delNo").onclick = () => d.close(); $("delNo").focus();
@@ -5788,7 +5804,11 @@ function renderParentCard(onHome) {
   if (!on) { box.innerHTML = ""; return; }
   const add = kid ? `<li class="done">${stEsc(kid.name)} is added.</li>` : "<li>Add your child. Each child has their own progress and plan.</li>";
   const sign = Cloud.signedIn ? '<li class="done">You are signed in.</li>' : "<li>Sign in with your email, so progress is safe and shows on every device. There is no password.</li>";
-  box.innerHTML = `<h2>For parents</h2>${Cloud.on ? `<ol>${add}${sign}</ol>` : '<p style="margin:0">Add your child. Each child has their own progress and plan.</p>'}
+  /* 1 Jan: how to find the app again. Not shown when it is already opened from the Home screen */
+  let back = ""; try { const ua = navigator.userAgent, alone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
+    back = alone ? "" : /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ? "<li>To find the app again, add it to your Home Screen: tap Share, then Add to Home Screen.</li>"
+      : /Android/.test(ua) ? "<li>To find the app again, add it to your Home screen: tap ⋮, then Add to Home screen.</li>" : "<li>To find the app again, bookmark this page.</li>"; } catch (e) {}
+  box.innerHTML = `<h2>For parents</h2>${Cloud.on ? `<ol>${add}${sign}${back}</ol>` : '<p style="margin:0">Add your child. Each child has their own progress and plan.</p>'}
     <div class="row">${kid ? "" : '<button class="primary" type="button" id="pcAdd">Add your child</button>'}${needSign ? `<button class="${kid ? "primary" : "textlink"}" type="button" id="pcSign">Sign in</button>` : ""}<button class="textlink" type="button" id="pcOff">Not now</button></div>`;
   if ($("pcAdd")) $("pcAdd").onclick = () => welcome("form", { mode: "first", from: "look" });
   if ($("pcSign")) $("pcSign").onclick = () => welcome("signin", { from: "home" });
@@ -5856,7 +5876,9 @@ renderTopics(); renderSetup(); renderSuggest(); renderToday(); applySettings();
 window.addEventListener("load", () => setTimeout(() => { try {
   const note = sessionStorage.getItem("mtg:deleted"); if (!note) return; sessionStorage.removeItem("mtg:deleted");
   let one = null; try { one = JSON.parse(note); } catch (e) {}
-  const d = one && one.child
+  const d = one && one.elsewhere
+    ? kidDialog(`<h3 style="margin:0 0 12px">Your account was deleted on another device.</h3><p class="muted" style="margin:0 0 16px">Your children's progress is removed from this device too.</p><div class="row"><button class="primary" id="delOk" type="button">OK</button></div>`)
+    : one && one.child
     ? kidDialog(`<h3 style="margin:0 0 12px">${stEsc(one.child)} is deleted.</h3><p class="muted" style="margin:0 0 16px">${one.ok ? "The name, the picture and all progress are removed." : "It is removed from this device. The account could not be reached, so it will be removed there the next time the app is open and online."}</p><div class="row"><button class="primary" id="delOk" type="button">OK</button></div>`)
     : kidDialog(`<h3 style="margin:0 0 12px">Your account is deleted.</h3><p class="muted" style="margin:0 0 16px">Your children's progress is removed from your account and from this device.</p><div class="row"><button class="primary" id="delOk" type="button">OK</button></div>`);
   document.getElementById("delOk").onclick = () => d.close();
